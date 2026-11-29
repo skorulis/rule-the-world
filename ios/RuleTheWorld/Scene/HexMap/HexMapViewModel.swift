@@ -142,8 +142,9 @@ final class HexMapViewModel {
     }
 
     private func updateVisibleHexes() async {
+        let accountID = store.session.id
         defer { fetchTask = nil }
-        while let region = pendingFetch {
+        while let region = pendingFetch, store.session.isCurrent(accountID) {
             pendingFetch = nil
             let cells = Array(
                 grid.cells(in: region, resolution: HexGridService.baseResolution)
@@ -154,7 +155,7 @@ final class HexMapViewModel {
                 guard !Task.isCancelled else { return }
                 if !stale.isEmpty {
                     let infos = try await totalsProvider.totals(for: stale)
-                    guard !Task.isCancelled else { return }
+                    guard !Task.isCancelled, store.session.isCurrent(accountID) else { return }
                     try await store.restore(infos)
                 }
                 fetchCooldownUntil = nil

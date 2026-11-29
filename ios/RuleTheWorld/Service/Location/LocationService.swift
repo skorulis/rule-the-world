@@ -11,11 +11,14 @@ final class LocationService: NSObject {
     private var continuation: AsyncStream<LocationSample>.Continuation?
     private var backgroundSession: CLBackgroundActivitySession?
     private var dormancyGeneration = 0
+    private var lifecycleObservers: [NSObjectProtocol] = []
 
     private static let dormancyDelay: Duration = .seconds(180)
     private static let movementRecency: TimeInterval = 30
 
-    let samples: AsyncStream<LocationSample>
+    private(set) var samples: AsyncStream<LocationSample>
+    private var trackingEnabled = false
+    private var acceptingSamplesSince = Date.distantFuture
     private(set) var authorizationStatus: CLAuthorizationStatus
     private(set) var latestSample: LocationSample?
     private(set) var heading: Double?
@@ -39,8 +42,40 @@ final class LocationService: NSObject {
         manager.requestAlwaysAuthorization()
     }
 
+    func enableTracking(acceptingSamplesSince date: Date = .now) {
+        guard !trackingEnabled else { return }
+        acceptingSamplesSince = date
+        let stream = AsyncStream<LocationSample>.makeStream(bufferingPolicy: .bufferingNewest(16))
+        samples = stream.stream
+        continuation = stream.continuation
+        trackingEnabled = true
+        start()
+    }
+
+    func stop() {
+        trackingEnabled = false
+        acceptingSamplesSince = .distantFuture
+        hasStarted = false
+        dormancyGeneration += 1
+        manager.stopUpdatingLocation()
+        manager.stopMonitoringSignificantLocationChanges()
+        manager.stopUpdatingHeading()
+        for region in manager.monitoredRegions where region.identifier == WalkingGeofence.identifier {
+            manager.stopMonitoring(for: region)
+        }
+        backgroundSession?.invalidate()
+        backgroundSession = nil
+        lifecycleObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        lifecycleObservers.removeAll()
+        standardUpdatesActive = false
+        latestSample = nil
+        heading = nil
+        continuation?.finish()
+        continuation = nil
+    }
+
     func start() {
-        guard hasLocationAccess, !hasStarted else { return }
+        guard trackingEnabled, hasLocationAccess, !hasStarted else { return }
         hasStarted = true
         manager.startMonitoringSignificantLocationChanges()
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
@@ -48,18 +83,18 @@ final class LocationService: NSObject {
         manager.pausesLocationUpdatesAutomatically = true
         manager.activityType = .fitness
         backgroundSession = CLBackgroundActivitySession()
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(appBecameActive),
-            name: UIApplication.didBecomeActiveNotification,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(appEnteredBackground),
-            name: UIApplication.didEnterBackgroundNotification,
-            object: nil
-        )
+        lifecycleObservers = [
+            NotificationCenter.default.addObserver(
+                forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.appBecameActive() }
+            },
+            NotificationCenter.default.addObserver(
+                forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.appEnteredBackground() }
+            },
+        ]
         if UIApplication.shared.applicationState == .active {
             appBecameActive()
         }
@@ -77,7 +112,7 @@ final class LocationService: NSObject {
     }
 
     private func resumeTrackingFromGeofence(for region: CLRegion) {
-        guard region.identifier == WalkingGeofence.identifier else { return }
+        guard trackingEnabled, region.identifier == WalkingGeofence.identifier else { return }
         if standardUpdatesActive {
             manager.requestLocation()
         } else {
@@ -114,6 +149,7 @@ final class LocationService: NSObject {
     }
 
     @objc private func appBecameActive() {
+        guard trackingEnabled, hasLocationAccess else { return }
         dormancyGeneration += 1
         manager.startUpdatingLocation()
         standardUpdatesActive = true
@@ -130,9 +166,14 @@ final class LocationService: NSObject {
 }
 
 extension LocationService: CLLocationManagerDelegate {
-    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    nonisolated func locationManager(
+        _ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]
+    ) {
         MainActor.assumeIsolated {
-            let locationType: LocationType = UIApplication.shared.applicationState == .active ? .foreground : .background
+            guard trackingEnabled, hasStarted else { return }
+            let locationType: LocationType = UIApplication.shared.applicationState == .active
+                ? .foreground : .background
+            let locations = locations.filter { $0.timestamp >= acceptingSamplesSince }
             for location in locations {
                 let sample = LocationSample(location: location, locationType: locationType)
                 latestSample = sample
@@ -150,7 +191,9 @@ extension LocationService: CLLocationManagerDelegate {
         }
     }
 
-    nonisolated func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
+    nonisolated func locationManager(
+        _ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion
+    ) {
         guard state == .outside else { return }
         MainActor.assumeIsolated {
             resumeTrackingFromGeofence(for: region)
@@ -165,7 +208,9 @@ extension LocationService: CLLocationManagerDelegate {
         }
     }
 
-    nonisolated func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {
+    nonisolated func locationManager(
+        _ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error
+    ) {
         Logger().error("Geofence monitoring failed: \(error)")
     }
 
@@ -176,7 +221,7 @@ extension LocationService: CLLocationManagerDelegate {
             if hasLocationAccess {
                 start()
             }
-            if status == .authorizedAlways {
+            if trackingEnabled, status == .authorizedAlways {
                 manager.requestLocation()
                 for region in manager.monitoredRegions where region.identifier == WalkingGeofence.identifier {
                     manager.requestState(for: region)
@@ -194,6 +239,7 @@ extension LocationService: CLLocationManagerDelegate {
             nil
         }
         MainActor.assumeIsolated {
+            guard trackingEnabled, hasStarted, newHeading.timestamp >= acceptingSamplesSince else { return }
             self.heading = heading
         }
     }

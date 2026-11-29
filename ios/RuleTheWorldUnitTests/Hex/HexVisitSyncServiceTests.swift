@@ -75,6 +75,40 @@ struct HexVisitSyncServiceTests {
         return store
     }
 
+    @Test func previousSessionUploadCannotRestoreDataAfterResetEvenWithSameToken() async throws {
+        let database = try AppDatabase.inMemory()
+        let store = HexVisitLogStore(database: database)
+        let infos = HexInfoStore(database: database)
+        _ = try await store.record(entry())
+        let uploader = VisitUploadSession()
+        uploader.hexInfos = [
+            HexInfo(
+                cell: entry().cell, totals: nil,
+                userVisit: HexVisit(lastVisit: .now, score: 99, lastScore: 1)
+            ),
+        ]
+        let gate = AccountRequestGate()
+        uploader.handler = { entries in
+            await gate.suspend()
+            return Set(entries.map(\.uploadID))
+        }
+        let sync = HexVisitSyncService(
+            store: store, hexInfoStore: infos, uploader: uploader.service, tokenStore: tokenStore()
+        )
+        let upload = Task { try await sync.syncPendingVisits() }
+        await gate.waitUntilStarted()
+        database.session.invalidate()
+        sync.stop()
+        try database.erase()
+        infos.clearCache()
+        database.session.activate()
+        await gate.release()
+        try await upload.value
+        #expect(try await infos.visit(for: entry().cell) == nil)
+        #expect(try await store.all().isEmpty)
+        #expect(!sync.isSyncing)
+    }
+
     @Test func emptyOrSignedOutQueuesDoNotMakeNetworkCalls() async throws {
         let store = HexVisitLogStore(database: try AppDatabase.inMemory())
         let uploader = VisitUploadSession()

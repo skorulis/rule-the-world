@@ -12,6 +12,7 @@ final class BackgroundSyncHarness {
     var now = Date(timeIntervalSince1970: 1_800_000_000)
     var refreshDates: [Date] = []
     var backgroundTimeRequests = 0
+    var cancelledRefreshes = 0
     lazy var scheduler = BackgroundVisitSyncScheduler(
         syncService: HexVisitSyncService(
             store: store,
@@ -27,7 +28,8 @@ final class BackgroundSyncHarness {
         withBackgroundTime: { [unowned self] operation in
             backgroundTimeRequests += 1
             await operation()
-        }
+        },
+        cancelRefresh: { [unowned self] in cancelledRefreshes += 1 }
     )
     private let database: AppDatabase
 
@@ -58,6 +60,31 @@ struct BackgroundVisitSyncSchedulerTests {
         #expect(harness.uploader.calls.count == 1)
         #expect(harness.backgroundTimeRequests == 1)
         #expect(try await harness.store.pending().isEmpty)
+        #expect(harness.refreshDates.isEmpty)
+    }
+
+    @Test func logoutCancelsRefreshAndClearsPreviousAccountsThrottle() async throws {
+        let harness = try BackgroundSyncHarness()
+        try await harness.recordVisit()
+        await harness.scheduler.syncIfDue()
+        #expect(harness.uploader.calls.count == 1)
+        harness.store.session.invalidate()
+        harness.scheduler.stop()
+        #expect(harness.cancelledRefreshes == 1)
+        harness.store.session.activate()
+        try await harness.recordVisit(latitude: -33.95)
+        await harness.scheduler.syncIfDue()
+        #expect(harness.uploader.calls.count == 2)
+    }
+
+    @Test func restoringSessionDoesNotSyncOrSchedule() async throws {
+        let harness = try BackgroundSyncHarness()
+        try await harness.recordVisit()
+        harness.store.session.beginRestoration()
+        await harness.scheduler.syncIfDue()
+        await harness.scheduler.performRefresh()
+        await harness.scheduler.appDidEnterBackground()
+        #expect(harness.uploader.calls.isEmpty)
         #expect(harness.refreshDates.isEmpty)
     }
 

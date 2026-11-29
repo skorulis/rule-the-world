@@ -12,12 +12,26 @@ final class AuthManager {
     private let profileStore: ProfileSummaryStore?
     private(set) var isSignedIn: Bool
     private(set) var needsBannerSetup = false
+    private(set) var cleanupError: String?
+    private(set) var isTransitioning = false
+    private(set) var sessionID = UUID()
+    private let defaults: UserDefaults?
+    private let stopAccountWork: () -> Void
+    private let startAccountWork: () -> Void
+    private var transitionID = UUID()
+    private(set) var isCleaningUp = false
+    private let eraseDatabase: @Sendable () throws -> Void
+    static let cleanupRequiredKey = "account-database-cleanup-required"
 
     init(
         service: AuthService, authenticatedService: AuthenticatedService,
         tokenStore: AuthTokenStore, database: AppDatabase,
         visitStore: HexInfoStore? = nil,
-        profileStore: ProfileSummaryStore? = nil
+        profileStore: ProfileSummaryStore? = nil,
+        defaults: UserDefaults? = nil,
+        stopAccountWork: @escaping () -> Void = {},
+        startAccountWork: @escaping () -> Void = {},
+        eraseDatabase: (@Sendable () throws -> Void)? = nil
     ) {
         self.service = service
         self.authenticatedService = authenticatedService
@@ -25,48 +39,107 @@ final class AuthManager {
         self.database = database
         self.visitStore = visitStore ?? HexInfoStore(database: database)
         self.profileStore = profileStore
+        self.defaults = defaults
+        self.stopAccountWork = stopAccountWork
+        self.startAccountWork = startAccountWork
+        self.eraseDatabase = eraseDatabase ?? { try database.erase() }
         self.isSignedIn = tokenStore.token != nil
+        if defaults?.bool(forKey: Self.cleanupRequiredKey) == true || tokenStore.token == nil {
+            beginLogout()
+            do {
+                try self.eraseDatabase()
+                finishCleanup(error: nil)
+            } catch {
+                finishCleanup(error: error)
+            }
+        }
     }
 
     func signIn(email: String, password: String) async throws {
-        let token = try await service.signIn(email: email, password: password)
-        try await finishLogin(token: token)
-        needsBannerSetup = false
+        try await login(needsBanner: false) { try await self.service.signIn(email: email, password: password) }
     }
 
     func signUp(name: String, email: String, password: String) async throws {
-        let token = try await service.signUp(name: name, email: email, password: password)
-        try await finishLogin(token: token)
-        needsBannerSetup = true
+        try await login(needsBanner: true) {
+            try await self.service.signUp(name: name, email: email, password: password)
+        }
+    }
+
+    private func login(needsBanner: Bool, authenticate: () async throws -> String) async throws {
+        guard !isTransitioning, !isSignedIn else { throw CancellationError() }
+        if cleanupError != nil { await signOut() }
+        guard cleanupError == nil else { throw URLError(.cannotWriteToFile) }
+        guard !isTransitioning, !isSignedIn else { throw CancellationError() }
+        let id = UUID()
+        transitionID = id
+        isTransitioning = true
+        defer { if transitionID == id { isTransitioning = false } }
+        var didBeginRestoration = false
+        do {
+            let token = try await authenticate()
+            try Task.checkCancellation()
+            guard transitionID == id else { throw CancellationError() }
+            defaults?.set(true, forKey: Self.cleanupRequiredKey)
+            database.session.beginRestoration()
+            didBeginRestoration = true
+            tokenStore.save(token)
+            let visits = try await authenticatedService.fetchVisits()
+            try Task.checkCancellation()
+            guard transitionID == id else { throw CancellationError() }
+            try await visitStore.restore(visits)
+            try Task.checkCancellation()
+            guard transitionID == id else { throw CancellationError() }
+            defaults?.removeObject(forKey: Self.cleanupRequiredKey)
+            database.session.activate()
+            needsBannerSetup = needsBanner
+            sessionID = UUID()
+            isSignedIn = true
+            startAccountWork()
+        } catch {
+            if transitionID == id, didBeginRestoration { await signOut() }
+            throw error
+        }
     }
 
     func completeBannerSetup() {
         needsBannerSetup = false
     }
 
-    private func finishLogin(token: String) async throws {
-        let previousToken = tokenStore.token
-        tokenStore.save(token)
+    func signOut() async {
+        guard !isCleaningUp else { return }
+        beginLogout()
+        let erase = eraseDatabase
         do {
-            let visits = try await authenticatedService.fetchVisits()
-            try Task.checkCancellation()
-            try await visitStore.restore(visits)
-            isSignedIn = true
+            try await Task.detached { try erase() }.value
+            finishCleanup(error: nil)
         } catch {
-            if let previousToken {
-                tokenStore.save(previousToken)
-            } else {
-                tokenStore.clear()
-            }
-            throw error
+            finishCleanup(error: error)
         }
     }
 
-    func signOut() {
-        try? database.erase()
+    private func beginLogout() {
+        isCleaningUp = true
+        transitionID = UUID()
+        isTransitioning = true
+        defaults?.set(true, forKey: Self.cleanupRequiredKey)
+        database.session.invalidate()
         tokenStore.clear()
-        profileStore?.clear()
         isSignedIn = false
         needsBannerSetup = false
+        sessionID = UUID()
+        stopAccountWork()
+        profileStore?.clear()
+        visitStore.clearCache()
+    }
+
+    private func finishCleanup(error: Error?) {
+        isCleaningUp = false
+        isTransitioning = false
+        if error == nil {
+            cleanupError = nil
+            defaults?.removeObject(forKey: Self.cleanupRequiredKey)
+        } else {
+            cleanupError = "Could not clear local account data. Retry before signing in."
+        }
     }
 }

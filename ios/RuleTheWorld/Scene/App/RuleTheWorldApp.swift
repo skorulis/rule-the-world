@@ -37,11 +37,14 @@ struct RuleTheWorldApp: App {
         }
         let locationService = assembler.resolver.locationService()
         let captureService = assembler.resolver.locationCaptureService()
-        locationService.start()
-        captureService.start(samples: locationService.samples)
+        let authManager = assembler.resolver.authManager()
+        if authManager.isSignedIn {
+            locationService.enableTracking(acceptingSamplesSince: .distantPast)
+            captureService.start(samples: locationService.samples)
+        }
         self.locationService = locationService
         self.captureService = captureService
-        self.authManager = assembler.resolver.authManager()
+        self.authManager = authManager
         self.visitSyncService = assembler.resolver.hexVisitSyncService()
         self.backgroundSyncScheduler = assembler.resolver.backgroundVisitSyncScheduler()
     }
@@ -51,6 +54,14 @@ struct RuleTheWorldApp: App {
             Group {
                 if ProcessInfo.isRunningTests {
                     Color.clear
+                } else if authManager?.isCleaningUp == true {
+                    ProgressView("Preparing account…")
+                } else if let authManager, let error = authManager.cleanupError {
+                    VStack(spacing: 16) {
+                        Text(error)
+                        Button("Retry cleanup") { Task { await authManager.signOut() } }
+                    }
+                    .padding()
                 } else if let authManager, authManager.isSignedIn {
                     if authManager.needsBannerSetup {
                         BannerSetupView { authManager.completeBannerSetup() }
@@ -60,12 +71,16 @@ struct RuleTheWorldApp: App {
                     } else {
                         ContentView(model: ContentViewModel.make(resolver: assembler.resolver))
                             .environment(\.resolver, assembler.resolver)
+                            .id(authManager.sessionID)
                     }
                 } else {
                     CoordinatorView(coordinator: signedOutCoordinator)
                         .withRenderers(resolver: assembler.resolver)
                         .environment(\.resolver, assembler.resolver)
                 }
+            }
+            .onChange(of: authManager?.sessionID) { _, _ in
+                signedOutCoordinator = Coordinator(root: MainPath.signedOut)
             }
             .debugMenu(resolver: assembler.resolver)
             .task(id: shouldSyncVisits) {

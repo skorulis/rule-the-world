@@ -36,15 +36,26 @@ final class LocationCaptureService {
         self.onBackgroundVisit = onBackgroundVisit
     }
 
+    func stop() {
+        task?.cancel()
+        task = nil
+        lastRecorded = nil
+    }
+
     func start(samples: AsyncStream<LocationSample>) {
+        stop()
+        let id = store.session.id
         task = Task {
             for await sample in samples {
+                guard !Task.isCancelled, store.session.isCurrent(id) else { return }
                 await handle(sample)
             }
         }
     }
 
     func addRandomNearbyVisits(near coordinate: CLLocationCoordinate2D, now: Date = .now) async throws {
+        let id = store.session.id
+        guard store.session.isActive, store.session.isCurrent(id) else { throw CancellationError() }
         guard CLLocationCoordinate2DIsValid(coordinate) else {
             throw NearbyVisitError.invalidLocation
         }
@@ -78,8 +89,11 @@ final class LocationCaptureService {
         }
         guard samples.count == 5 else { throw NearbyVisitError.notEnoughCells }
         for (cell, sample) in samples {
+            guard !Task.isCancelled, store.session.isCurrent(id) else { throw CancellationError() }
             _ = try await store.recordVisit(cell, at: sample.timestamp)
+            guard !Task.isCancelled, store.session.isCurrent(id) else { throw CancellationError() }
             let result = try await logStore.recordWithResult(HexVisitLog(sample: sample, cell: cell, score: 1))
+            guard !Task.isCancelled, store.session.isCurrent(id) else { throw CancellationError() }
             if result.isNewDailyVisit { onNewDailyHex() }
         }
     }
@@ -97,7 +111,9 @@ final class LocationCaptureService {
     }
 
     func handle(_ sample: LocationSample) async {
-        guard VisitScorePolicy.isAcceptable(sample) else { return }
+        let id = store.session.id
+        guard !Task.isCancelled, store.session.isActive,
+              store.session.isCurrent(id), VisitScorePolicy.isAcceptable(sample) else { return }
         let cell = grid.cell(
             containing: sample.coordinate,
             resolution: HexGridService.baseResolution
@@ -112,7 +128,9 @@ final class LocationCaptureService {
         do {
             let wasOwned = store.snapshot.states[cell]?.isOwned ?? false
             _ = try await store.recordVisit(cell, score: score, at: sample.timestamp)
+            guard !Task.isCancelled, store.session.isCurrent(id) else { return }
             let result = try await logStore.recordWithResult(HexVisitLog(sample: sample, cell: cell, score: score))
+            guard !Task.isCancelled, store.session.isCurrent(id) else { return }
             lastRecorded = Recorded(cell: cell, score: score, date: sample.timestamp)
             if result.isNewDailyVisit, sample.locationType == .foreground {
                 onNewDailyHex()
@@ -125,6 +143,8 @@ final class LocationCaptureService {
             } else {
                 haptics.visitFeedback()
             }
+        } catch is CancellationError {
+            return
         } catch {
             Logger().error("recordVisit failed: \(error)")
         }

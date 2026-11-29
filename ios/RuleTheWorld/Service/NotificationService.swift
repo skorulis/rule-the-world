@@ -22,6 +22,14 @@ final class NotificationService {
         self.present = present
     }
 
+    func reset() {
+        coordinator = nil
+        sessionID = UUID()
+        activeNotificationID = nil
+        pending.removeAll()
+        removeCurrentOverlay()
+    }
+
     func show(_ notification: AppNotification) {
         pending.append(notification)
         presentNext()

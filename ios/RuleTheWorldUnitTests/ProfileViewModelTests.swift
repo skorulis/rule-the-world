@@ -24,7 +24,7 @@ struct ProfileViewModelTests {
             profileStore: ProfileSummaryStore(keyValueStore: values)
         )
         let profileService = ProfileService(
-            service: service, store: ProfileSummaryStore(keyValueStore: values))
+            service: service, store: ProfileSummaryStore(keyValueStore: values), session: database.session)
         let model = ProfileViewModel(
             authManager: manager, service: service, profileService: profileService,
             bannerStore: BannerStore(keyValueStore: values))
@@ -119,10 +119,10 @@ struct ProfileViewModelTests {
         #expect(model.powerUpCount == 3)
     }
 
-    @Test func signOutStillClearsAuthentication() throws {
+    @Test func signOutStillClearsAuthentication() async throws {
         let (model, manager) = try makeModel { _ in throw URLError(.unsupportedURL) }
         #expect(manager.isSignedIn)
-        model.signOut()
+        await model.signOut()
         #expect(!manager.isSignedIn)
     }
 
@@ -160,7 +160,7 @@ struct ProfileViewModelTests {
         try banners.save(banner, for: "alice")
         let (model, _) = try makeModel(values: values) { _ in throw URLError(.notConnectedToInternet) }
         await model.load()
-        model.signOut()
+        await model.signOut()
         #expect(profiles.summary == nil)
         #expect(banners.banner(for: "alice") == banner)
         #expect(banners.banner(for: "bob") == .default)

@@ -21,7 +21,7 @@ struct ShopViewModelTests {
            let summary = try? JSONDecoder().decode(ProfileSummary.self, from: Data(seededBody.utf8)) {
             store.save(summary)
         }
-        let profileService = ProfileService(service: service, store: store)
+        let profileService = ProfileService(service: service, store: store, session: AccountSession())
         return ShopViewModel(
             service: service, profileService: profileService, lootBoxes: LootBoxCatalog(data: boxData))
     }

@@ -136,7 +136,8 @@ final class PowerUpInventoryViewModel {
     }
 
     func consume(item: Item) async {
-        guard !isConsuming,
+        let accountID = store.session.id
+        guard store.session.isCurrent(accountID), !isConsuming,
               let item = items.first(where: { $0.id == item.id }), item.count > 0 else { return }
         message = nil
         guard mapIsAtHexResolution, let window = mapWindowProvider() else {
@@ -150,6 +151,7 @@ final class PowerUpInventoryViewModel {
         }
         do {
             let infos = try await store.infos(for: window)
+            guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
             let viable = viableCells(
                 in: window, for: item.definition.type,
                 infos: Dictionary(infos.map { ($0.cell, $0) }, uniquingKeysWith: { first, _ in first })
@@ -166,10 +168,12 @@ final class PowerUpInventoryViewModel {
             )
             if showsMapEffects { mapEffect = effect }
             let previous = try await store.applyPowerUp(bonus: Double(item.definition.bonus), to: targets)
+            guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
             do {
                 let response = try await service.consumePowerUp(id: item.id, cells: targets)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, store.session.isCurrent(accountID) else { return }
                 try await store.restore(response.visits)
+                guard store.session.isCurrent(accountID) else { return }
                 reconcileInventory(response.powerups)
                 if showsMapEffects && mapEffect?.id == effect.id && !Task.isCancelled {
                     mapEffect = effect.confirmed()
@@ -178,6 +182,7 @@ final class PowerUpInventoryViewModel {
                 activationID = UUID()
                 message = "\(item.name) applied to \(targets.count) \(targets.count == 1 ? "square" : "squares")."
             } catch {
+                guard store.session.isCurrent(accountID) else { return }
                 try? await store.undoPowerUp(previous: previous, for: targets)
                 throw error
             }

@@ -75,7 +75,9 @@ final class ProfileViewModel {
         coins = value >= 0 ? value : coins
     }
 
-    func signOut() {
-        authManager.signOut()
+    var isSigningOut: Bool { authManager.isTransitioning }
+
+    func signOut() async {
+        await authManager.signOut()
     }
 }

@@ -44,6 +44,58 @@ struct LocationCaptureServiceTests {
         grid.cell(containing: sample.coordinate, resolution: HexGridService.baseResolution)
     }
 
+    @Test func stoppedLocationServiceIgnoresCallbacksAndAuthorizationChanges() {
+        let service = LocationService()
+        service.stop()
+        let manager = CLLocationManager()
+        service.locationManagerDidChangeAuthorization(manager)
+        service.locationManager(manager, didUpdateLocations: [CLLocation(latitude: -33.89, longitude: 151.19)])
+        #expect(service.latestSample == nil)
+        #expect(service.heading == nil)
+    }
+
+    @Test func signedOutSamplesAndSimulatedVisitsAreRejected() async throws {
+        let service = try makeService()
+        let session = service.store.session
+        session.invalidate()
+        service.stop()
+        await service.handle(sample(speed: 1))
+        #expect(service.lastRecorded == nil)
+        await #expect(throws: CancellationError.self) {
+            try await service.addRandomNearbyVisits(near: sample(speed: 1).coordinate)
+        }
+        session.activate()
+        #expect(try await service.logStore.all().isEmpty)
+        #expect(service.store.snapshot.states.isEmpty)
+    }
+
+    @Test func stopResetsDeduplicationForNextAccountAtSameLocation() async throws {
+        let service = try makeService()
+        let sample = sample(speed: 1)
+        await service.handle(sample)
+        #expect(service.lastRecorded != nil)
+        service.store.session.invalidate()
+        service.stop()
+        #expect(service.lastRecorded == nil)
+        service.store.session.activate()
+        await service.handle(sample)
+        #expect(service.lastRecorded?.cell == cellOf(sample))
+    }
+
+    @Test func stoppedConsumerDoesNotProcessBufferedSamples() async throws {
+        let service = try makeService()
+        let stream = AsyncStream<LocationSample>.makeStream()
+        service.start(samples: stream.stream)
+        stream.continuation.yield(sample(speed: 1))
+        service.stop()
+        stream.continuation.finish()
+        let next = AsyncStream<LocationSample>.makeStream()
+        service.start(samples: next.stream)
+        next.continuation.finish()
+        #expect(service.lastRecorded == nil)
+        #expect(try await service.logStore.all().isEmpty)
+    }
+
     @Test func walkingSampleScoresOne() async throws {
         let service = try makeService()
         let sample = sample(speed: 1.0)

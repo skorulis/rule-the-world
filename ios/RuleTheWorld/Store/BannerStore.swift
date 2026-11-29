@@ -38,5 +38,9 @@ final class BannerStore {
         keyValueStore.removeObject(forKey: setupKey)
     }
 
+    func clearSetupBanner() {
+        keyValueStore.removeObject(forKey: key(for: Self.setupUserID))
+    }
+
     private func key(for userID: String) -> String { "banner-v1:\(userID)" }
 }

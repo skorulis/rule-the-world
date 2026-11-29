@@ -8,6 +8,7 @@ final class HexCellDetailViewModel {
     let cell: HexCell
     private(set) var info: HexInfo?
     private(set) var isLoadingTotals = false
+    @ObservationIgnored private(set) var initialLoadTask: Task<Void, Never>?
 
     var visit: HexVisit? { info?.userVisit }
     var visitCount: Int { info?.userVisit?.total ?? 0 }
@@ -32,23 +33,30 @@ final class HexCellDetailViewModel {
         self.store = store
         self.totalsProvider = totalsProvider
         self.regionNames = regionNames
-        Task {
+        initialLoadTask = Task {
             await load()
         }
     }
 
     func load() async {
+        let accountID = store.session.id
+        guard store.session.isCurrent(accountID) else { return }
         do {
-            info = try await store.info(for: cell)
+            let cached = try await store.info(for: cell)
+            guard store.session.isCurrent(accountID) else { return }
+            info = cached
         } catch {
             Logger().error("Hex cell lookup failed: \(error)")
         }
-        guard let totalsProvider else { return }
+        guard store.session.isCurrent(accountID), let totalsProvider else { return }
         isLoadingTotals = true
         defer { isLoadingTotals = false }
         do {
             for remote in try await totalsProvider.totals(for: [cell]) where remote.cell == cell {
-                info = try await store.save(remote)
+                guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
+                let saved = try await store.save(remote)
+                guard store.session.isCurrent(accountID) else { return }
+                info = saved
             }
         } catch {
             Logger().error("Hex totals lookup failed: \(error)")

@@ -10,6 +10,12 @@ final class HexInfoStore {
     private(set) var cachedInfos: [HexCell: HexInfo] = [:]
 
     private let database: AppDatabase
+    var session: AccountSession { database.session }
+
+    func clearCache() {
+        cachedInfos = [:]
+        snapshot = HexOwnershipSnapshot(states: [:])
+    }
 
     init(database: AppDatabase) {
         self.database = database
@@ -19,7 +25,7 @@ final class HexInfoStore {
     }
 
     func recordVisit(_ cell: HexCell, score: Double = 1, at date: Date = .now) async throws -> HexVisit {
-        let visit = try await database.writer.write { db in
+        let visit = try await database.write { db in
             var info = try HexInfo.fetchOne(db, key: cell)
                 ?? HexInfo(cell: cell, totals: nil, userVisit: nil)
             let previous = info.userVisit ?? HexVisit(lastVisit: .distantPast, score: 0, lastScore: 0)
@@ -36,18 +42,18 @@ final class HexInfoStore {
     }
 
     func restore(_ infos: [HexInfo]) async throws {
-        try await database.writer.write { db in
+        try await database.write { db in
             for remote in infos {
                 let local = try HexInfo.fetchOne(db, key: remote.cell)
-                try merged(remote: remote, local: local).save(db)
+                try self.merged(remote: remote, local: local).save(db)
             }
         }
         await reload()
     }
 
     func save(_ info: HexInfo) async throws -> HexInfo {
-        let merged = try await database.writer.write { db in
-            let merged = merged(remote: info, local: try HexInfo.fetchOne(db, key: info.cell))
+        let merged = try await database.write { db in
+            let merged = self.merged(remote: info, local: try HexInfo.fetchOne(db, key: info.cell))
             try merged.save(db)
             return merged
         }
@@ -56,13 +62,13 @@ final class HexInfoStore {
     }
 
     func info(for cell: HexCell) async throws -> HexInfo? {
-        try await database.writer.read { db in
+        try await database.read { db in
             try HexInfo.fetchOne(db, key: cell)
         }
     }
 
     func infos(for cells: [HexCell]) async throws -> [HexInfo] {
-        try await database.writer.read { db in
+        try await database.read { db in
             try HexInfo.fetchAll(db, keys: cells)
         }
     }
@@ -72,7 +78,7 @@ final class HexInfoStore {
     /// if the server rejects the consume.
     @discardableResult
     func applyPowerUp(bonus: Double, to cells: [HexCell]) async throws -> [HexInfo] {
-        let previous = try await database.writer.write { db in
+        let previous = try await database.write { db in
             let previous = try HexInfo.fetchAll(db, keys: cells)
             for cell in cells {
                 var info = try HexInfo.fetchOne(db, key: cell)
@@ -92,7 +98,7 @@ final class HexInfoStore {
     /// verbatim (no max-merge) and deletes records created for cells that had
     /// none before.
     func undoPowerUp(previous: [HexInfo], for cells: [HexCell]) async throws {
-        try await database.writer.write { db in
+        try await database.write { db in
             let restored = Set(previous.map(\.cell))
             for info in previous {
                 try info.save(db)
@@ -106,7 +112,7 @@ final class HexInfoStore {
 
     func staleCells(in cells: [HexCell], asOf date: Date = .now) async throws -> [HexCell] {
         let threshold = date.addingTimeInterval(-HexInfoRefreshPolicy.staleInterval)
-        return try await database.writer.read { db in
+        return try await database.read { db in
             let fresh = Set(
                 try HexInfo.fetchAll(db, keys: cells)
                     .compactMap { info in (info.lastUpdate ?? .distantPast) >= threshold ? info.cell : nil }
@@ -120,12 +126,16 @@ final class HexInfoStore {
     }
 
     func reload() async {
+        let id = session.id
         do {
-            let infos = try await database.writer.read { db in
+            let infos = try await database.read { db in
                 try HexInfo.fetchAll(db)
             }
+            guard session.isCurrent(id) else { return }
             cachedInfos = Dictionary(infos.map { ($0.cell, $0) }, uniquingKeysWith: { first, _ in first })
             snapshot = HexOwnershipSnapshot(infos: infos)
+        } catch is CancellationError {
+            return
         } catch {
             Logger().error("HexInfoStore reload failed: \(error)")
         }

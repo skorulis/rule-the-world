@@ -36,7 +36,8 @@ struct DailyRewardViewModelTests {
         return DailyRewardViewModel(
             service: service,
             profileService: ProfileService(
-                service: service, store: ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore())),
+                service: service, store: ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore()),
+                session: AccountSession()),
             now: { fixedNow }
         )
     }

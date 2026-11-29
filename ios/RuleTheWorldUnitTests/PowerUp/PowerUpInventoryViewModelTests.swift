@@ -67,11 +67,12 @@ struct PowerUpInventoryViewModelTests {
            let summary = try? JSONDecoder().decode(ProfileSummary.self, from: Data(seededBody.utf8)) {
             summaryStore.save(summary)
         }
+        let store = try store ?? makeStore()
         let model = PowerUpInventoryViewModel(
             service: service,
-            profileService: ProfileService(service: service, store: summaryStore),
+            profileService: ProfileService(service: service, store: summaryStore, session: store.session),
             catalog: PowerUpCatalog(data: catalogData),
-            store: try store ?? makeStore()
+            store: store
         )
         model.mapWindowProvider = { self.window }
         model.mapIsAtHexResolution = true
@@ -82,6 +83,49 @@ struct PowerUpInventoryViewModelTests {
         let payload = try #require(request?.httpBody)
         let body = try JSONSerialization.jsonObject(with: payload) as? [String: Any]
         return try #require(body?["cells"] as? [String])
+    }
+
+    @Test func stalePowerUpFailureDoesNotRollBackIntoNextAccount() async throws {
+        let database = try AppDatabase.inMemory()
+        let store = HexInfoStore(database: database)
+        try await seedStore(store)
+        let tokens = AuthTokenStore(keyValueStore: InMemoryKeyValueStore())
+        tokens.save("account-a")
+        let gate = AccountRequestGate()
+        let service = AuthenticatedService(tokenStore: tokens, urlSession: FakeURLSession { request in
+            if request.url?.path == "/api/powerup/consume" {
+                await gate.suspend()
+                throw URLError(.notConnectedToInternet)
+            }
+            return (Data(#"{"powerups":{"1":1}}"#.utf8),
+                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        let model = PowerUpInventoryViewModel(
+            service: service,
+            profileService: ProfileService(
+                service: service, store: ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore()),
+                session: database.session
+            ),
+            catalog: PowerUpCatalog(data: catalogData), store: store
+        )
+        model.mapWindowProvider = { self.window }
+        model.mapIsAtHexResolution = true
+        await model.load()
+        let item = try #require(model.items.first)
+        let consume = Task { await model.consume(item: item) }
+        await gate.waitUntilStarted()
+        database.session.invalidate()
+        try database.erase()
+        store.clearCache()
+        database.session.activate()
+        let nextAccountInfo = HexInfo(
+            cell: rivalOwnedCell, totals: nil,
+            userVisit: HexVisit(lastVisit: .now, score: 42, lastScore: 1)
+        )
+        try await store.restore([nextAccountInfo])
+        await gate.release()
+        await consume.value
+        #expect(try await store.visit(for: rivalOwnedCell)?.score == 42)
     }
 
     @Test func sortsByRarityThenNameAndResolvesDefinitions() async throws {
@@ -121,7 +165,8 @@ struct PowerUpInventoryViewModelTests {
         let failing = PowerUpInventoryViewModel(
             service: failingService,
             profileService: ProfileService(
-                service: failingService, store: ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore())),
+                service: failingService, store: ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore()),
+                session: AccountSession()),
             catalog: PowerUpCatalog(data: catalogData),
             store: try makeStore()
         )

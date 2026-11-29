@@ -19,6 +19,7 @@ final class BackgroundVisitSyncScheduler {
     private let now: @MainActor () -> Date
     private let submitRefresh: @MainActor (Date) throws -> Void
     private let withBackgroundTime: BackgroundTimeRunner
+    private let cancelRefresh: @MainActor () -> Void
 
     init(
         syncService: HexVisitSyncService,
@@ -27,7 +28,10 @@ final class BackgroundVisitSyncScheduler {
         keyValueStore: PKeyValueStore,
         now: @escaping @MainActor () -> Date = { Date() },
         submitRefresh: @escaping @MainActor (Date) throws -> Void = BackgroundVisitSyncScheduler.submitAppRefresh,
-        withBackgroundTime: @escaping BackgroundTimeRunner = BackgroundVisitSyncScheduler.runWithBackgroundTime
+        withBackgroundTime: @escaping BackgroundTimeRunner = BackgroundVisitSyncScheduler.runWithBackgroundTime,
+        cancelRefresh: @escaping @MainActor () -> Void = {
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: BackgroundVisitSyncScheduler.refreshTaskIdentifier)
+        }
     ) {
         self.syncService = syncService
         self.store = store
@@ -36,6 +40,7 @@ final class BackgroundVisitSyncScheduler {
         self.now = now
         self.submitRefresh = submitRefresh
         self.withBackgroundTime = withBackgroundTime
+        self.cancelRefresh = cancelRefresh
     }
 
     private var lastAttempt: Date {
@@ -43,33 +48,63 @@ final class BackgroundVisitSyncScheduler {
         set { keyValueStore.set(date: newValue, forKey: Self.lastAttemptKey) }
     }
 
+    private var visitTask: Task<Void, Never>?
+    private var visitTaskID: UUID?
+
+    func stop() {
+        visitTask?.cancel()
+        visitTask = nil
+        visitTaskID = nil
+        cancelRefresh()
+        keyValueStore.removeObject(forKey: Self.lastAttemptKey)
+    }
+
     func visitRecordedInBackground() {
-        Task { await syncIfDue() }
+        guard store.session.isActive, visitTask == nil else { return }
+        let id = store.session.id
+        let taskID = UUID()
+        visitTaskID = taskID
+        visitTask = Task {
+            defer {
+                if visitTaskID == taskID {
+                    visitTask = nil
+                    visitTaskID = nil
+                }
+            }
+            guard store.session.isCurrent(id) else { return }
+            await syncIfDue()
+        }
     }
 
     func appDidEnterBackground() async {
+        let id = store.session.id
+        guard store.session.isActive, store.session.isCurrent(id), tokenStore.token != nil else { return }
         lastAttempt = max(lastAttempt, now())
-        await scheduleRefreshIfNeeded()
+        await scheduleRefreshIfNeeded(accountID: id)
     }
 
     func performRefresh() async {
-        if tokenStore.token != nil, await hasPendingVisits() {
-            await sync()
+        let id = store.session.id
+        if store.session.isActive, tokenStore.token != nil, await hasPendingVisits(), store.session.isCurrent(id) {
+            await sync(accountID: id)
         }
-        await scheduleRefreshIfNeeded()
+        await scheduleRefreshIfNeeded(accountID: id)
     }
 
     func syncIfDue() async {
-        guard tokenStore.token != nil,
+        let id = store.session.id
+        guard store.session.isActive, tokenStore.token != nil,
               now() >= lastAttempt.addingTimeInterval(Self.minimumInterval),
-              await hasPendingVisits() else { return }
-        await sync()
-        await scheduleRefreshIfNeeded()
+              await hasPendingVisits(), store.session.isCurrent(id) else { return }
+        await sync(accountID: id)
+        await scheduleRefreshIfNeeded(accountID: id)
     }
 
-    private func sync() async {
+    private func sync(accountID: UUID?) async {
+        guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
         lastAttempt = now()
-        await withBackgroundTime { [syncService] in
+        await withBackgroundTime { [self] in
+            guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
             do {
                 try await syncService.syncPendingVisits()
             } catch is CancellationError {
@@ -80,8 +115,9 @@ final class BackgroundVisitSyncScheduler {
         }
     }
 
-    private func scheduleRefreshIfNeeded() async {
-        guard tokenStore.token != nil, await hasPendingVisits() else { return }
+    private func scheduleRefreshIfNeeded(accountID: UUID?) async {
+        guard store.session.isActive, tokenStore.token != nil, await hasPendingVisits(),
+              store.session.isCurrent(accountID), !Task.isCancelled else { return }
         do {
             try submitRefresh(max(now(), lastAttempt.addingTimeInterval(Self.minimumInterval)))
         } catch {

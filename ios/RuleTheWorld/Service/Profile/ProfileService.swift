@@ -5,18 +5,23 @@ import Foundation
 final class ProfileService {
     private let service: AuthenticatedService
     private let store: ProfileSummaryStore
+    private let session: AccountSession
 
-    init(service: AuthenticatedService, store: ProfileSummaryStore) {
+    init(service: AuthenticatedService, store: ProfileSummaryStore, session: AccountSession) {
         self.service = service
         self.store = store
+        self.session = session
     }
 
     var cachedSummary: ProfileSummary? {
-        store.summary
+        session.isActive ? store.summary : nil
     }
 
     func fetchProfile() async throws -> ProfileSummary {
+        let id = session.id
+        guard session.isActive, session.isCurrent(id) else { throw CancellationError() }
         let summary = try await service.fetchProfile()
+        guard session.isActive, session.isCurrent(id) else { throw CancellationError() }
         store.save(summary)
         return summary
     }

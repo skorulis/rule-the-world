@@ -16,7 +16,7 @@ struct TitlesViewModelTests {
         return TitlesViewModel(
             profileService: ProfileService(
                 service: AuthenticatedService(tokenStore: tokens, urlSession: session),
-                store: store
+                store: store, session: AccountSession()
             ),
             catalog: RankCatalog(data: Data(#"""
                 {"global":[{"number":1,"name":"Emperor","rarity":"mythic","description":"World ruler","icon":"RankEmperor"}],"country":[

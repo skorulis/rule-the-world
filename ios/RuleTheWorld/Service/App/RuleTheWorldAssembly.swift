@@ -34,6 +34,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
 
         registerSupportServices(container: container)
         registerVisitSyncServices(container: container)
+        registerAccountSession(container: container)
         container.register(URLSessionProtocol.self) { _ in
             endpoint.makeSession()
         }
@@ -55,21 +56,43 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         container.register(RegionLeadersProviding.self) { $0.authenticatedService() }
         .inObjectScope(.container)
         container.register(ProfileService.self) {
-            ProfileService(service: $0.authenticatedService(), store: $0.profileSummaryStore())
+            ProfileService(
+                service: $0.authenticatedService(), store: $0.profileSummaryStore(), session: $0.accountSession()
+            )
         }
         .inObjectScope(.container)
         container.register(AuthTokenStore.self) {
             AuthTokenStore(keyValueStore: $0.secureKeyValueStore())
         }
         .inObjectScope(.container)
-        container.register(AuthManager.self) {
+    }
+
+    @MainActor
+    private func registerAccountSession(container: Container<TargetResolver>) {
+        container.register(AccountSession.self) { $0.appDatabase().session }
+            .inObjectScope(.container)
+        container.register(AuthManager.self) { resolver in
             AuthManager(
-                service: $0.authService(),
-                authenticatedService: $0.authenticatedService(),
-                tokenStore: $0.authTokenStore(),
-                database: $0.appDatabase(),
-                visitStore: $0.hexInfoStore(),
-                profileStore: $0.profileSummaryStore()
+                service: resolver.authService(),
+                authenticatedService: resolver.authenticatedService(),
+                tokenStore: resolver.authTokenStore(),
+                database: resolver.appDatabase(),
+                visitStore: resolver.hexInfoStore(),
+                profileStore: resolver.profileSummaryStore(),
+                defaults: self.purpose == .testing ? nil : .standard,
+                stopAccountWork: {
+                    resolver.locationService().stop()
+                    resolver.locationCaptureService().stop()
+                    resolver.hexVisitSyncService().stop()
+                    resolver.backgroundVisitSyncScheduler().stop()
+                    resolver.notificationService().reset()
+                    resolver.bannerStore().clearSetupBanner()
+                },
+                startAccountWork: {
+                    let location = resolver.locationService()
+                    location.enableTracking()
+                    resolver.locationCaptureService().start(samples: location.samples)
+                }
             )
         }
         .inObjectScope(.container)

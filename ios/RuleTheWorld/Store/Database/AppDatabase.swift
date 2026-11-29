@@ -1,8 +1,31 @@
 import Foundation
 import GRDB
 
-final class AppDatabase: Sendable {
+/// Disposable SQL storage exclusively for the current account. Logout erases every table.
+/// Global preferences, static resources, credentials and reset markers must live elsewhere.
+nonisolated final class AppDatabase: Sendable {
+    let session = AccountSession()
     let writer: any DatabaseWriter
+
+    @MainActor
+    func read<T: Sendable>(_ operation: @escaping @Sendable (Database) throws -> T) async throws -> T {
+        let id = session.id
+        let result = try await writer.read { db in
+            try self.session.withCurrent(id) { try operation(db) }
+        }
+        guard session.isCurrent(id) else { throw CancellationError() }
+        return result
+    }
+
+    @MainActor
+    func write<T: Sendable>(_ operation: @escaping @Sendable (Database) throws -> T) async throws -> T {
+        let id = session.id
+        let result = try await writer.write { db in
+            try self.session.withCurrent(id) { try operation(db) }
+        }
+        guard session.isCurrent(id) else { throw CancellationError() }
+        return result
+    }
 
     init(writer: any DatabaseWriter) throws {
         self.writer = writer

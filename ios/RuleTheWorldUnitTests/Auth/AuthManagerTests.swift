@@ -142,7 +142,7 @@ struct AuthManagerTests {
         #expect(tokens.token == nil)
     }
 
-    @Test func failedRestorePreservesPreviousToken() async throws {
+    @Test func signInWhileSignedInPreservesExistingSession() async throws {
         let tokens = makeStore(token: "existing")
         let manager = makeManager(
             service: makeService(visitsStatus: 500), tokenStore: tokens,
@@ -166,7 +166,7 @@ struct AuthManagerTests {
         )
         try await manager.signIn(email: "a@b.c", password: "pw")
 
-        manager.signOut()
+        await manager.signOut()
 
         #expect(manager.isSignedIn == false)
         #expect(store.token == nil)
@@ -179,12 +179,15 @@ struct AuthManagerTests {
         try await visitStore.recordVisit(cell)
         let manager = makeManager(
             service: makeService(),
-            tokenStore: makeStore(),
-            database: database
+            tokenStore: makeStore(token: "existing"),
+            database: database, visitStore: visitStore
         )
 
-        manager.signOut()
+        await manager.signOut()
 
+        #expect(visitStore.snapshot.states.isEmpty)
+        #expect(visitStore.cachedInfos.isEmpty)
+        database.session.activate()
         #expect(try await visitStore.visit(for: cell) == nil)
     }
 }

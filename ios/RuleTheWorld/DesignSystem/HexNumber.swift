@@ -98,8 +98,8 @@ struct HexNumber: View {
 }
 
 extension Color {
-    /// Blue used for "hexes visited" stats (profile card, title rows).
-    static let hexVisited = Color(red: 0.2, green: 0.57, blue: 0.79)
+    /// Green used for "hexes visited" stats (profile card, title rows).
+    static let hexVisited = Color(red: 0.25, green: 0.65, blue: 0.3)
     /// Red used for "hexes owned" stats (profile card, title rows).
     static let hexOwned = Color(red: 0.84, green: 0.27, blue: 0.25)
 }
@@ -144,9 +144,9 @@ private struct HexNumberShape: Shape {
 #Preview {
     TitledParchmentPanel("Stats") {
         HStack(spacing: 16) {
-            HexNumber(30)
-            HexNumber(24, color: .red)
-            HexNumber(0)
+            HexNumber(30, color: .hexVisited)
+            HexNumber(24, color: .hexOwned)
+            HexNumber(0, color: .hexVisited)
         }
     }
     .padding(20)
@@ -166,8 +166,8 @@ private struct HexNumberShape: Shape {
 
 #Preview("Large values") {
     VStack(spacing: 16) {
-        HexNumber(1_234)
-        HexNumber(1_234_567, color: .red)
+        HexNumber(1_234, color: .hexVisited)
+        HexNumber(1_234_567, color: .hexOwned)
     }
     .padding(20)
     .background(Color(red: 0.98, green: 0.88, blue: 0.64))

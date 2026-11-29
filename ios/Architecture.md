@@ -57,6 +57,17 @@ Sources are grouped by responsibility, not by feature screen:
 ## 7. Testing
 
 - Tests should be created using Swift Testing instead of XCTest.
+- Do not build, launch, or run tests unless the user explicitly requests it. Verify changes statically and hand test execution back to the user.
+
+## Account boundaries and SQL storage
+
+- **Every SQL table belongs exclusively to the current authenticated account.** SQLite is a disposable account cache, not storage for global/device preferences or shared resources. Logout erases the entire schema and reruns migrations, including for tables added in the future. Pending, unsynced visits are deliberately discarded.
+- Keep static catalogs, bundled region geometry, device/debug preferences, credentials, and cleanup markers outside SQLite. User-keyed banner preferences can persist separately; temporary setup banners and unkeyed profile caches are cleared at logout.
+- `AppDatabase.session` is the shared account generation, registered as `AccountSession` through Knit. Invalidate it before stopping capture/sync and erasing SQL. Account work stays disabled until cleanup succeeds and login hydration completes; normal relaunch with a stored continuing session preserves its SQL data.
+- Use `AppDatabase.read`/`write` for account operations rather than bypassing the boundary with the raw GRDB writer. These validate the generation on the database queue and when returning results. Logout drains queued writes through GRDB's serialized erase and resets shared in-memory snapshots.
+- Async producers must capture the originating session **before** fetching data and validate it before saving or publishing results. A cancellation check or token comparison alone is insufficient: delayed map/profile/upload results and optimistic rollbacks must never write into a later session, even when the token string is unchanged.
+- Tracking is enabled only for an authenticated account. Logout stops location/heading updates, significant-change monitoring, walking geofences, background activity, stream consumption and sync scheduling. Restart with a fresh location stream; never replay signed-out samples.
+- A cleanup-required marker outside SQLite protects interrupted/failed logout. Clear it only after erasure succeeds; block login and retry cleanup if it remains. Launching without credentials also clears orphaned SQL data.
 ---
 
 ## 8. Hex grid uses H3

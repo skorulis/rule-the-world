@@ -62,6 +62,7 @@ struct ProfileView: View {
                 Button("Log out", role: .destructive) {
                     showSignOutConfirmation = true
                 }
+                .disabled(model.isSigningOut)
                 .buttonStyle(GoldButtonStyle(fillsWidth: true))
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
@@ -82,11 +83,12 @@ struct ProfileView: View {
         .onAppear { model.refreshBanner() }
         .alert("Log out?", isPresented: $showSignOutConfirmation) {
             Button("Log out", role: .destructive) {
-                model.signOut()
+                Task { await model.signOut() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Are you sure you want to log out?")
+            Text("Logging out deletes all local account data, including visits that have not synced. "
+                 + "Synced progress remains on your account.")
         }
     }
 
