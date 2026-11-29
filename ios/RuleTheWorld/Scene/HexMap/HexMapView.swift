@@ -59,11 +59,7 @@ struct HexMapView: View {
                 Button {
                     coordinator?.push(MainPath.profile)
                 } label: {
-                    Image(systemName: "person.crop.circle")
-                        .font(.headline)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .background(.ultraThinMaterial, in: .capsule)
+                    HexSymbol("person.crop.circle", color: .gray, size: .small)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Profile")
@@ -73,15 +69,7 @@ struct HexMapView: View {
                     }
                     isPowerUpDockExpanded.toggle()
                 } label: {
-                    HStack {
-                        Image(systemName: "sparkles")
-                        Text(powerUpInventory.totalCount.formatted())
-                            .monospacedDigit()
-                    }
-                    .font(.headline)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .background(.ultraThinMaterial, in: .capsule)
+                    HexSymbol("sparkles", color: BannerColor.gold.color, size: .small)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Power-ups")

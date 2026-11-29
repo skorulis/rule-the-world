@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct RegionDetailView: View {
-    let model: RegionDetailViewModel
+    @State var model: RegionDetailViewModel
 
     var body: some View {
         Group {
