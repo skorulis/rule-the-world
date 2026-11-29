@@ -43,6 +43,8 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
             AuthService(baseURL: endpoint.baseURL, urlSession: $0.urlSessionProtocol())
         }
         .inObjectScope(.container)
+        container.register(SocialAuthProviding.self) { _ in GoogleAuthProvider() }
+        .inObjectScope(.container)
         container.register(AuthenticatedService.self) {
             AuthenticatedService(
                 tokenStore: $0.authTokenStore(),
@@ -81,6 +83,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
                 profileStore: resolver.profileSummaryStore(),
                 defaults: self.purpose == .testing ? nil : .standard,
                 stopAccountWork: {
+                    resolver.socialAuthProviding().signOut()
                     resolver.locationService().stop()
                     resolver.locationCaptureService().stop()
                     resolver.hexVisitSyncService().stop()

@@ -169,6 +169,49 @@ struct AuthServiceTests {
         #expect(box.request == nil)
     }
 
+    @Test func googleSignInPostsNestedIdTokenAndDecodesSession() async throws {
+        let box = RequestBox()
+        let createdAt = ISO8601DateFormatter().string(from: Date())
+        let service = await makeService { request in
+            box.request = request
+            return jsonResponse(
+                url: request.url!,
+                status: 200,
+                headers: ["set-auth-token": "social-token"],
+                body: "{\"token\":\"body-token\",\"user\":{\"createdAt\":\"\(createdAt)\"}}"
+            )
+        }
+
+        let result = try await service.signInWithGoogle(idToken: "gid-token", accessToken: "gacc-token")
+
+        #expect(result.token == "social-token")
+        #expect(result.isNewUser)
+        #expect(box.request?.url?.path == "/api/auth/sign-in/social")
+        #expect(box.request?.httpMethod == "POST")
+        let data = try #require(bodyData(try #require(box.request)))
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["provider"] as? String == "google")
+        let idToken = try #require(json["idToken"] as? [String: String])
+        #expect(idToken["token"] == "gid-token")
+        #expect(idToken["accessToken"] == "gacc-token")
+    }
+
+    @Test func googleSignInTreatsOldAccountAsExisting() async throws {
+        let createdAt = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: 1_700_000_000))
+        let service = await makeService { request in
+            jsonResponse(
+                url: request.url!,
+                status: 200,
+                body: "{\"token\":\"body-token\",\"user\":{\"createdAt\":\"\(createdAt)\"}}"
+            )
+        }
+
+        let result = try await service.signInWithGoogle(idToken: "gid-token", accessToken: "gacc-token")
+
+        #expect(result.token == "body-token")
+        #expect(!result.isNewUser)
+    }
+
     @Test func invalidCredentialsThrows() async {
         let service = await makeService { request in
             jsonResponse(url: request.url!, status: 401)

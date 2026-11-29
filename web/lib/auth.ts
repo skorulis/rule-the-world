@@ -15,7 +15,17 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: false,
   },
-  // Google / Apple sign-in will be added here via `socialProviders` later.
+  // clientId accepts an array: the first entry (web) drives the code flow,
+  // all entries are accepted as the `aud` when verifying a native idToken.
+  socialProviders: {
+    google: {
+      clientId: [
+        process.env.GOOGLE_CLIENT_ID as string,
+        process.env.GOOGLE_IOS_CLIENT_ID as string,
+      ],
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+    },
+  },
   // `bearer()` lets the iOS app authenticate with `Authorization: Bearer <token>`
   // (token comes back in the `set-auth-token` response header on sign-in/sign-up).
   plugins: [bearer()],

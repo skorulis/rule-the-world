@@ -44,6 +44,19 @@ final class AuthService: HTTPService {
         ])
     }
 
+    func signInWithGoogle(idToken: String, accessToken: String) async throws -> SocialAuthResult {
+        do {
+            return try await execute(request: SocialSignInRequest(
+                provider: "google", idToken: idToken, accessToken: accessToken, origin: baseURL
+            ))
+        } catch let error as URLError {
+            if error.code == .badServerResponse {
+                throw AuthError.invalidCredentials
+            }
+            throw AuthError.transport(error)
+        }
+    }
+
     private func authenticate(endpoint: String, body: [String: String]) async throws -> String {
         do {
             return try await execute(request: TokenRequest(endpoint: endpoint, body: body, origin: baseURL))

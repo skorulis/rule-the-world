@@ -56,16 +56,23 @@ final class AuthManager {
     }
 
     func signIn(email: String, password: String) async throws {
-        try await login(needsBanner: false) { try await self.service.signIn(email: email, password: password) }
+        try await login { (try await self.service.signIn(email: email, password: password), false) }
     }
 
     func signUp(name: String, email: String, password: String) async throws {
-        try await login(needsBanner: true) {
-            try await self.service.signUp(name: name, email: email, password: password)
+        try await login {
+            (try await self.service.signUp(name: name, email: email, password: password), true)
         }
     }
 
-    private func login(needsBanner: Bool, authenticate: () async throws -> String) async throws {
+    func signInWithGoogle(idToken: String, accessToken: String) async throws {
+        try await login {
+            let result = try await self.service.signInWithGoogle(idToken: idToken, accessToken: accessToken)
+            return (result.token, result.isNewUser)
+        }
+    }
+
+    private func login(authenticate: () async throws -> (token: String, needsBanner: Bool)) async throws {
         guard !isTransitioning, !isSignedIn else { throw CancellationError() }
         if cleanupError != nil { await signOut() }
         guard cleanupError == nil else { throw URLError(.cannotWriteToFile) }
@@ -76,13 +83,13 @@ final class AuthManager {
         defer { if transitionID == id { isTransitioning = false } }
         var didBeginRestoration = false
         do {
-            let token = try await authenticate()
+            let auth = try await authenticate()
             try Task.checkCancellation()
             guard transitionID == id else { throw CancellationError() }
             defaults?.set(true, forKey: Self.cleanupRequiredKey)
             database.session.beginRestoration()
             didBeginRestoration = true
-            tokenStore.save(token)
+            tokenStore.save(auth.token)
             let visits = try await authenticatedService.fetchVisits()
             try Task.checkCancellation()
             guard transitionID == id else { throw CancellationError() }
@@ -91,7 +98,7 @@ final class AuthManager {
             guard transitionID == id else { throw CancellationError() }
             defaults?.removeObject(forKey: Self.cleanupRequiredKey)
             database.session.activate()
-            needsBannerSetup = needsBanner
+            needsBannerSetup = auth.needsBanner
             sessionID = UUID()
             isSignedIn = true
             startAccountWork()

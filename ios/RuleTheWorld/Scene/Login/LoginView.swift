@@ -36,10 +36,12 @@ struct LoginView: View {
 
     private var formPanel: some View {
         ParchmentPanel {
-            VStack(spacing: 24) {
+            VStack(spacing: 16) {
                 inputFields
                 errorMessage
                 submitButton
+                socialDivider
+                socialButtons
                 modeToggleButton
             }
         }
@@ -116,6 +118,40 @@ struct LoginView: View {
         }
         .buttonStyle(GoldButtonStyle(fillsWidth: true))
         .disabled(!model.canSubmit || model.isLoading)
+    }
+
+    private var socialDivider: some View {
+        HStack(spacing: 12) {
+            dividerLine
+            Text("or")
+                .font(.callout)
+                .fontWeight(.semibold)
+                .foregroundStyle(Color(red: 0.35, green: 0.22, blue: 0.13))
+            dividerLine
+        }
+    }
+
+    private var dividerLine: some View {
+        Rectangle()
+            .fill(Color(red: 0.35, green: 0.22, blue: 0.13).opacity(0.3))
+            .frame(height: 1)
+    }
+
+    /// Circular provider buttons; Apple sign-in joins this row later.
+    private var socialButtons: some View {
+        HStack(spacing: 16) {
+            Button {
+                Task { await model.signInWithGoogle() }
+            } label: {
+                Image("GoogleLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 30)
+            }
+            .buttonStyle(SocialSignInButtonStyle())
+            .accessibilityLabel("Sign in with Google")
+            .disabled(model.isLoading)
+        }
     }
 
     private var modeToggleButton: some View {

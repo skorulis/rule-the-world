@@ -1,5 +1,6 @@
 import ASKCoordinator
 import ASKCore
+import GoogleSignIn
 import Knit
 import SwiftUI
 
@@ -82,6 +83,7 @@ struct RuleTheWorldApp: App {
             .onChange(of: authManager?.sessionID) { _, _ in
                 signedOutCoordinator = Coordinator(root: MainPath.signedOut)
             }
+            .onOpenURL { _ = GIDSignIn.sharedInstance.handle($0) }
             .debugMenu(resolver: assembler.resolver)
             .task(id: shouldSyncVisits) {
                 guard shouldSyncVisits else { return }
