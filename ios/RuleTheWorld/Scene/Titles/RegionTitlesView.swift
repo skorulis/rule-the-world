@@ -9,10 +9,10 @@ struct RegionTitlesView: View {
                 TitledParchmentPanel("Your progress") {
                     HStack(spacing: 16) {
                         if let visited = item.visited {
-                            progressStat(visited, title: "Hexes\nVisited", color: .hexVisited)
+                            progressStat(visited, title: "Tiles\nVisited", color: .hexVisited)
                         }
                         if let owned = item.owned {
-                            progressStat(owned, title: "Hexes\nOwned", color: .hexOwned)
+                            progressStat(owned, title: "Tiles\nOwned", color: .hexOwned)
                         }
                     }
                     .frame(maxWidth: .infinity)

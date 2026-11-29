@@ -9,7 +9,7 @@ struct PowerUpDockView: View {
     var body: some View {
         VStack(spacing: 8) {
             if !model.canUse && !model.items.isEmpty {
-                status("Zoom in until hexes appear to use power-ups.")
+                status("Zoom in until tiles appear to use power-ups.")
             }
             if let message = model.message {
                 status(message)

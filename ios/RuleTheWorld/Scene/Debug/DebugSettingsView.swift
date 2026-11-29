@@ -24,7 +24,7 @@ struct DebugSettingsView: View {
             } footer: {
                 Text(!model.hasLocation
                      ? "Waiting for a location. Set a simulated location if using the Simulator."
-                     : "Adds visits in five random hexagons within 500 metres over the last five minutes. Daily scoring limits still apply.")
+                     : "Adds visits in five random tiles within 500 metres over the last five minutes. Daily scoring limits still apply.")
             }
             Section("Notifications") {
                 Button("Show Notification") { showNotifications(false) }

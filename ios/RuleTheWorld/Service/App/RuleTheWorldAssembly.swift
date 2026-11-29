@@ -44,6 +44,8 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
             AuthService(baseURL: $0.endpointService().endpoint.baseURL, urlSession: $0.urlSessionProtocol())
         }
         .inObjectScope(.container)
+        container.register(AppleAuthProviding.self) { _ in AppleAuthProvider() }
+        .inObjectScope(.container)
         container.register(SocialAuthProviding.self) { _ in GoogleAuthProvider() }
         .inObjectScope(.container)
         container.register(AuthenticatedService.self) {
@@ -85,6 +87,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
                 defaults: self.purpose == .testing ? nil : .standard,
                 stopAccountWork: {
                     resolver.socialAuthProviding().signOut()
+                    resolver.appleAuthProviding().signOut()
                     resolver.locationService().stop()
                     resolver.locationCaptureService().stop()
                     resolver.hexVisitSyncService().stop()

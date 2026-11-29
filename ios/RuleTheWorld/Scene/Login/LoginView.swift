@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Knit
 import SwiftUI
 
@@ -150,6 +151,13 @@ struct LoginView: View {
             .buttonStyle(SocialSignInButtonStyle())
             .accessibilityLabel("Sign in with Google")
             .disabled(model.isLoading)
+
+            AppleSignInControl {
+                Task { await model.signInWithApple() }
+            }
+            .frame(minWidth: 180, maxWidth: .infinity)
+            .frame(height: 48)
+            .disabled(model.isLoading)
         }
     }
 
@@ -170,6 +178,31 @@ struct LoginView: View {
                 .accessibilityHidden(true)
         }
         .ignoresSafeArea()
+    }
+}
+
+private struct AppleSignInControl: UIViewRepresentable {
+    @Environment(\.isEnabled) private var isEnabled
+    let action: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
+
+    func makeUIView(context: Context) -> ASAuthorizationAppleIDButton {
+        let button = ASAuthorizationAppleIDButton(type: .signIn, style: .black)
+        button.cornerRadius = 8
+        button.addTarget(context.coordinator, action: #selector(Coordinator.signIn), for: .touchUpInside)
+        return button
+    }
+
+    func updateUIView(_ button: ASAuthorizationAppleIDButton, context: Context) {
+        context.coordinator.action = action
+        button.isEnabled = isEnabled
+    }
+
+    final class Coordinator: NSObject {
+        var action: () -> Void
+        init(action: @escaping () -> Void) { self.action = action }
+        @objc func signIn() { action() }
     }
 }
 

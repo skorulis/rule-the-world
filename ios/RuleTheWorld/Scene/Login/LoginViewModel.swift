@@ -17,11 +17,13 @@ final class LoginViewModel {
 
     private let authManager: AuthManager
     private let socialAuth: SocialAuthProviding
+    private let appleAuth: AppleAuthProviding
 
     @Resolvable<Resolver>
-    init(authManager: AuthManager, socialAuth: SocialAuthProviding) {
+    init(authManager: AuthManager, socialAuth: SocialAuthProviding, appleAuth: AppleAuthProviding) {
         self.authManager = authManager
         self.socialAuth = socialAuth
+        self.appleAuth = appleAuth
     }
 
     var canSubmit: Bool {
@@ -75,14 +77,40 @@ final class LoginViewModel {
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
+        let sessionID = authManager.sessionID
         do {
             let credentials = try await socialAuth.signIn(presenting: presenter)
+            try Task.checkCancellation()
+            guard authManager.sessionID == sessionID else { throw CancellationError() }
             try await authManager.signInWithGoogle(
                 idToken: credentials.idToken,
                 accessToken: credentials.accessToken
             )
         } catch SocialAuthError.cancelled {
             // User dismissed the Google sheet — nothing to report.
+        } catch is CancellationError {
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func signInWithApple(presenting: UIViewController? = nil) async {
+        guard !isLoading else { return }
+        guard let presenter = presenting ?? Self.topViewController() else {
+            errorMessage = "Could not start Apple sign in. Try again."
+            return
+        }
+        let sessionID = authManager.sessionID
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+        do {
+            let credentials = try await appleAuth.signIn(presenting: presenter)
+            try Task.checkCancellation()
+            guard authManager.sessionID == sessionID else { throw CancellationError() }
+            try await authManager.signInWithApple(credentials: credentials)
+        } catch SocialAuthError.cancelled {
+        } catch is CancellationError {
         } catch {
             errorMessage = error.localizedDescription
         }

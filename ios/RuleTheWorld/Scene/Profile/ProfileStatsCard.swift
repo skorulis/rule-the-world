@@ -38,11 +38,11 @@ struct ProfileStatsCard: View {
     }
 
     private var visitedStat: some View {
-        stat(visited, title: "Hexes\nVisited", color: .hexVisited)
+        stat(visited, title: "Tiles\nVisited", color: .hexVisited)
     }
 
     private var ownedStat: some View {
-        stat(owned, title: "Hexes\nOwned", color: .hexOwned)
+        stat(owned, title: "Tiles\nOwned", color: .hexOwned)
     }
 
     @ViewBuilder

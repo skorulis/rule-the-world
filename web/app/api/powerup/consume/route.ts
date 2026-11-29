@@ -22,10 +22,10 @@ export async function POST(request: Request) {
     const rawCells = body.cells;
     if (!Array.isArray(rawCells) || rawCells.length === 0 || rawCells.length > maxCells
       || !rawCells.every((cell) => typeof cell === "string")) {
-      return jsonError("Invalid cells", 400);
+      return jsonError("Invalid tiles", 400);
     }
     if (!rawCells.every((cell) => isValidCell(cell) && getResolution(cell) === 10)) {
-      return jsonError("Invalid cells", 400);
+      return jsonError("Invalid tiles", 400);
     }
     const cells = rawCells.map((cell) => BigInt(`0x${cell}`));
 

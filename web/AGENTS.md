@@ -4,6 +4,10 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
+## Player-facing terminology
+
+- Use **tile/tiles** for individual map units and **territory** for collectively controlled land. Follow the repository README's terminology convention, including shared catalog descriptions and API error messages. Internal H3 identifiers and API/data keys may retain their existing names.
+
 ## Region geometry and maintenance
 
 - Canonical country/state geometry is `../data/regions/*-{coarse,medium}.pbf` (standard Geobuf, 2D, six-decimal coordinates); suburbs are sharded per H3 cell (`../data/regions/suburbs/<cell>.pbf`, resolution 4) with `suburbs-index.json` mapping `coverage` (cell -> candidate feature ids) and `homes` (feature id -> shard). `data/regions/*-medium.pbf`, `suburbs/`, and `suburbs-index.json` are symlinks to canonical assets. iOS bundles synchronized regular-file copies of countries coarse/medium, states coarse, and the suburbs shard directory + index. Small `*-source.json` provenance/quality reports and `region-names.json` remain JSON.

@@ -153,6 +153,11 @@
 				TargetAttributes = {
 					000000000000000100000000 = {
 						CreatedOnToolsVersion = 26.3;
+						SystemCapabilities = {
+							com.apple.SignInWithApple = {
+								enabled = 1;
+							};
+						};
 					};
 					FAFA327030AA4EAC0020E36D = {
 						CreatedOnToolsVersion = 26.3;
@@ -377,6 +382,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = RuleTheWorld.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = X4S6MUZL2D;
@@ -384,8 +390,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "RuleTheWorld-Info.plist";
 				INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking = YES;
-				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Rule the World records the hexes you visit, even when the app is closed, so you can capture territory as you move.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Rule the World records the hexes you visit so you can capture territory as you move.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Rule the World records the tiles you visit, even when the app is closed, so you can capture territory as you move.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Rule the World records the tiles you visit so you can capture territory as you move.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -417,6 +423,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = RuleTheWorld.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = X4S6MUZL2D;
@@ -424,8 +431,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "RuleTheWorld-Info.plist";
 				INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking = YES;
-				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Rule the World records the hexes you visit, even when the app is closed, so you can capture territory as you move.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Rule the World records the hexes you visit so you can capture territory as you move.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Rule the World records the tiles you visit, even when the app is closed, so you can capture territory as you move.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Rule the World records the tiles you visit so you can capture territory as you move.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;

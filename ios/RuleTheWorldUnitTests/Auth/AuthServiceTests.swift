@@ -169,6 +169,49 @@ struct AuthServiceTests {
         #expect(box.request == nil)
     }
 
+    @Test func appleSignInPostsNonceAndNameWithoutAccessToken() async throws {
+        let box = RequestBox()
+        let service = await makeService { request in
+            box.request = request
+            return jsonResponse(url: request.url!, status: 200, body: "{\"token\":\"apple-session\"}")
+        }
+        let credentials = await SocialSignInCredentials(
+            idToken: "apple-id", accessToken: nil, nonce: "nonce",
+            user: .init(name: .init(firstName: "Alex", lastName: "Smith"))
+        )
+        let result = try await service.signInWithApple(credentials: credentials)
+        #expect(result.token == "apple-session")
+        #expect(!result.isNewUser)
+        #expect(box.request?.url?.path == "/api/auth/sign-in/social")
+        let data = try #require(bodyData(try #require(box.request)))
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["provider"] as? String == "apple")
+        let token = try #require(json["idToken"] as? [String: Any])
+        #expect(token["token"] as? String == "apple-id")
+        #expect(token["nonce"] as? String == "nonce")
+        #expect(token["accessToken"] == nil)
+        let user = try #require(token["user"] as? [String: Any])
+        let name = try #require(user["name"] as? [String: String])
+        #expect(name["firstName"] == "Alex")
+        #expect(name["lastName"] == "Smith")
+    }
+
+    @Test func appleRepeatSignInOmitsUnavailableName() async throws {
+        let box = RequestBox()
+        let service = await makeService { request in
+            box.request = request
+            return jsonResponse(url: request.url!, status: 200, headers: ["set-auth-token": "apple-session"])
+        }
+        let credentials = await SocialSignInCredentials(idToken: "apple-id", accessToken: nil, nonce: "nonce")
+        let result = try await service.signInWithApple(credentials: credentials)
+        #expect(result.token == "apple-session")
+        let data = try #require(bodyData(try #require(box.request)))
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let token = try #require(json["idToken"] as? [String: Any])
+        #expect(token["user"] == nil)
+        #expect(token["accessToken"] == nil)
+    }
+
     @Test func googleSignInPostsNestedIdTokenAndDecodesSession() async throws {
         let box = RequestBox()
         let createdAt = ISO8601DateFormatter().string(from: Date())

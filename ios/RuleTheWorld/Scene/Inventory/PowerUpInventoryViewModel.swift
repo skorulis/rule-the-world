@@ -47,7 +47,7 @@ final class PowerUpInventoryViewModel {
     var activationButtonTitle: String {
         let type = selectedItem?.definition.type.displayName ?? "Use"
         let count = selectedAffectedCellCount
-        return "\(type) \(count) \(count == 1 ? "cell" : "cells")"
+        return "\(type) \(count) \(count == 1 ? "tile" : "tiles")"
     }
 
     func consumeSelected() async {
@@ -141,7 +141,7 @@ final class PowerUpInventoryViewModel {
               let item = items.first(where: { $0.id == item.id }), item.count > 0 else { return }
         message = nil
         guard mapIsAtHexResolution, let window = mapWindowProvider() else {
-            message = "Zoom in until hexes appear to use power-ups."
+            message = "Zoom in until tiles appear to use power-ups."
             return
         }
         isConsuming = true
@@ -158,7 +158,7 @@ final class PowerUpInventoryViewModel {
             )
             let targets = Array(viable.shuffled().prefix(item.definition.squares))
             guard !targets.isEmpty else {
-                message = "No viable squares in view — \(item.name) was not used."
+                message = "No viable tiles in view — \(item.name) was not used."
                 return
             }
             try Task.checkCancellation()
@@ -180,7 +180,6 @@ final class PowerUpInventoryViewModel {
                 }
                 activatedItemID = item.id
                 activationID = UUID()
-                message = "\(item.name) applied to \(targets.count) \(targets.count == 1 ? "square" : "squares")."
             } catch {
                 guard store.session.isCurrent(accountID) else { return }
                 try? await store.undoPowerUp(previous: previous, for: targets)

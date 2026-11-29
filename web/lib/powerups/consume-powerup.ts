@@ -30,7 +30,7 @@ export async function consumePowerUp(
   cells: bigint[],
 ): Promise<ConsumePowerUpResult> {
   const targets = [...new Set(cells)].slice(0, definition.squares);
-  if (!targets.length) throw new ConsumePowerUpError("No target hexes supplied");
+  if (!targets.length) throw new ConsumePowerUpError("No target tiles supplied");
   return db.transaction(async (tx) => {
     const [locked] = await tx.select({ id: user.id, powerups: user.powerups })
       .from(user).where(eq(user.id, userId)).for("update");

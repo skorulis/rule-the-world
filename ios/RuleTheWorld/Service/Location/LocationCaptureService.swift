@@ -105,7 +105,7 @@ final class LocationCaptureService {
         var errorDescription: String? {
             switch self {
             case .invalidLocation: "The current location is invalid."
-            case .notEnoughCells: "Could not find five nearby hexagons. Please try again."
+            case .notEnoughCells: "Could not find five nearby tiles. Please try again."
             }
         }
     }

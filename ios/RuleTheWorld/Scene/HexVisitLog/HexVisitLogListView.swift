@@ -16,7 +16,7 @@ struct HexVisitLogListView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.timestamp.formatted(date: .abbreviated, time: .standard))
                         .font(.headline)
-                    Text("Hex \(entry.cell.description)")
+                    Text("Tile \(entry.cell.description)")
                         .font(.caption)
                         .monospaced()
                     Text(detailLine(entry))

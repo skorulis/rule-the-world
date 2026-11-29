@@ -7,12 +7,12 @@ import Testing
 struct PowerUpInventoryViewModelTests {
     private let catalogData = Data(#"""
         [
-          {"id":1,"type":"attack","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} squares"},
-          {"id":2,"type":"attack","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} squares"},
-          {"id":3,"type":"defend","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} squares"},
-          {"id":4,"type":"defend","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} squares"},
-          {"id":5,"type":"explore","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} squares"},
-          {"id":6,"type":"explore","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} squares"}
+          {"id":1,"type":"attack","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} tiles"},
+          {"id":2,"type":"attack","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} tiles"},
+          {"id":3,"type":"defend","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} tiles"},
+          {"id":4,"type":"defend","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} tiles"},
+          {"id":5,"type":"explore","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} tiles"},
+          {"id":6,"type":"explore","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} tiles"}
         ]
         """#.utf8)
 
@@ -135,7 +135,7 @@ struct PowerUpInventoryViewModelTests {
         #expect(model.items.map(\.count) == [4, 1, 2])
         #expect(model.totalCount == 7)
         #expect(model.items.first?.name == "Common Attack")
-        #expect(model.items.last?.detail == "+2 score to up to 5 squares")
+        #expect(model.items.last?.detail == "+2 score to up to 5 tiles")
     }
 
     @Test func unknownIdsAreHidden() async throws {
@@ -196,7 +196,7 @@ struct PowerUpInventoryViewModelTests {
         // the unvisited-but-rival-scored hex), so the power-up applies to both.
         #expect(try Set(sentCells(captured)) == Set([rivalOwnedCell, unvisitedCell].map(\.description)))
         #expect(model.items.map(\.count) == [1])
-        #expect(model.message == "Common Attack applied to 2 squares.")
+        #expect(model.message == nil)
         #expect(model.isConsuming == false)
     }
 
@@ -243,7 +243,7 @@ struct PowerUpInventoryViewModelTests {
         #expect(model.canUse == false)
         await model.consume(item: try #require(model.items.first))
         #expect(model.mapEffect == nil)
-        #expect(model.message?.contains("Zoom in") == true)
+        #expect(model.message == "Zoom in until tiles appear to use power-ups.")
         #expect(model.items.map(\.count) == [1])
         #expect(captured == nil)
     }
@@ -261,7 +261,7 @@ struct PowerUpInventoryViewModelTests {
         await model.load()
         await model.consume(item: try #require(model.items.first))
         #expect(model.mapEffect == nil)
-        #expect(model.message == "No viable squares in view — Common Defend was not used.")
+        #expect(model.message == "No viable tiles in view — Common Defend was not used.")
         #expect(model.items.map(\.count) == [1])
         #expect(captured == nil)
     }
@@ -310,11 +310,11 @@ extension PowerUpInventoryViewModelTests {
         await model.load()
 
         model.selectedItemID = 1
-        #expect(model.activationButtonTitle == "Attack 2 cells")
+        #expect(model.activationButtonTitle == "Attack 2 tiles")
         model.selectedItemID = 3
-        #expect(model.activationButtonTitle == "Defend 1 cell")
+        #expect(model.activationButtonTitle == "Defend 1 tile")
         model.selectedItemID = 5
-        #expect(model.activationButtonTitle == "Explore 1 cell")
+        #expect(model.activationButtonTitle == "Explore 1 tile")
     }
 
     @Test func activationCountIsCappedAndTracksWindowAndZoom() async throws {
@@ -322,12 +322,12 @@ extension PowerUpInventoryViewModelTests {
         await model.load()
         model.selectedItemID = 5
         model.mapWindowProvider = { self.window + [HexCell(rawValue: 0x8a2830828707fff)] }
-        #expect(model.activationButtonTitle == "Explore 3 cells")
+        #expect(model.activationButtonTitle == "Explore 3 tiles")
 
         model.mapWindowProvider = { [self.unvisitedCell] }
-        #expect(model.activationButtonTitle == "Explore 1 cell")
+        #expect(model.activationButtonTitle == "Explore 1 tile")
         model.mapWindowProvider = { nil }
-        #expect(model.activationButtonTitle == "Explore 0 cells")
+        #expect(model.activationButtonTitle == "Explore 0 tiles")
         model.mapWindowProvider = { self.window }
         model.mapIsAtHexResolution = false
         #expect(model.selectedAffectedCellCount == 0)
@@ -340,14 +340,14 @@ extension PowerUpInventoryViewModelTests {
         await model.load()
         model.selectedItemID = 3
         model.mapWindowProvider = { [self.rivalOwnedCell] }
-        #expect(model.activationButtonTitle == "Defend 0 cells")
+        #expect(model.activationButtonTitle == "Defend 0 tiles")
 
         try await store.restore([
             HexInfo(cell: rivalOwnedCell,
                     totals: HexTotals(totalVisits: 3, rivalScore: 4),
                     userVisit: HexVisit(lastVisit: .distantPast, score: 5, lastScore: 0, total: 2)),
         ])
-        #expect(model.activationButtonTitle == "Defend 1 cell")
+        #expect(model.activationButtonTitle == "Defend 1 tile")
         model.selectedItemID = nil
         #expect(model.selectedAffectedCellCount == 0)
     }
@@ -364,7 +364,7 @@ extension PowerUpInventoryViewModelTests {
 
         #expect(model.selectedItem == nil)
         #expect(model.selectedItemID == nil)
-        #expect(model.message == "Common Attack applied to 2 squares.")
+        #expect(model.message == nil)
         #expect(model.activatedItemID == 1)
         #expect(model.mapEffect?.phase == .confirmed)
         #expect(model.mapEffect?.bonus == 1)

@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     const parts = [...new Set(cellsParam?.split(",") ?? [])];
     if (parts.length < 1 || parts.length > maxInfoCells
       || parts.some((part) => !isVisitCell(part))) {
-      return jsonError("Invalid cells", 400);
+      return jsonError("Invalid tiles", 400);
     }
     const cells = parts.map((part) => BigInt(`0x${part}`));
     const infos = await getHexInfos(session.user.id, cells);
@@ -25,6 +25,6 @@ export async function GET(request: Request) {
       })),
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
-    return serverError("Hex info lookup failed", undefined, "Unable to load hexagons");
+    return serverError("Hex info lookup failed", undefined, "Unable to load tiles");
   }
 }

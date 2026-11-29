@@ -79,7 +79,7 @@ describe("consumePowerUp", () => {
 
   it("rejects an empty cell list before touching the database", async () => {
     await expect(consumePowerUp("u1", attack, [])).rejects.toMatchObject({
-      status: 400, message: "No target hexes supplied",
+      status: 400, message: "No target tiles supplied",
     });
     expect(db.transaction).not.toHaveBeenCalled();
   });

@@ -16,7 +16,9 @@ struct SocialSignInRequest: HTTPRequest {
 
     struct IDToken: Encodable {
         let token: String
-        let accessToken: String
+        let accessToken: String?
+        let nonce: String?
+        let user: SocialSignInCredentials.User?
     }
 
     struct Body: Encodable {
@@ -30,10 +32,13 @@ struct SocialSignInRequest: HTTPRequest {
     let headers: [String: String]
     let params: [String: String] = [:]
 
-    init(provider: String, idToken: String, accessToken: String, origin: String?) {
+    init(
+        provider: String, idToken: String, accessToken: String?, origin: String?,
+        nonce: String? = nil, user: SocialSignInCredentials.User? = nil
+    ) {
         self.body = try? JSONEncoder().encode(Body(
             provider: provider,
-            idToken: IDToken(token: idToken, accessToken: accessToken)
+            idToken: IDToken(token: idToken, accessToken: accessToken, nonce: nonce, user: user)
         ))
         var headers = ["Content-Type": "application/json"]
         if let origin {

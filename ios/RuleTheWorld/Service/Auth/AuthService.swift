@@ -3,6 +3,7 @@ import Foundation
 
 enum AuthError: LocalizedError {
     case invalidCredentials
+    case invalidSocialCredentials
     case missingToken
     case transport(Error)
 
@@ -10,6 +11,8 @@ enum AuthError: LocalizedError {
         switch self {
         case .invalidCredentials:
             "Invalid email or password."
+        case .invalidSocialCredentials:
+            "Could not verify your sign-in. Try again."
         case .missingToken:
             "The server did not return a session token."
         case .transport:
@@ -44,14 +47,23 @@ final class AuthService: HTTPService {
         ])
     }
 
-    func signInWithGoogle(idToken: String, accessToken: String) async throws -> SocialAuthResult {
+    func signInWithGoogle(idToken: String, accessToken: String?) async throws -> SocialAuthResult {
+        try await signInSocial(provider: "google", credentials: .init(idToken: idToken, accessToken: accessToken))
+    }
+
+    func signInWithApple(credentials: SocialSignInCredentials) async throws -> SocialAuthResult {
+        try await signInSocial(provider: "apple", credentials: credentials)
+    }
+
+    private func signInSocial(provider: String, credentials: SocialSignInCredentials) async throws -> SocialAuthResult {
         do {
             return try await execute(request: SocialSignInRequest(
-                provider: "google", idToken: idToken, accessToken: accessToken, origin: baseURL
+                provider: provider, idToken: credentials.idToken, accessToken: credentials.accessToken,
+                origin: baseURL, nonce: credentials.nonce, user: credentials.user
             ))
         } catch let error as URLError {
             if error.code == .badServerResponse {
-                throw AuthError.invalidCredentials
+                throw AuthError.invalidSocialCredentials
             }
             throw AuthError.transport(error)
         }

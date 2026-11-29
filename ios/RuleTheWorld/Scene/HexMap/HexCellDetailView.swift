@@ -5,7 +5,7 @@ struct HexCellDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(model.locationName ?? "Hexagon")
+            Text(model.locationName ?? "Tile")
                 .font(.headline)
             LabeledContent("Visits", value: "\(model.visitCount)")
             if let visit = model.visit {

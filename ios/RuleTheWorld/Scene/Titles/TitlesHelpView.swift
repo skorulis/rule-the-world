@@ -6,12 +6,12 @@ struct TitlesHelpView: View {
         List {
             Section {
                 Label {
-                    Text("Titles are awarded for your activity in each region — the world, countries, states, and suburbs. Exploring and claiming hexes earns you higher ranks.")
+                    Text("Titles are awarded for your activity in each region — the world, countries, states, and suburbs. Exploring and claiming tiles earns you higher ranks.")
                 } icon: {
                     Image(systemName: "crown")
                 }
                 Label {
-                    Text("Each title has requirements such as minimum hexes visited and owned. Tap a title to see every rank in its region, from highest to lowest.")
+                    Text("Each title has requirements such as minimum tiles visited and owned. Tap a title to see every rank in its region, from highest to lowest.")
                 } icon: {
                     Image(systemName: "list.bullet")
                 }

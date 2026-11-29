@@ -11,7 +11,7 @@ struct OnboardingPage: Identifiable {
             id: 0,
             title: "Explore the world",
             subtitle: "Your real-world walks chart the map. "
-                + "Every neighbourhood you visit is a hex waiting to be claimed.",
+                + "Every neighbourhood you visit has tiles waiting to be claimed.",
             imageName: "OnboardingExplore"
         ),
         OnboardingPage(

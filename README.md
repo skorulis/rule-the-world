@@ -10,3 +10,9 @@ containing both halves of the product:
   better-auth, Drizzle/Postgres, deployed to Vercel. See
   [web/README.md](web/README.md) for local setup, auth, database, and
   deployment details.
+
+## Player-facing terminology
+
+- Use **tile** (singular) and **tiles** (plural) for individual map units in all player-facing copy, including accessibility labels, onboarding, permission prompts, power-up descriptions, and errors. Do not call them hexes, hexagons, cells, or squares.
+- Use **territory** for the land a player controls collectively, not as the name of a single tile. For example: “Capture tiles to expand your territory.”
+- Technical identifiers, H3 geometry terminology, database/API fields, and template placeholders (such as `HexCell`, `cells`, `squares`, and `{squares}`) may retain their existing names; they are not player-facing terminology.

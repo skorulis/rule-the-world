@@ -22,13 +22,23 @@ export const auth = betterAuth({
   account: {
     accountLinking: {
       enabled: true,
-      trustedProviders: ["google"],
+      trustedProviders: ["google", "apple"],
       // Email/password users aren't email-verified; safe to relax because
       // trusted providers like Google verify the email on their side.
       requireLocalEmailVerified: false,
     },
   },
   socialProviders: {
+    apple: {
+      clientId: "com.skorulis.RuleTheWorld",
+      appBundleIdentifier: "com.skorulis.RuleTheWorld",
+      mapProfileToUser(profile) {
+        if (profile.email_verified !== true && profile.email_verified !== "true") {
+          throw new Error("Apple sign-in requires a verified email address.");
+        }
+        return {};
+      },
+    },
     google: {
       clientId: [
         process.env.GOOGLE_CLIENT_ID as string,

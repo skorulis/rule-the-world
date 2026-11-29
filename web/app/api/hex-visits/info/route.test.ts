@@ -111,7 +111,7 @@ describe("GET /api/hex-visits/info", () => {
       where.mockImplementation(() => Object.assign(Promise.reject(new Error("private SQL details")), { groupBy }));
       const response = await GET(request());
       expect(response.status).toBe(500);
-      expect(await response.json()).toEqual({ error: "Unable to load hexagons" });
+      expect(await response.json()).toEqual({ error: "Unable to load tiles" });
       expect(logger).toHaveBeenCalledWith("Hex info lookup failed", undefined);
     } finally {
       logger.mockRestore();

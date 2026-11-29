@@ -42,7 +42,7 @@ struct TitleCell: View {
     private var statsAccessibilityLabel: String {
         var parts: [String] = []
         if let visited = item.visited, let owned = item.owned {
-            parts.append("\(visited.formatted()) hexes visited, \(owned.formatted()) hexes owned")
+            parts.append("\(visited.formatted()) tiles visited, \(owned.formatted()) tiles owned")
         }
         if let stipend = item.stipend {
             parts.append("daily stipend of \(stipend.formatted()) coins")

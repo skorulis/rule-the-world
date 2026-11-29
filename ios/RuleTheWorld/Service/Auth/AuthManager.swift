@@ -65,7 +65,14 @@ final class AuthManager {
         }
     }
 
-    func signInWithGoogle(idToken: String, accessToken: String) async throws {
+    func signInWithApple(credentials: SocialSignInCredentials) async throws {
+        try await login {
+            let result = try await self.service.signInWithApple(credentials: credentials)
+            return (result.token, result.isNewUser)
+        }
+    }
+
+    func signInWithGoogle(idToken: String, accessToken: String?) async throws {
         try await login {
             let result = try await self.service.signInWithGoogle(idToken: idToken, accessToken: accessToken)
             return (result.token, result.isNewUser)

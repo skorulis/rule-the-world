@@ -5,7 +5,7 @@
     "rarity": "common",
     "bonus": 1,
     "squares": 3,
-    "description": "+{bonus} score to up to {squares} visible squares someone else owns"
+    "description": "+{bonus} score to up to {squares} visible tiles someone else owns"
   },
   {
     "id": 2,
@@ -13,7 +13,7 @@
     "rarity": "rare",
     "bonus": 2,
     "squares": 5,
-    "description": "+{bonus} score to up to {squares} visible squares someone else owns"
+    "description": "+{bonus} score to up to {squares} visible tiles someone else owns"
   },
   {
     "id": 3,
@@ -21,7 +21,7 @@
     "rarity": "common",
     "bonus": 1,
     "squares": 3,
-    "description": "+{bonus} score to up to {squares} visible squares you own"
+    "description": "+{bonus} score to up to {squares} visible tiles you own"
   },
   {
     "id": 4,
@@ -29,7 +29,7 @@
     "rarity": "rare",
     "bonus": 2,
     "squares": 5,
-    "description": "+{bonus} score to up to {squares} visible squares you own"
+    "description": "+{bonus} score to up to {squares} visible tiles you own"
   },
   {
     "id": 5,
@@ -37,7 +37,7 @@
     "rarity": "common",
     "bonus": 1,
     "squares": 3,
-    "description": "+{bonus} score to up to {squares} visible squares you haven't visited"
+    "description": "+{bonus} score to up to {squares} visible tiles you haven't visited"
   },
   {
     "id": 6,
@@ -45,6 +45,6 @@
     "rarity": "rare",
     "bonus": 2,
     "squares": 5,
-    "description": "+{bonus} score to up to {squares} visible squares you haven't visited"
+    "description": "+{bonus} score to up to {squares} visible tiles you haven't visited"
   }
 ]

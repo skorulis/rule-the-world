@@ -5,7 +5,18 @@ import UIKit
 /// Credentials returned by a native social sign-in, ready to hand to the server.
 struct SocialSignInCredentials {
     let idToken: String
-    let accessToken: String
+    let accessToken: String?
+    var nonce: String?
+    var user: User?
+
+    struct User: Encodable {
+        let name: Name
+    }
+
+    struct Name: Encodable {
+        let firstName: String?
+        let lastName: String?
+    }
 }
 
 enum SocialAuthError: LocalizedError {

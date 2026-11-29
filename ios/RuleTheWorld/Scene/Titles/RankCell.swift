@@ -82,10 +82,10 @@ struct RankCell: View {
     private var requirementsAccessibilityLabel: String {
         var parts: [String] = []
         if let visited = rank.minVisits, visited > 0 {
-            parts.append("visit at least \(visited.formatted()) hexes")
+            parts.append("visit at least \(visited.formatted()) tiles")
         }
         if let owned = rank.minOwnership, owned > 0 {
-            parts.append("own at least \(owned.formatted()) hexes")
+            parts.append("own at least \(owned.formatted()) tiles")
         }
         return "Requires \(parts.joined(separator: ", "))"
     }
