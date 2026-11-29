@@ -105,8 +105,14 @@ private struct ParchmentPanelBackground: View {
                 paper, with: .color(Color.brown.opacity(0.25)),
                 style: StrokeStyle(lineWidth: 7, lineJoin: .round)
             )
-            drawCorners(in: context, rect: rect)
-            drawRivets(in: context, rect: rect)
+        }
+        .overlay {
+            ZStack {
+                ForEach([CornerPiece.Corner.topLeft, .topRight, .bottomRight, .bottomLeft], id: \.self) { corner in
+                    CornerPiece(style: .brushedSteel, corner: corner)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
+                }
+            }
         }
         .shadow(color: .black.opacity(0.3), radius: 5, y: 4)
     }
@@ -135,49 +141,6 @@ private struct ParchmentPanelBackground: View {
         }
     }
 
-    private func drawCorners(in context: GraphicsContext, rect: CGRect) {
-        for right in [false, true] {
-            for bottom in [false, true] {
-                var corner = context
-                corner.translateBy(x: right ? rect.maxX : rect.minX, y: bottom ? rect.maxY : rect.minY)
-                corner.scaleBy(x: right ? -1 : 1, y: bottom ? -1 : 1)
-                let plate = Path { path in
-                    path.move(to: .zero)
-                    path.addLines([
-                        CGPoint(x: 40, y: 0), CGPoint(x: 30, y: 13),
-                        CGPoint(x: 15, y: 15), CGPoint(x: 13, y: 30), CGPoint(x: 0, y: 40)
-                    ])
-                    path.closeSubpath()
-                }
-                corner.fill(plate, with: .linearGradient(
-                    Gradient(colors: [steelHighlight, steel]),
-                    startPoint: .zero, endPoint: CGPoint(x: 28, y: 30)
-                ))
-                corner.stroke(plate, with: .color(ink), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
-            }
-        }
-    }
-
-    private func drawRivets(in context: GraphicsContext, rect: CGRect) {
-        let inset: CGFloat = 7
-        let positions = [
-            CGPoint(x: rect.minX + inset, y: rect.minY + inset),
-            CGPoint(x: rect.maxX - inset, y: rect.minY + inset),
-            CGPoint(x: rect.minX + inset, y: rect.maxY - inset),
-            CGPoint(x: rect.maxX - inset, y: rect.maxY - inset),
-            CGPoint(x: rect.midX, y: rect.minY + inset),
-            CGPoint(x: rect.midX, y: rect.maxY - inset)
-        ]
-        for position in positions {
-            let rivet = Path(ellipseIn: CGRect(x: position.x - 4, y: position.y - 4, width: 8, height: 8))
-            context.fill(rivet, with: .linearGradient(
-                Gradient(colors: [steelHighlight, steel, ink]),
-                startPoint: CGPoint(x: position.x - 2, y: position.y - 4),
-                endPoint: CGPoint(x: position.x + 2, y: position.y + 4)
-            ))
-            context.stroke(rivet, with: .color(ink), lineWidth: 1.5)
-        }
-    }
 }
 
 #Preview {
