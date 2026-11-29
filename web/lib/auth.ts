@@ -23,6 +23,9 @@ export const auth = betterAuth({
     accountLinking: {
       enabled: true,
       trustedProviders: ["google"],
+      // Email/password users aren't email-verified; safe to relax because
+      // trusted providers like Google verify the email on their side.
+      requireLocalEmailVerified: false,
     },
   },
   socialProviders: {

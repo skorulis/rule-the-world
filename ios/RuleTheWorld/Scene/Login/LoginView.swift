@@ -28,7 +28,6 @@ struct LoginView: View {
             DecorativeText("RULE THE", fontSize: 48)
             DecorativeText("WORLD", fontSize: 52)
         }
-        .padding(.top, 48)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Rule the World")
         .accessibilityAddTraits(.isHeader)
@@ -61,7 +60,7 @@ struct LoginView: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-        .padding(.top, 76)
+        .padding(.top, 20)
     }
 
     private var inputFields: some View {
