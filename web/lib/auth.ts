@@ -17,6 +17,14 @@ export const auth = betterAuth({
   },
   // clientId accepts an array: the first entry (web) drives the code flow,
   // all entries are accepted as the `aud` when verifying a native idToken.
+  // Link a social sign-in to an existing account with the same verified email,
+  // so users can mix email/password and Google on the same account.
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
+  },
   socialProviders: {
     google: {
       clientId: [
