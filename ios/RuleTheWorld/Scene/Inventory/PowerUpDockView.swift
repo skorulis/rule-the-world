@@ -23,11 +23,11 @@ struct PowerUpDockView: View {
                         if model.isConsuming {
                             ProgressView().accessibilityLabel("Using power-up")
                         }
-                        Text("Use")
+                        Text(model.activationButtonTitle)
                     }
                 }
                 .buttonStyle(GoldButtonStyle())
-                .accessibilityLabel("Use \(model.selectedItem?.name ?? "power-up")")
+                .accessibilityLabel(model.activationButtonTitle)
                 .disabled(model.isConsuming || !model.canUse)
             }
             ParchmentPanel(contentInsets: EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 32)) {

@@ -7,6 +7,7 @@ import Observation
 @MainActor
 final class HexInfoStore {
     private(set) var snapshot = HexOwnershipSnapshot(states: [:])
+    private(set) var cachedInfos: [HexCell: HexInfo] = [:]
 
     private let database: AppDatabase
 
@@ -123,6 +124,7 @@ final class HexInfoStore {
             let infos = try await database.writer.read { db in
                 try HexInfo.fetchAll(db)
             }
+            cachedInfos = Dictionary(infos.map { ($0.cell, $0) }, uniquingKeysWith: { first, _ in first })
             snapshot = HexOwnershipSnapshot(infos: infos)
         } catch {
             Logger().error("HexInfoStore reload failed: \(error)")

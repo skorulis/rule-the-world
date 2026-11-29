@@ -258,6 +258,55 @@ struct PowerUpInventoryViewModelTests {
 }
 
 extension PowerUpInventoryViewModelTests {
+    @Test func activationTitleUsesEligibleCellsForEachType() async throws {
+        let store = try makeStore()
+        try await seedStore(store)
+        let model = try makeModel(body: #"{"powerups":{"1":1,"3":1,"5":1}}"#, store: store)
+        await model.load()
+
+        model.selectedItemID = 1
+        #expect(model.activationButtonTitle == "Attack 2 cells")
+        model.selectedItemID = 3
+        #expect(model.activationButtonTitle == "Defend 1 cell")
+        model.selectedItemID = 5
+        #expect(model.activationButtonTitle == "Explore 1 cell")
+    }
+
+    @Test func activationCountIsCappedAndTracksWindowAndZoom() async throws {
+        let model = try makeModel(body: #"{"powerups":{"5":1}}"#)
+        await model.load()
+        model.selectedItemID = 5
+        model.mapWindowProvider = { self.window + [HexCell(rawValue: 0x8a2830828707fff)] }
+        #expect(model.activationButtonTitle == "Explore 3 cells")
+
+        model.mapWindowProvider = { [self.unvisitedCell] }
+        #expect(model.activationButtonTitle == "Explore 1 cell")
+        model.mapWindowProvider = { nil }
+        #expect(model.activationButtonTitle == "Explore 0 cells")
+        model.mapWindowProvider = { self.window }
+        model.mapIsAtHexResolution = false
+        #expect(model.selectedAffectedCellCount == 0)
+    }
+
+    @Test func activationCountTracksStoreChangesAndZeroEligibleCells() async throws {
+        let store = try makeStore()
+        try await seedStore(store)
+        let model = try makeModel(body: #"{"powerups":{"3":1}}"#, store: store)
+        await model.load()
+        model.selectedItemID = 3
+        model.mapWindowProvider = { [self.rivalOwnedCell] }
+        #expect(model.activationButtonTitle == "Defend 0 cells")
+
+        try await store.restore([
+            HexInfo(cell: rivalOwnedCell,
+                    totals: HexTotals(totalVisits: 3, rivalScore: 4),
+                    userVisit: HexVisit(lastVisit: .distantPast, score: 5, lastScore: 0, total: 2)),
+        ])
+        #expect(model.activationButtonTitle == "Defend 1 cell")
+        model.selectedItemID = nil
+        #expect(model.selectedAffectedCellCount == 0)
+    }
+
     @Test func selectionResolvesCurrentInventoryAndClearsWhenExhausted() async throws {
         let store = try makeStore()
         try await seedStore(store)

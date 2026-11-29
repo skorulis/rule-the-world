@@ -38,6 +38,18 @@ final class PowerUpInventoryViewModel {
         items.first { $0.id == selectedItemID }
     }
 
+    var selectedAffectedCellCount: Int {
+        guard let item = selectedItem, mapIsAtHexResolution, let window = mapWindowProvider() else { return 0 }
+        let viable = viableCells(in: window, for: item.definition.type, infos: store.cachedInfos)
+        return min(item.definition.squares, viable.count)
+    }
+
+    var activationButtonTitle: String {
+        let type = selectedItem?.definition.type.displayName ?? "Use"
+        let count = selectedAffectedCellCount
+        return "\(type) \(count) \(count == 1 ? "cell" : "cells")"
+    }
+
     func consumeSelected() async {
         guard let item = selectedItem else { return }
         await consume(item: item)
