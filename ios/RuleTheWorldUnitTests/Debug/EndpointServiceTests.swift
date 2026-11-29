@@ -2,27 +2,27 @@ import Foundation
 import Testing
 @testable import RuleTheWorld
 
-struct DebugSettingsTests {
+struct EndpointServiceTests {
     private let defaults: UserDefaults
-    private let settings: DebugSettings
+    private let settings: EndpointService
 
     init() {
-        defaults = UserDefaults(suiteName: "DebugSettingsTests.\(UUID().uuidString)")!
-        settings = DebugSettings(defaults: defaults)
+        defaults = UserDefaults(suiteName: "EndpointServiceTests.\(UUID().uuidString)")!
+        settings = EndpointService(defaults: defaults)
     }
 
-    @Test func defaultsToLocal() {
-        #expect(settings.endpoint == .local)
+    @Test func defaultsToPlatformEndpoint() {
+        #expect(settings.endpoint == EndpointService.defaultEndpoint)
     }
 
     @Test func persistsEndpoint() {
         settings.endpoint = .mock
-        #expect(DebugSettings(defaults: defaults).endpoint == .mock)
+        #expect(EndpointService(defaults: defaults).endpoint == .mock)
     }
 
     @Test func persistsProductionEndpoint() {
         settings.endpoint = .production
-        #expect(DebugSettings(defaults: defaults).endpoint == .production)
+        #expect(EndpointService(defaults: defaults).endpoint == .production)
     }
 
     @Test func productionIsAvailableInPicker() {
@@ -41,7 +41,7 @@ struct DebugSettingsTests {
     }
 
     @Test func fallsBackToDefaultForInvalidValue() {
-        defaults.set("bogus", forKey: DebugSettings.endpointKey)
-        #expect(settings.endpoint == DebugSettings.defaultEndpoint)
+        defaults.set("bogus", forKey: EndpointService.endpointKey)
+        #expect(settings.endpoint == EndpointService.defaultEndpoint)
     }
 }

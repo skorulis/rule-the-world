@@ -33,7 +33,7 @@ enum NetworkEndpoint: String, CaseIterable, Identifiable {
     }
 }
 
-struct DebugSettings {
+final class EndpointService {
     static let endpointKey = "debug.networkEndpoint"
 
     private let defaults: UserDefaults
@@ -55,7 +55,7 @@ struct DebugSettings {
             defaults.string(forKey: Self.endpointKey)
                 .flatMap { NetworkEndpoint(rawValue: $0) } ?? Self.defaultEndpoint
         }
-        nonmutating set {
+        set {
             defaults.set(newValue.rawValue, forKey: Self.endpointKey)
         }
     }

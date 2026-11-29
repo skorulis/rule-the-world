@@ -30,17 +30,18 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
 
     @MainActor
     private func registerServices(container: Container<TargetResolver>) {
-        let endpoint = DebugSettings().endpoint
+        container.register(EndpointService.self) { _ in EndpointService() }
+            .inObjectScope(.container)
 
         registerSupportServices(container: container)
         registerVisitSyncServices(container: container)
         registerAccountSession(container: container)
-        container.register(URLSessionProtocol.self) { _ in
-            endpoint.makeSession()
+        container.register(URLSessionProtocol.self) {
+            $0.endpointService().endpoint.makeSession()
         }
         .inObjectScope(.container)
         container.register(AuthService.self) {
-            AuthService(baseURL: endpoint.baseURL, urlSession: $0.urlSessionProtocol())
+            AuthService(baseURL: $0.endpointService().endpoint.baseURL, urlSession: $0.urlSessionProtocol())
         }
         .inObjectScope(.container)
         container.register(SocialAuthProviding.self) { _ in GoogleAuthProvider() }
@@ -48,7 +49,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         container.register(AuthenticatedService.self) {
             AuthenticatedService(
                 tokenStore: $0.authTokenStore(),
-                baseURL: endpoint.baseURL,
+                baseURL: $0.endpointService().endpoint.baseURL,
                 urlSession: $0.urlSessionProtocol()
             )
         }

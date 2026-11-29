@@ -10,7 +10,7 @@ final class DebugSettingsViewModel {
     var endpoint: NetworkEndpoint {
         didSet {
             guard endpoint != oldValue else { return }
-            settings.endpoint = endpoint
+            endpointService.endpoint = endpoint
             showRestartAlert = true
         }
     }
@@ -20,7 +20,7 @@ final class DebugSettingsViewModel {
     private(set) var isAddingMoney = false
     private(set) var moneyMessage: String?
 
-    private let settings = DebugSettings()
+    private let endpointService: EndpointService
     private let locationService: LocationService
     private let captureService: LocationCaptureService
     private let service: AuthenticatedService
@@ -28,16 +28,18 @@ final class DebugSettingsViewModel {
 
     @Resolvable<Resolver>
     init(
+        endpointService: EndpointService,
         locationService: LocationService,
         captureService: LocationCaptureService,
         service: AuthenticatedService,
         notificationService: NotificationService
     ) {
+        self.endpointService = endpointService
         self.locationService = locationService
         self.captureService = captureService
         self.service = service
         self.notificationService = notificationService
-        self.endpoint = settings.endpoint
+        self.endpoint = endpointService.endpoint
     }
 
     var canShowNotifications: Bool { notificationService.hasHost }
