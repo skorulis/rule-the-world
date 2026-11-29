@@ -143,28 +143,23 @@ struct HexMapView: View {
     }
 
     private var mapModeControls: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 8) {
             ForEach(HexMapMode.allCases) { mode in
                 Button {
                     model.mapMode = mode
                 } label: {
-                    Image(mode.imageName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 36, height: 36)
-                        .frame(width: 48, height: 48)
-                        .background(
-                            model.mapMode == mode ? Color.accentColor : Color.clear,
-                            in: .circle
-                        )
+                    HexSymbol(
+                        mode.systemImage,
+                        color: model.mapMode == mode ? mode.badgeColor : .gray,
+                        size: .small
+                    )
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(mode.title)
                 .accessibilityAddTraits(model.mapMode == mode ? .isSelected : [])
             }
         }
-        .padding(4)
-        .background(.ultraThinMaterial, in: .capsule)
         .padding()
+        .animation(.default, value: model.mapMode)
     }
 }

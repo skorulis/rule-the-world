@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 enum HexMapMode: String, CaseIterable, Identifiable {
     case territory
@@ -15,12 +15,21 @@ enum HexMapMode: String, CaseIterable, Identifiable {
         }
     }
 
-    var imageName: String {
+    var systemImage: String {
         switch self {
         case .territory:
-            return "HexOwned"
+            return "flag.fill"
         case .exploration:
-            return "HexVisited"
+            return "figure.walk"
+        }
+    }
+
+    var badgeColor: Color {
+        switch self {
+        case .territory:
+            return .hexOwned
+        case .exploration:
+            return .hexVisited
         }
     }
 }

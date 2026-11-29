@@ -1,30 +1,112 @@
 import SwiftUI
 
-struct HexNumber: View {
-    enum Size {
-        case regular
-        case small
+enum HexBadgeSize {
+    case regular
+    case small
 
-        var badgeWidth: CGFloat {
-            switch self {
-            case .regular: 64
-            case .small: 40
-            }
-        }
-
-        var fontSize: CGFloat {
-            switch self {
-            case .regular: 32
-            case .small: 19
-            }
+    var badgeWidth: CGFloat {
+        switch self {
+        case .regular: 64
+        case .small: 40
         }
     }
+
+    var fontSize: CGFloat {
+        switch self {
+        case .regular: 32
+        case .small: 19
+        }
+    }
+}
+
+struct HexBadge<Content: View>: View {
+    typealias Size = HexBadgeSize
+
+    var color: Color = .blue
+    var size: Size = .regular
+    /// Extra horizontal stretch for wide content (e.g. multi-digit values).
+    var widthScale: CGFloat = 1
+    let content: (CGFloat) -> Content
+
+    init(
+        color: Color = .blue,
+        size: Size = .regular,
+        widthScale: CGFloat = 1,
+        @ViewBuilder content: @escaping (CGFloat) -> Content
+    ) {
+        self.color = color
+        self.size = size
+        self.widthScale = widthScale
+        self.content = content
+    }
+
+    @ScaledMetric(relativeTo: .largeTitle) private var scale: CGFloat = 1
+
+    var body: some View {
+        let width = size.badgeWidth * scale * widthScale
+        let ink = Color(red: 0.1, green: 0.12, blue: 0.16)
+        let depth = width * 0.07
+
+        ZStack {
+            HexBadgeShape()
+                .fill(LinearGradient(colors: [color, ink], startPoint: .top, endPoint: .bottom))
+                .overlay {
+                    HexBadgeShape()
+                        .stroke(ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                }
+                .offset(x: width * 0.015, y: depth)
+                .accessibilityHidden(true)
+            badgeFace(ink: ink)
+                .accessibilityHidden(true)
+
+            content(width)
+        }
+        .frame(width: width, height: width * 1.15)
+        .padding(.bottom, depth)
+        .compositingGroup()
+        .shadow(color: ink.opacity(0.4), radius: 1, y: 3)
+    }
+
+    private func badgeFace(ink: Color) -> some View {
+        ZStack {
+            HexBadgeShape()
+                .fill(LinearGradient(
+                    colors: [.white, color, ink],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ))
+            HexBadgeShape()
+                .stroke(ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+            HexBadgeShape()
+                .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+                .scaleEffect(0.92)
+            HexBadgeShape()
+                .fill(LinearGradient(colors: [ink, color], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .scaleEffect(0.84)
+            HexBadgeShape()
+                .fill(LinearGradient(
+                    colors: [color, color, ink],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ))
+                .overlay {
+                    LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center)
+                        .clipShape(HexBadgeShape())
+                }
+                .scaleEffect(0.74)
+            HexBadgeShape()
+                .stroke(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, lineJoin: .round))
+                .scaleEffect(0.74)
+        }
+    }
+}
+
+struct HexNumber: View {
+    typealias Size = HexBadgeSize
 
     let value: Int
     var color: Color = .blue
     var size: Size = .regular
-
-    @ScaledMetric(relativeTo: .largeTitle) private var scale: CGFloat = 1
 
     init(_ value: Int, color: Color = .blue, size: Size = .regular) {
         self.value = value
@@ -34,65 +116,35 @@ struct HexNumber: View {
 
     var body: some View {
         let text = value.formatted()
-        let width = size.badgeWidth * scale * min(2, max(1, CGFloat(text.count) / 4))
-        let ink = Color(red: 0.1, green: 0.12, blue: 0.16)
-        let depth = width * 0.07
-
-        ZStack {
-            HexNumberShape()
-                .fill(LinearGradient(colors: [color, ink], startPoint: .top, endPoint: .bottom))
-                .overlay {
-                    HexNumberShape()
-                        .stroke(ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
-                }
-                .offset(x: width * 0.015, y: depth)
-                .accessibilityHidden(true)
-            badgeFace(ink: ink)
-                .accessibilityHidden(true)
-
+        HexBadge(color: color, size: size, widthScale: min(2, max(1, CGFloat(text.count) / 4))) { width in
             LargeValueText(text, color: .white, size: size.fontSize)
                 .lineLimit(1)
                 .minimumScaleFactor(0.25)
                 .padding(.horizontal, width * 0.17)
         }
-        .frame(width: width, height: width * 1.15)
-        .padding(.bottom, depth)
-        .compositingGroup()
-        .shadow(color: ink.opacity(0.4), radius: 1, y: 3)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(text))
     }
+}
 
-    private func badgeFace(ink: Color) -> some View {
-        ZStack {
-            HexNumberShape()
-                .fill(LinearGradient(
-                    colors: [.white, color, ink],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ))
-            HexNumberShape()
-                .stroke(ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
-            HexNumberShape()
-                .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
-                .scaleEffect(0.92)
-            HexNumberShape()
-                .fill(LinearGradient(colors: [ink, color], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .scaleEffect(0.84)
-            HexNumberShape()
-                .fill(LinearGradient(
-                    colors: [color, color, ink],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ))
-                .overlay {
-                    LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center)
-                        .clipShape(HexNumberShape())
-                }
-                .scaleEffect(0.74)
-            HexNumberShape()
-                .stroke(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, lineJoin: .round))
-                .scaleEffect(0.74)
+struct HexSymbol: View {
+    typealias Size = HexBadgeSize
+
+    let systemName: String
+    var color: Color = .blue
+    var size: Size = .regular
+
+    init(_ systemName: String, color: Color = .blue, size: Size = .regular) {
+        self.systemName = systemName
+        self.color = color
+        self.size = size
+    }
+
+    var body: some View {
+        HexBadge(color: color, size: size) { _ in
+            Image(systemName: systemName)
+                .font(.system(size: size.fontSize * 0.8, weight: .bold))
+                .foregroundStyle(.white)
         }
     }
 }
@@ -104,7 +156,7 @@ extension Color {
     static let hexOwned = Color(red: 0.84, green: 0.27, blue: 0.25)
 }
 
-private struct HexNumberShape: Shape {
+private struct HexBadgeShape: Shape {
     func path(in rect: CGRect) -> Path {
         let badge = rect.insetBy(dx: 2, dy: 2)
         let corners = [
@@ -152,6 +204,16 @@ private struct HexNumberShape: Shape {
     .padding(20)
     .frame(maxHeight: .infinity)
     .background(Color(red: 0.2, green: 0.12, blue: 0.13))
+}
+
+#Preview("Symbols") {
+    HStack(spacing: 12) {
+        HexSymbol("flag.fill", color: .hexOwned, size: .small)
+        HexSymbol("figure.walk", color: .hexVisited, size: .small)
+        HexSymbol("flag.fill", color: .gray, size: .small)
+    }
+    .padding(20)
+    .background(LinearGradient(colors: ParchmentPalette.colors, startPoint: .top, endPoint: .bottom))
 }
 
 #Preview("Small") {
