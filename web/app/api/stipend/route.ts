@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { type RegionRanking, user } from "@/db/auth-schema";
-import { jsonError, requireSession, serverError } from "@/lib/api/route-helpers";
+import { jsonError, RequestTimer, requireSession, serverError } from "@/lib/api/route-helpers";
 import { db } from "@/lib/db";
 import { utcDay } from "@/lib/powerups/daily-reward";
 import { dailyStipend } from "@/lib/stipend";
@@ -10,22 +10,23 @@ import { rankingsForUser } from "@/lib/rankings/query";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const timer = new RequestTimer();
   try {
-    const session = await requireSession(request);
+    const session = await requireSession(request, timer);
     if (session instanceof NextResponse) return session;
 
-    const rows = await db.execute<{
+    const rows = await timer.time("stipendRead", () => db.execute<{
       rankings: RegionRanking[] | null;
       stipend_day: string | null;
     }>(sql`
       select ${rankingsForUser()} as rankings, ${user.stipendDay}::text as stipend_day
       from ${user} where ${user.id} = ${session.user.id}
-    `);
+    `));
     const today = utcDay(new Date());
     if (rows[0]?.stipend_day === today) return jsonError("Stipend already collected", 409);
 
     const stipend = dailyStipend(rows[0]?.rankings ?? []);
-    const updated = await db.execute<{ coins: number }>(sql`
+    const updated = await timer.time("stipendWrite", () => db.execute<{ coins: number }>(sql`
       update ${user}
       set "coins" = coalesce(${user.coins}, 0) + ${stipend},
         "total_earnings" = coalesce(${user.totalEarnings}, 0) + ${stipend},
@@ -33,10 +34,12 @@ export async function POST(request: Request) {
       where ${user.id} = ${session.user.id}
         and (${user.stipendDay} is null or ${user.stipendDay} < ${today}::date)
       returning ${user.coins} as coins
-    `);
+    `));
     if (!updated[0]) return jsonError("Stipend already collected", 409);
     return NextResponse.json({ stipend, coins: updated[0].coins }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return serverError("Stipend collection failed", error, "Unable to collect stipend");
+  } finally {
+    timer.log("POST /api/stipend");
   }
 }

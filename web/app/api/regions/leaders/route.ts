@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { user } from "@/db/auth-schema";
 import { playerRanking } from "@/db/schema";
-import { jsonError, parsePositiveId, requireSession, serverError } from "@/lib/api/route-helpers";
+import { jsonError, parsePositiveId, RequestTimer, requireSession, serverError } from "@/lib/api/route-helpers";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +10,9 @@ export const dynamic = "force-dynamic";
 const regionTypes = new Set(["country", "state", "suburb"]);
 
 export async function GET(request: Request) {
+  const timer = new RequestTimer();
   try {
-    const session = await requireSession(request);
+    const session = await requireSession(request, timer);
     if (session instanceof NextResponse) return session;
 
     const url = new URL(request.url);
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
       return jsonError("Invalid region", 400);
     }
 
-    const rows = await db.execute<{ rank: number; name: string; owned: number }>(sql`
+    const rows = await timer.time("db", () => db.execute<{ rank: number; name: string; owned: number }>(sql`
       select ${playerRanking.rankNumber} as rank, ${user.name} as name,
         ${playerRanking.ownedCount} as owned
       from ${playerRanking}
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
         and ${playerRanking.regionId} = ${id}
       order by ${playerRanking.rankNumber}, ${playerRanking.userId}
       limit 20
-    `);
+    `));
 
     return NextResponse.json(
       { leaders: rows.map((row) => ({ rank: Number(row.rank), name: row.name, owned: Number(row.owned) })) },
@@ -38,5 +39,7 @@ export async function GET(request: Request) {
     );
   } catch (error) {
     return serverError("Region leaders fetch failed", error, "Unable to load region leaders");
+  } finally {
+    timer.log("GET /api/regions/leaders");
   }
 }

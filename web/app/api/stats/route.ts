@@ -1,12 +1,15 @@
 import { count, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { hexDetails, hexVisit, regionType } from "@/db/schema";
+import { RequestTimer } from "@/lib/api/route-helpers";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [[{ value: hexVisits }], [{ value: hexRegions }], regions] = await Promise.all([
+  const timer = new RequestTimer();
+  try {
+    const [[{ value: hexVisits }], [{ value: hexRegions }], regions] = await timer.time("db", () => Promise.all([
     db.select({ value: count() }).from(hexVisit),
     db.select({ value: count() }).from(hexDetails),
     db.execute<{ region: string; kind: number; hexes: string }>(sql`
@@ -21,9 +24,12 @@ export async function GET() {
       group by membership.region, membership.kind
       order by count(*) desc
     `),
-  ]);
-  return NextResponse.json({
-    hexVisits, hexRegions,
-    regions: regions.map(({ region, kind, hexes }) => ({ region, kind, hexes: Number(hexes) })),
-  });
+  ]));
+    return NextResponse.json({
+      hexVisits, hexRegions,
+      regions: regions.map(({ region, kind, hexes }) => ({ region, kind, hexes: Number(hexes) })),
+    });
+  } finally {
+    timer.log("GET /api/stats");
+  }
 }

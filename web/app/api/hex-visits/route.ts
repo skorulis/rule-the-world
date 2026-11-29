@@ -2,15 +2,16 @@ import { eq, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { NextResponse } from "next/server";
 import { hexVisit } from "@/db/schema";
-import { requireSession, serverError } from "@/lib/api/route-helpers";
+import { RequestTimer, requireSession, serverError } from "@/lib/api/route-helpers";
 import { db } from "@/lib/db";
 
 export async function GET(request: Request) {
+  const timer = new RequestTimer();
   try {
-    const session = await requireSession(request);
+    const session = await requireSession(request, timer);
     if (session instanceof NextResponse) return session;
     const cellVisit = alias(hexVisit, "cell_visit");
-    const rows = await db.select({
+    const rows = await timer.time("db", () => db.select({
       cell: hexVisit.cell,
       total: hexVisit.total,
       lastVisit: hexVisit.lastVisit,
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
       .innerJoin(cellVisit, eq(cellVisit.cell, hexVisit.cell))
       .where(eq(hexVisit.userId, session.user.id))
       .groupBy(hexVisit.userId, hexVisit.cell, hexVisit.total, hexVisit.lastVisit, hexVisit.score, hexVisit.lastScore)
-      .orderBy(hexVisit.cell);
+      .orderBy(hexVisit.cell));
     return NextResponse.json({
       visits: rows.map((visit) => ({
         totals: {
@@ -40,5 +41,7 @@ export async function GET(request: Request) {
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return serverError("Visit download failed", undefined, "Unable to download visits");
+  } finally {
+    timer.log("GET /api/hex-visits");
   }
 }

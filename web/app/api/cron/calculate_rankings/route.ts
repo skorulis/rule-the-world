@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { jsonError, serverError } from "@/lib/api/route-helpers";
+import { jsonError, RequestTimer, serverError } from "@/lib/api/route-helpers";
 import { calculateRankings } from "@/lib/rankings/calculate-rankings";
 
 export const dynamic = "force-dynamic";
@@ -10,9 +10,13 @@ export async function GET(request: Request) {
   if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
     return jsonError("Unauthorized", 401);
   }
+  const timer = new RequestTimer();
   try {
-    return NextResponse.json(await calculateRankings(), { headers: { "Cache-Control": "private, no-store" } });
+    const result = await timer.time("rankings", () => calculateRankings());
+    return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return serverError("Cron calculate rankings failed", error, "Unable to calculate rankings");
+  } finally {
+    timer.log("GET /api/cron/calculate_rankings");
   }
 }

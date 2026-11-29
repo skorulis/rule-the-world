@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { type RegionRanking, user } from "@/db/auth-schema";
 import { hexDetails, hexVisit, regionType } from "@/db/schema";
-import { requireSession, serverError } from "@/lib/api/route-helpers";
+import { RequestTimer, requireSession, serverError } from "@/lib/api/route-helpers";
 import { db } from "@/lib/db";
 import { dailyRewardAvailableAt } from "@/lib/powerups/daily-reward";
 import { dailyStipend } from "@/lib/stipend";
@@ -11,11 +11,12 @@ import { rankingsForUser } from "@/lib/rankings/query";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const timer = new RequestTimer();
   try {
-    const session = await requireSession(request);
+    const session = await requireSession(request, timer);
     if (session instanceof NextResponse) return session;
 
-    const rows = await db.execute<{
+    const rows = await timer.time("regionCounts", () => db.execute<{
       region: string | null;
       kind: number | null;
       overall: number;
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
         count(*) filter (where owned and visited)::text as owned
       from user_cells
       order by overall desc, region nulls first
-    `);
+    `));
     const total = rows.find((row) => Number(row.overall) === 1);
     const kinds = new Map<number, string>([
       [regionType.country, "country"],
@@ -66,7 +67,7 @@ export async function GET(request: Request) {
         ? [{ id, kind, visited: Number(row.visited), owned: Number(row.owned) }]
         : [];
     });
-    const powerupRows = await db.execute<{
+    const powerupRows = await timer.time("userFields", () => db.execute<{
       powerups: Record<string, number> | null;
       rankings: RegionRanking[] | null;
       daily_reward_day: string | null;
@@ -77,7 +78,7 @@ export async function GET(request: Request) {
         ${user.dailyRewardDay}::text as daily_reward_day,
         ${user.coins} as coins, ${user.stipendDay}::text as stipend_day
       from ${user} where ${user.id} = ${session.user.id}
-    `);
+    `));
     const powerups = powerupRows[0]?.powerups ?? {};
     const rankings = powerupRows[0]?.rankings ?? [];
     const dailyRewardDay = powerupRows[0]?.daily_reward_day ?? null;
@@ -97,5 +98,7 @@ export async function GET(request: Request) {
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return serverError("Profile summary failed", undefined, "Unable to load profile");
+  } finally {
+    timer.log("GET /api/me");
   }
 }

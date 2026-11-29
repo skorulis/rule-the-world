@@ -18,11 +18,47 @@ export function serverError(
   return jsonError(publicMessage, 500);
 }
 
+/**
+ * Records named spans across a request so per-route latency can be broken down
+ * (auth lookup vs DB work vs total). Log lines look like:
+ * `[timing] GET /api/me auth=42ms regions=180ms total=310ms region=syd1`
+ */
+export class RequestTimer {
+  private readonly startedAt = performance.now();
+  private readonly spans: { label: string; ms: number }[] = [];
+
+  /** Times an async operation and records it under `label`. */
+  async time<T>(label: string, work: () => Promise<T>): Promise<T> {
+    const start = performance.now();
+    try {
+      return await work();
+    } finally {
+      this.spans.push({ label, ms: Math.round(performance.now() - start) });
+    }
+  }
+
+  elapsedMs(): number {
+    return Math.round(performance.now() - this.startedAt);
+  }
+
+  /** Emits a single summary line; call in a `finally` so errors are timed too. */
+  log(route: string): void {
+    const spanText = this.spans.map((s) => `${s.label}=${s.ms}ms`).join(" ");
+    const region = process.env.VERCEL_REGION ?? "local";
+    console.log(
+      `[timing] ${route} ${spanText} total=${this.elapsedMs()}ms region=${region}`,
+    );
+  }
+}
+
 /** Returns the signed-in session, or a 401 response to return as-is. */
 export async function requireSession(
   request: Request,
+  timer?: RequestTimer,
 ): Promise<Session | NextResponse> {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await (timer
+    ? timer.time("auth", () => auth.api.getSession({ headers: request.headers }))
+    : auth.api.getSession({ headers: request.headers }));
   if (!session?.user.id) {
     return jsonError("Unauthorized", 401);
   }

@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth";
 import {
   jsonError,
   parsePositiveId,
+  RequestTimer,
   requireSession,
 } from "./route-helpers";
 
@@ -47,5 +48,37 @@ describe("requireSession", () => {
     const session = { user: { id: "u1" }, session: {} };
     vi.mocked(auth.api.getSession).mockResolvedValueOnce(session as never);
     expect(await requireSession(new Request("http://test"))).toBe(session);
+  });
+
+  it("records an auth span when given a timer", async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValueOnce(null);
+    const timer = new RequestTimer();
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    await requireSession(new Request("http://test"), timer);
+    timer.log("GET /api/test");
+    expect(spy).toHaveBeenCalledWith(expect.stringMatching(/auth=\d+ms/));
+    spy.mockRestore();
+  });
+});
+
+describe("RequestTimer", () => {
+  it("returns the timed work result and logs spans", async () => {
+    const timer = new RequestTimer();
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const result = await timer.time("db", async () => 42);
+    timer.log("GET /api/test");
+    expect(result).toBe(42);
+    expect(spy).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[timing\] GET \/api\/test db=\d+ms total=\d+ms region=/),
+    );
+    spy.mockRestore();
+  });
+
+  it("records the span when the timed work throws", async () => {
+    const timer = new RequestTimer();
+    await expect(timer.time("db", async () => {
+      throw new Error("boom");
+    })).rejects.toThrow("boom");
+    expect(timer.elapsedMs()).toBeGreaterThanOrEqual(0);
   });
 });

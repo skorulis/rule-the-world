@@ -5,6 +5,7 @@ import {
   jsonError,
   parsePositiveId,
   readJsonBody,
+  RequestTimer,
   requireSession,
   serverError,
 } from "@/lib/api/route-helpers";
@@ -17,8 +18,9 @@ export const dynamic = "force-dynamic";
 const MAX_BOXES_PER_PURCHASE = 10;
 
 export async function POST(request: Request) {
+  const timer = new RequestTimer();
   try {
-    const session = await requireSession(request);
+    const session = await requireSession(request, timer);
     if (session instanceof NextResponse) return session;
 
     const body = await readJsonBody(request);
@@ -46,7 +48,7 @@ export async function POST(request: Request) {
     );
     const total = box.cost * count;
 
-    const rows = await db.execute<{ coins: number; powerups: Record<string, number> }>(sql`
+    const rows = await timer.time("db", () => db.execute<{ coins: number; powerups: Record<string, number> }>(sql`
       update ${user}
       set "coins" = coalesce(${user.coins}, 0) - ${total},
         "powerups" = (
@@ -59,7 +61,7 @@ export async function POST(request: Request) {
       where ${user.id} = ${session.user.id}
         and coalesce(${user.coins}, 0) >= ${total}
       returning ${user.coins} as coins, ${user.powerups} as powerups
-    `);
+    `));
     if (!rows[0]) return jsonError("Not enough coins", 409);
     return NextResponse.json({
       rewards,
@@ -68,5 +70,7 @@ export async function POST(request: Request) {
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return serverError("Loot box purchase failed", error, "Unable to purchase loot box");
+  } finally {
+    timer.log("POST /api/shop");
   }
 }
