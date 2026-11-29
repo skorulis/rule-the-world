@@ -2,7 +2,7 @@ import SwiftUI
 
 struct DailyRewardButton: View {
     @Bindable var model: DailyRewardViewModel
-    var onClaimed: (AddPowerUpResponse) -> Void = { _ in }
+    var onClaimed: (DailyRewardResponse) -> Void = { _ in }
     @State private var reveal: RewardRevealPhase?
 
     /// Minimum time the "opening" animation plays so it reads as a reveal

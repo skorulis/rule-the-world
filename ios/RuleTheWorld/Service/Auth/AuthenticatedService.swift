@@ -21,15 +21,11 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: ProfileRequest())
     }
 
-    func addPowerUp() async throws -> AddPowerUpResponse {
-        try await execute(request: AddPowerUpRequest())
-    }
-
     func addMoney() async throws -> AddMoneyResponse {
         try await execute(request: AddMoneyRequest())
     }
 
-    func claimDailyReward() async throws -> AddPowerUpResponse {
+    func claimDailyReward() async throws -> DailyRewardResponse {
         try await execute(request: DailyRewardRequest())
     }
 

@@ -17,8 +17,6 @@ final class DebugSettingsViewModel {
     var showRestartAlert = false
     private(set) var isAddingVisits = false
     private(set) var visitMessage: String?
-    private(set) var isAddingPowerUp = false
-    private(set) var powerUpMessage: String?
     private(set) var isAddingMoney = false
     private(set) var moneyMessage: String?
 
@@ -80,19 +78,6 @@ final class DebugSettingsViewModel {
             visitMessage = "Added 5 visits and updated hex scores."
         } catch {
             visitMessage = error.localizedDescription
-        }
-    }
-
-    func addPowerUp() async {
-        guard !isAddingPowerUp else { return }
-        isAddingPowerUp = true
-        powerUpMessage = nil
-        defer { isAddingPowerUp = false }
-        do {
-            let response = try await service.addPowerUp()
-            powerUpMessage = "Granted \(response.powerup.displayName)."
-        } catch {
-            powerUpMessage = error.localizedDescription
         }
     }
 

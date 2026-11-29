@@ -26,15 +26,6 @@ struct DebugSettingsView: View {
                      ? "Waiting for a location. Set a simulated location if using the Simulator."
                      : "Adds visits in five random hexagons within 500 metres over the last five minutes. Daily scoring limits still apply.")
             }
-            Section("Power-ups") {
-                Button(model.isAddingPowerUp ? "Adding power-up…" : "Add Random Power-up") {
-                    Task { await model.addPowerUp() }
-                }
-                .disabled(model.isAddingPowerUp)
-                if let powerUpMessage = model.powerUpMessage {
-                    Text(powerUpMessage)
-                }
-            }
             Section("Notifications") {
                 Button("Show Notification") { showNotifications(false) }
                 Button("Queue Three Notifications") { showNotifications(true) }

@@ -6,7 +6,7 @@ enum ParchmentPanelStyle {
 
     var borderWidth: CGFloat {
         switch self {
-        case .metal: 16
+        case .metal: 8
         case .thin: 2
         }
     }

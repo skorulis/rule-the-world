@@ -41,7 +41,7 @@ final class DailyRewardViewModel {
     }
 
     @discardableResult
-    func claim() async -> AddPowerUpResponse? {
+    func claim() async -> DailyRewardResponse? {
         guard !isClaiming else { return nil }
         isClaiming = true
         errorMessage = nil
