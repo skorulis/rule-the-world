@@ -159,7 +159,7 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
         strokeOverlays(geometry: geometry, hexEdge: hexEdge, zoomScale: zoomScale, in: context)
         let progress = min(max(elapsed / Self.flipDuration, 0), 1)
         for item in geometry.flipping {
-            drawFlip(cell: item, progress: progress, zoomScale: zoomScale, in: context)
+            drawCrossfade(cell: item, progress: progress, zoomScale: zoomScale, in: context)
         }
         if resolution == HexGridService.baseResolution {
             drawPowerUps(in: mapRect, hexEdge: hexEdge, zoomScale: zoomScale, context: context)

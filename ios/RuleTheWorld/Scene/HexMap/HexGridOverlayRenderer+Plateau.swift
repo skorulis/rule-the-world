@@ -264,43 +264,28 @@ extension HexGridOverlayRenderer {
         }
     }
 
-    func drawFlip(
+    func drawCrossfade(
         cell: FlippingCell,
         progress: Double,
         zoomScale: MKZoomScale,
         in context: CGContext
     ) {
-        let lift = cell.lift
-        let animation = cell.animation
-        let points = cell.boundary.map { point(for: MKMapPoint($0)) }
-        guard !points.isEmpty else { return }
-        let center = points.reduce(CGPoint.zero) { CGPoint(x: $0.x + $1.x, y: $0.y + $1.y - lift) }
-            .applying(CGAffineTransform(scaleX: 1 / CGFloat(points.count), y: 1 / CGFloat(points.count)))
-        let shown: HexState
-        let scaleX: CGFloat
-        if progress < 0.5 {
-            shown = animation.from
-            scaleX = CGFloat(1 - 2 * progress)
-        } else {
-            shown = animation.to
-            scaleX = CGFloat(2 * progress - 1)
-        }
-        if animation.to.isOwned {
-            drawCaptureRing(cell: cell, center: center, progress: progress, zoomScale: zoomScale, in: context)
-        }
-        let pop = 1 + 0.15 * CGFloat(sin(progress * .pi))
-        context.saveGState()
-        context.translateBy(x: center.x, y: center.y)
-        context.scaleBy(x: max(scaleX, 0.01) * pop, y: pop)
-        context.translateBy(x: -center.x, y: -center.y)
         var path = CGMutablePath()
-        appendPath(to: &path, boundary: cell.boundary, lift: lift)
-        context.addPath(path)
-        let uiColor = shown.color.map(UIColor.init) ?? .gray
-        context.setFillColor(uiColor.withAlphaComponent(shown == .unclaimed ? 0 : 0.45).cgColor)
-        context.setStrokeColor(uiColor.cgColor)
-        context.setLineWidth(1 / zoomScale)
-        context.drawPath(using: .fillStroke)
+        appendPath(to: &path, boundary: cell.boundary, lift: cell.lift)
+        context.saveGState()
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        context.setBlendMode(.plusLighter)
+        for (shown, opacity) in [(cell.animation.from, 1 - progress), (cell.animation.to, progress)] {
+            guard shown != .unclaimed else { continue }
+            let uiColor = shown.color.map(UIColor.init) ?? .gray
+            context.setAlpha(CGFloat(opacity))
+            context.addPath(path)
+            context.setFillColor(uiColor.withAlphaComponent(0.45).cgColor)
+            context.setStrokeColor(uiColor.cgColor)
+            context.setLineWidth(1 / zoomScale)
+            context.drawPath(using: .fillStroke)
+        }
+        context.endTransparencyLayer()
         context.restoreGState()
     }
 
