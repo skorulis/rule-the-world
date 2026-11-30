@@ -2,19 +2,14 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer } from "better-auth/plugins";
 import { db } from "@/lib/db";
-import { createSessionStorage } from "@/lib/session-storage";
 
 export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: "pg" }),
-  // Session lookups hit Redis first; Postgres remains the source of truth and
-  // the fallback on cache misses (storeSessionInDatabase).
-  secondaryStorage: createSessionStorage(),
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 days
     updateAge: 60 * 60 * 24, // extend expiry when used at least once per day
-    storeSessionInDatabase: true,
   },
   emailAndPassword: {
     enabled: true,
