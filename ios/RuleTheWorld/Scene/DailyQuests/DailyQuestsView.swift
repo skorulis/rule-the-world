@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DailyQuestsView: View {
     @State var model: DailyQuestsViewModel
+    @State private var isVisible = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -52,6 +53,15 @@ struct DailyQuestsView: View {
             }
         }
         .refreshable { await model.load() }
+        .onAppear {
+            isVisible = true
+            model.setVisible(scenePhase == .active)
+        }
+        .onDisappear {
+            isVisible = false
+            model.setVisible(false)
+        }
+        .onChange(of: scenePhase) { _, phase in model.setVisible(isVisible && phase == .active) }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await model.load()

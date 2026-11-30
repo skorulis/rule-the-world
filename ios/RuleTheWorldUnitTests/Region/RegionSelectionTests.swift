@@ -8,11 +8,13 @@ import Testing
 struct RegionSelectionTests {
     private func model(provider: ControlledRegionProvider) throws -> HexMapViewModel {
         let database = try AppDatabase.inMemory()
+        let quests = try DailyQuestTestContext(database: database)
         return HexMapViewModel(
             grid: HexGridService(), store: HexInfoStore(database: database),
             logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: provider, totalsProvider: EmptyTotalsProvider(),
-            leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog()
+            leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
+            questsService: quests.quests, syncService: quests.sync
         )
     }
 

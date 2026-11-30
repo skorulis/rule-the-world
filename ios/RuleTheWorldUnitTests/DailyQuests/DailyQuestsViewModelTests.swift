@@ -30,8 +30,11 @@ struct DailyQuestsViewModelTests {
             uploader: service, tokenStore: tokens
         )
         let model = DailyQuestsViewModel(
-            service: service,
-            profileService: ProfileService(service: service, store: profile, session: database.session),
+            questsService: DailyQuestService(
+                service: service,
+                profileService: ProfileService(service: service, store: profile, session: database.session),
+                session: database.session, seenStore: DailyQuestSeenStore(database: database)
+            ),
             session: database.session, syncService: sync
         )
         model.now = { Date(timeIntervalSince1970: 1_796_040_000) }

@@ -94,6 +94,13 @@ nonisolated final class AppDatabase: Sendable {
                 table.column("json", .blob).notNull()
             }
         }
+        migrator.registerMigration("v7 dailyQuestSeen") { db in
+            try db.create(table: "dailyQuestSeen") { table in
+                table.column("day", .text).notNull()
+                table.column("questID", .text).notNull()
+                table.primaryKey(["day", "questID"])
+            }
+        }
         return migrator
     }
 

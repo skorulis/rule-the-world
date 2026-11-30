@@ -28,6 +28,8 @@ final class HexMapViewModel {
     private let leadersProvider: any RegionLeadersProviding
     private let rankCatalog: RankCatalog
     private let regionNames: RegionNameCatalog
+    private let questsService: DailyQuestService
+    private let syncService: HexVisitSyncService
     private var regionLevel: RegionOverlayPolicy.Level?
     @ObservationIgnored private var selectionTask: Task<Void, Never>?
     @ObservationIgnored private var pendingCamera: RegionCameraRequest?
@@ -55,6 +57,8 @@ final class HexMapViewModel {
         totalsProvider: HexTotalsProviding,
         leadersProvider: RegionLeadersProviding,
         rankCatalog: RankCatalog,
+        questsService: DailyQuestService,
+        syncService: HexVisitSyncService,
         regionNames: RegionNameCatalog = RegionNameCatalog()
     ) {
         self.grid = grid
@@ -66,11 +70,20 @@ final class HexMapViewModel {
         self.leadersProvider = leadersProvider
         self.rankCatalog = rankCatalog
         self.regionNames = regionNames
+        self.questsService = questsService
+        self.syncService = syncService
         self.initialRegion = MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: -33.89, longitude: 151.19),
             span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
         )
     }
+
+    var questBadgeCount: Int { questsService.badgeCount }
+    var questBadgeAccessibilityValue: String { questsService.badgeAccessibilityValue }
+    var isSyncingVisits: Bool { syncService.isSyncing }
+
+    func refreshQuests() async { await questsService.refresh() }
+    func runQuestUpdates() async { await questsService.runForeground() }
 
     var snapshot: HexOwnershipSnapshot {
         store.snapshot

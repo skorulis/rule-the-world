@@ -22,11 +22,13 @@ struct HexViewportFetchTests {
 
     private func model(provider: ControlledTotalsProvider) throws -> HexMapViewModel {
         let database = try AppDatabase.inMemory()
+        let quests = try DailyQuestTestContext(database: database)
         return HexMapViewModel(
             grid: grid, store: HexInfoStore(database: database),
             logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: NilRegionProvider(), totalsProvider: provider,
-            leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog()
+            leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
+            questsService: quests.quests, syncService: quests.sync
         )
     }
 
@@ -57,12 +59,14 @@ struct HexViewportFetchTests {
     @Test func onlyRefreshesStaleOrMissingCells() async throws {
         let provider = ControlledTotalsProvider()
         let database = try AppDatabase.inMemory()
+        let quests = try DailyQuestTestContext(database: database)
         let store = HexInfoStore(database: database)
         let model = HexMapViewModel(
             grid: grid, store: store,
             logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: NilRegionProvider(), totalsProvider: provider,
-            leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog()
+            leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
+            questsService: quests.quests, syncService: quests.sync
         )
         defer { model.cancelRegionSelection() }
         let region = region()

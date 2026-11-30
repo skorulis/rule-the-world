@@ -60,6 +60,13 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         .inObjectScope(.container)
         container.register(RegionLeadersProviding.self) { $0.authenticatedService() }
         .inObjectScope(.container)
+        container.register(DailyQuestSeenStore.self) { DailyQuestSeenStore(database: $0.appDatabase()) }
+            .inObjectScope(.container)
+        container.register(DailyQuestService.self) {
+            DailyQuestService(service: $0.authenticatedService(), profileService: $0.profileService(),
+                              session: $0.accountSession(), seenStore: $0.dailyQuestSeenStore())
+        }
+        .inObjectScope(.container)
         container.register(ProfileService.self) {
             ProfileService(
                 service: $0.authenticatedService(), store: $0.profileSummaryStore(), session: $0.accountSession()
@@ -91,6 +98,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
                     resolver.locationService().stop()
                     resolver.locationCaptureService().stop()
                     resolver.hexVisitSyncService().stop()
+                    resolver.dailyQuestService().reset()
                     resolver.backgroundVisitSyncScheduler().stop()
                     resolver.notificationService().reset()
                     resolver.bannerStore().clearSetupBanner()

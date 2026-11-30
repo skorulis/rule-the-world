@@ -61,9 +61,11 @@ struct HexMapView: View {
                         coordinator?.push(MainPath.dailyQuests)
                     } label: {
                         HexSymbol("checklist", color: BannerColor.gold.color, size: .small)
+                            .countBadge(model.questBadgeCount)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Daily Quests")
+                    .accessibilityValue(model.questBadgeAccessibilityValue)
                     Button {
                         coordinator?.push(MainPath.profile)
                     } label: {
@@ -116,6 +118,19 @@ struct HexMapView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await model.refreshGameDay()
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await model.runQuestUpdates()
+        }
+        .onChange(of: model.isSyncingVisits) { _, syncing in
+            if !syncing && scenePhase == .active {
+                Task { await model.refreshQuests() }
+            }
+        }
+        .onChange(of: powerUpInventory.activationID) {
+            guard scenePhase == .active else { return }
+            Task { await model.refreshQuests() }
         }
         .onChange(of: scenePhase) {
             powerUpInventory.setMapEffectsVisible(scenePhase == .active)
