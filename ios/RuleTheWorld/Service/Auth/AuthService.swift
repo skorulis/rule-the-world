@@ -35,7 +35,7 @@ final class AuthService: HTTPService {
     func signIn(email: String, password: String) async throws -> String {
         try await authenticate(endpoint: "api/auth/sign-in/email", body: [
             "email": email,
-            "password": password
+            "password": password,
         ])
     }
 
@@ -43,7 +43,7 @@ final class AuthService: HTTPService {
         try await authenticate(endpoint: "api/auth/sign-up/email", body: [
             "name": name,
             "email": email,
-            "password": password
+            "password": password,
         ])
     }
 

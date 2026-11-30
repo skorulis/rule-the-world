@@ -24,6 +24,7 @@ struct DebugSettingsView: View {
             } footer: {
                 Text(!model.hasLocation
                      ? "Waiting for a location. Set a simulated location if using the Simulator."
+                     // swiftlint:disable:next line_length
                      : "Adds visits in five random tiles within 500 metres over the last five minutes. Daily scoring limits still apply.")
             }
             Section("Notifications") {

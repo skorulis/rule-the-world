@@ -35,7 +35,7 @@ struct DriftingClouds: View {
         Cloud(width: 48, horizontalPosition: 0.18, verticalPosition: 0.23, duration: 90),
         Cloud(width: 52, horizontalPosition: 0.59, verticalPosition: 0.17, duration: 110),
         Cloud(width: 76, horizontalPosition: 0.94, verticalPosition: 0.37, duration: 80),
-        Cloud(width: 44, horizontalPosition: 0.4, verticalPosition: 0.86, duration: 100)
+        Cloud(width: 44, horizontalPosition: 0.4, verticalPosition: 0.86, duration: 100),
     ]
 
     var body: some View {

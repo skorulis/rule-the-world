@@ -9,7 +9,7 @@ struct WoodenDivider: View {
                 colors: [
                     Color(red: 0.68, green: 0.4, blue: 0.2),
                     Color(red: 0.4, green: 0.2, blue: 0.1),
-                    Color(red: 0.26, green: 0.12, blue: 0.07)
+                    Color(red: 0.26, green: 0.12, blue: 0.07),
                 ],
                 startPoint: .top,
                 endPoint: .bottom

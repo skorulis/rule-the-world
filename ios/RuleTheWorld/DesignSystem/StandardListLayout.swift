@@ -58,7 +58,7 @@ struct StandardListLayout<Content: View, HeaderActions: View>: View {
             LinearGradient(
                 colors: [
                     Color(red: 0.3, green: 0.19, blue: 0.15),
-                    Color(red: 0.2, green: 0.12, blue: 0.13)
+                    Color(red: 0.2, green: 0.12, blue: 0.13),
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -118,11 +118,11 @@ struct StandardListLayout<Content: View, HeaderActions: View>: View {
                         colors: isDaytime ? [
                             Color(red: 0.16, green: 0.65, blue: 0.95),
                             Color(red: 0.3, green: 0.78, blue: 0.97),
-                            Color(red: 0.65, green: 0.91, blue: 0.92)
+                            Color(red: 0.65, green: 0.91, blue: 0.92),
                         ] : [
                             Color(red: 0.1, green: 0.18, blue: 0.38),
                             Color(red: 0.16, green: 0.32, blue: 0.57),
-                            Color(red: 0.16, green: 0.53, blue: 0.68)
+                            Color(red: 0.16, green: 0.53, blue: 0.68),
                         ],
                         startPoint: .top,
                         endPoint: .bottom

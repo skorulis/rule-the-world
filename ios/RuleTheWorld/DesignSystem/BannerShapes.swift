@@ -25,7 +25,7 @@ struct BannerPatternShape: Shape {
         case .diagonalBand:
             path.addLines([
                 CGPoint(x: -0.2, y: 0.8), CGPoint(x: 0.8, y: -0.2),
-                CGPoint(x: 1.2, y: 0.2), CGPoint(x: 0.2, y: 1.2)
+                CGPoint(x: 1.2, y: 0.2), CGPoint(x: 0.2, y: 1.2),
             ])
             path.closeSubpath()
         case .cross:
@@ -33,13 +33,13 @@ struct BannerPatternShape: Shape {
                 CGPoint(x: 0.4, y: 0), CGPoint(x: 0.6, y: 0), CGPoint(x: 0.6, y: 0.4),
                 CGPoint(x: 1, y: 0.4), CGPoint(x: 1, y: 0.6), CGPoint(x: 0.6, y: 0.6),
                 CGPoint(x: 0.6, y: 1), CGPoint(x: 0.4, y: 1), CGPoint(x: 0.4, y: 0.6),
-                CGPoint(x: 0, y: 0.6), CGPoint(x: 0, y: 0.4), CGPoint(x: 0.4, y: 0.4)
+                CGPoint(x: 0, y: 0.6), CGPoint(x: 0, y: 0.4), CGPoint(x: 0.4, y: 0.4),
             ])
             path.closeSubpath()
         case .chevron:
             path.addLines([
                 CGPoint(x: 0, y: 0.7), CGPoint(x: 0.5, y: 0.15), CGPoint(x: 1, y: 0.7),
-                CGPoint(x: 1, y: 1), CGPoint(x: 0.5, y: 0.45), CGPoint(x: 0, y: 1)
+                CGPoint(x: 1, y: 1), CGPoint(x: 0.5, y: 0.45), CGPoint(x: 0, y: 1),
             ])
             path.closeSubpath()
         case .fess:
@@ -49,18 +49,18 @@ struct BannerPatternShape: Shape {
         case .bendSinister:
             path.addLines([
                 CGPoint(x: 1.2, y: 0.8), CGPoint(x: 0.2, y: -0.2),
-                CGPoint(x: -0.2, y: 0.2), CGPoint(x: 0.8, y: 1.2)
+                CGPoint(x: -0.2, y: 0.2), CGPoint(x: 0.8, y: 1.2),
             ])
             path.closeSubpath()
         case .saltire:
             path.addLines([
                 CGPoint(x: -0.2, y: 0.8), CGPoint(x: 0.8, y: -0.2),
-                CGPoint(x: 1.2, y: 0.2), CGPoint(x: 0.2, y: 1.2)
+                CGPoint(x: 1.2, y: 0.2), CGPoint(x: 0.2, y: 1.2),
             ])
             path.closeSubpath()
             path.addLines([
                 CGPoint(x: 1.2, y: 0.8), CGPoint(x: 0.2, y: -0.2),
-                CGPoint(x: -0.2, y: 0.2), CGPoint(x: 0.8, y: 1.2)
+                CGPoint(x: -0.2, y: 0.2), CGPoint(x: 0.8, y: 1.2),
             ])
             path.closeSubpath()
         default:
@@ -68,6 +68,7 @@ struct BannerPatternShape: Shape {
         }
     }
 
+    // swiftlint:disable:next cyclomatic_complexity
     private func addFieldsAndCharges(to path: inout Path) {
         switch pattern {
         case .chief:
@@ -93,7 +94,7 @@ struct BannerPatternShape: Shape {
         case .lozenge:
             path.addLines([
                 CGPoint(x: 0.5, y: 0.08), CGPoint(x: 0.85, y: 0.5),
-                CGPoint(x: 0.5, y: 0.92), CGPoint(x: 0.15, y: 0.5)
+                CGPoint(x: 0.5, y: 0.92), CGPoint(x: 0.15, y: 0.5),
             ])
             path.closeSubpath()
         case .roundel:

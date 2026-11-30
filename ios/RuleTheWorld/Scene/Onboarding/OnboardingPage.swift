@@ -26,6 +26,6 @@ struct OnboardingPage: Identifiable {
             title: "Power-up",
             subtitle: "Earn and deploy powerups to explore further, fortify your land, and outplay your rivals.",
             imageName: "OnboardingPowerUp"
-        )
+        ),
     ]
 }

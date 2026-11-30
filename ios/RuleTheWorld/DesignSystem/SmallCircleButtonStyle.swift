@@ -15,7 +15,7 @@ struct SmallCircleButtonStyle: ButtonStyle {
                         colors: [
                             Color(red: 0.8, green: 0.77, blue: 0.7),
                             Color(red: 0.46, green: 0.43, blue: 0.42),
-                            Color(red: 0.64, green: 0.6, blue: 0.55)
+                            Color(red: 0.64, green: 0.6, blue: 0.55),
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing

@@ -16,7 +16,7 @@ struct HexVisitCodableTests {
         for (date, fraction) in [
             ("2026-11-20T10:00:00Z", 0.0),
             ("2026-11-20T10:00:00.125Z", 0.125),
-            ("2026-11-20T12:00:00.125+02:00", 0.125)
+            ("2026-11-20T12:00:00.125+02:00", 0.125),
         ] {
             let visit = try JSONDecoder().decode(HexVisit.self, from: payload(date: date))
             let expected = try #require(ISO8601DateFormatter().date(from: "2026-11-20T10:00:00Z"))
@@ -40,7 +40,7 @@ struct HexVisitCodableTests {
     @Test func rejectsInvalidWireValues() {
         for data in [
             payload(date: "invalid"),
-            payload(score: -1), payload(lastScore: -0.1), payload(lastScore: 1.1), payload(total: -1)
+            payload(score: -1), payload(lastScore: -0.1), payload(lastScore: 1.1), payload(total: -1),
         ] {
             #expect(throws: DecodingError.self) {
                 try JSONDecoder().decode(HexVisit.self, from: data)

@@ -185,7 +185,7 @@ struct HexVisitSyncServiceTests {
         uploader.hexInfos = [HexInfo(
             cell: visit.cell, totals: HexTotals(totalVisits: 8, rivalScore: 1),
             userVisit: HexVisit(lastVisit: visit.timestamp, score: 0.5, lastScore: 0.5, total: 1)
-        )]
+        ),]
         uploader.handler = { entries in
             _ = try await infos.recordVisit(visit.cell, score: 1, at: visit.timestamp)
             _ = try await store.record(entry(score: 1))

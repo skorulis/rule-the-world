@@ -79,7 +79,7 @@ struct HexViewportFetchTests {
             HexInfo(
                 cell: staleCell, totals: nil, userVisit: nil,
                 lastUpdate: .now.addingTimeInterval(-2 * HexInfoRefreshPolicy.staleInterval)
-            )
+            ),
         ])
         model.cameraChanged(zoomScale: baseZoomScale, region: region, visibleWidthMeters: 2_000)
         let request = await provider.nextRequest()

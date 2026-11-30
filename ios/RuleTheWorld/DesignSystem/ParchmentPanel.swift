@@ -18,7 +18,7 @@ enum ParchmentPalette {
         Color(red: 0.76, green: 0.55, blue: 0.31),
         Color(red: 0.98, green: 0.88, blue: 0.64),
         Color(red: 0.94, green: 0.81, blue: 0.55),
-        Color(red: 0.74, green: 0.52, blue: 0.3)
+        Color(red: 0.74, green: 0.52, blue: 0.3),
     ]
 }
 
@@ -71,7 +71,7 @@ struct ParchmentPanel<Content: View>: View {
 private struct ParchmentPanelBackground: View {
     let borderWidth: CGFloat
     private let ink = Color(red: 0.18, green: 0.13, blue: 0.12)
-    var rarity: Rarity? = nil
+    var rarity: Rarity?
     var compact = false
 
     private var cornerStyle: CornerPiece.Style {
@@ -166,7 +166,7 @@ private struct ParchmentPanelBackground: View {
                 CGPoint(x: rect.minX + 2, y: rect.midY + notch),
                 CGPoint(x: rect.minX + notch, y: rect.midY),
                 CGPoint(x: rect.minX, y: rect.midY - notch),
-                CGPoint(x: rect.minX + 1, y: rect.minY + notch)
+                CGPoint(x: rect.minX + 1, y: rect.minY + notch),
             ])
             path.closeSubpath()
         }

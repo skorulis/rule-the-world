@@ -21,7 +21,7 @@ struct PowerUpInventoryViewModelTests {
     private let unvisitedCell = HexCell(rawValue: 0x8a2830828712fff)
     private let window = [HexCell(rawValue: 0x8a2830828767fff),
                           HexCell(rawValue: 0x8a2830828760fff),
-                          HexCell(rawValue: 0x8a2830828712fff)]
+                          HexCell(rawValue: 0x8a2830828712fff),]
 
     func makeStore() throws -> HexInfoStore {
         try HexInfoStore(database: AppDatabase.inMemory())

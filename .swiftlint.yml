@@ -15,6 +15,7 @@ line_length:
 identifier_name:
   min_length: 2
   excluded:
+    - db
     - i
     - j
     - k

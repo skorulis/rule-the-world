@@ -15,7 +15,7 @@ struct SocialSignInButtonStyle: ButtonStyle {
                 .fill(LinearGradient(
                     colors: [
                         Color(red: 0.8, green: 0.77, blue: 0.7),
-                        Color(red: 0.46, green: 0.43, blue: 0.42)
+                        Color(red: 0.46, green: 0.43, blue: 0.42),
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
