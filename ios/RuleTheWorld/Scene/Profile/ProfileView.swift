@@ -25,6 +25,9 @@ struct ProfileView: View {
             Section {
                 TitledParchmentPanel("Daily rewards") {
                     VStack(spacing: 16) {
+                        RewardActionRow(systemName: "checklist", text: "Daily Quests", isEnabled: true) {
+                            coordinator?.push(MainPath.dailyQuests)
+                        }
                         DailyRewardButton(model: model.dailyReward) { response in
                             model.applyInventory(response.powerups)
                         }

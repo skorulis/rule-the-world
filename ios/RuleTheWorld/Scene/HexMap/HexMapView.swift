@@ -57,6 +57,13 @@ struct HexMapView: View {
         .overlay(alignment: .topTrailing) {
             HStack {
                 Button {
+                    coordinator?.push(MainPath.dailyQuests)
+                } label: {
+                    HexSymbol("checklist", color: BannerColor.gold.color, size: .small)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Daily Quests")
+                Button {
                     coordinator?.push(MainPath.profile)
                 } label: {
                     HexSymbol("person.crop.circle", color: .gray, size: .small)

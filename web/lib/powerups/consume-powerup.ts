@@ -1,9 +1,10 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { user } from "@/db/auth-schema";
 import { hexVisit } from "@/db/schema";
 import { db } from "@/lib/db";
 import { getHexInfos, type HexInfoResult } from "@/lib/visits/hex-info";
 import type { PowerUpDefinition } from "./powerups";
+import { recordQuestActivity } from "@/lib/quests/progress";
 
 export class ConsumePowerUpError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -40,6 +41,13 @@ export async function consumePowerUp(
     const inventory = locked.powerups ?? {};
     const count = inventory[key] ?? 0;
     if (count < 1) throw new ConsumePowerUpError("Power-up not in inventory");
+
+    const now = new Date();
+    const existing = await tx.select({ cell: hexVisit.cell }).from(hexVisit)
+      .where(and(eq(hexVisit.userId, userId), inArray(hexVisit.cell, targets)));
+    const known = new Set(existing.map(({ cell }) => cell));
+    await recordQuestActivity(tx, userId, targets.map((cell) => ({ cell, timestamp: now })),
+      new Set(targets.filter((cell) => !known.has(cell))), now);
 
     await tx.insert(hexVisit)
       .values(targets.map((cell) => ({

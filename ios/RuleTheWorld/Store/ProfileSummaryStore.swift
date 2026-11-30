@@ -24,6 +24,12 @@ final class ProfileSummaryStore {
         save(summary)
     }
 
+    func update(coins: Int) {
+        guard coins >= 0, var summary else { return }
+        summary.coins = coins
+        save(summary)
+    }
+
     func clear() {
         keyValueStore.removeObject(forKey: Self.key)
     }

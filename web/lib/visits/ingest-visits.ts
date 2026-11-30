@@ -6,6 +6,7 @@ import { syncPlayerRankings } from "@/lib/rankings/sync-player-rankings";
 import { calculateHexDetails } from "@/lib/regions/hex-details";
 import type { VisitBatch } from "./visit-batch";
 import { getHexInfos } from "./hex-info";
+import { recordQuestActivity } from "@/lib/quests/progress";
 
 export async function ingestVisits(userId: string, batch: VisitBatch) {
   const started = Date.now();
@@ -20,8 +21,10 @@ export async function ingestVisits(userId: string, batch: VisitBatch) {
     const locked = await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("update");
     if (!locked.length) throw new Error("Visit owner no longer exists");
 
-    await tx.insert(hexVisit).values(batch.cells.map(({ cell, lastVisit }) => ({ userId, cell, lastVisit })))
-      .onConflictDoNothing();
+    const now = new Date();
+    const inserted = await tx.insert(hexVisit).values(batch.cells.map(({ cell, lastVisit }) => ({ userId, cell, lastVisit })))
+      .onConflictDoNothing().returning({ cell: hexVisit.cell });
+    await recordQuestActivity(tx, userId, batch.activity, new Set(inserted.map(({ cell }) => cell)), now);
 
     const cells = [...new Set(batch.cells.map(({ cell }) => cell))];
     const known = await tx.select({ cell: hexDetails.cell }).from(hexDetails)

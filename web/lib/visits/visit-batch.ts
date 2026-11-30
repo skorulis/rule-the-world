@@ -11,6 +11,7 @@ export type VisitUpload = { id: string; cell: string; timestamp: string; score: 
 export type VisitDay = { cell: bigint; day: string; score: number };
 export type VisitBatch = {
   acceptedIds: string[];
+  activity: { cell: bigint; timestamp: Date }[];
   counts: { id: string; cell: bigint; count: number }[];
   cells: { cell: bigint; lastVisit: Date }[];
   days: VisitDay[];
@@ -49,6 +50,7 @@ export function parseVisitBatch(body: unknown): VisitBatch {
     || body.visits.length < 1 || body.visits.length > maxBatchSize) {
     throw new VisitBatchError(`visits must contain 1–${maxBatchSize} entries`);
   }
+  const activity: VisitBatch["activity"] = [];
   const ids = new Set<string>();
   const counts: VisitBatch["counts"] = [];
   const cells = new Map<bigint, Date>();
@@ -63,6 +65,7 @@ export function parseVisitBatch(body: unknown): VisitBatch {
       throw new VisitBatchError("Invalid visit fields or duplicate id");
     }
     const cellId = BigInt(`0x${cell}`);
+    activity.push({ cell: cellId, timestamp: date });
     ids.add(id);
     counts.push({ id, cell: cellId, count });
     if (!cells.has(cellId) || date > cells.get(cellId)!) cells.set(cellId, date);
@@ -73,6 +76,7 @@ export function parseVisitBatch(body: unknown): VisitBatch {
   const compareCells = (a: bigint, b: bigint) => (a < b ? -1 : a > b ? 1 : 0);
   return {
     acceptedIds: [...ids],
+    activity,
     counts,
     cells: [...cells].sort(([a], [b]) => compareCells(a, b)).map(([cell, lastVisit]) => ({ cell, lastVisit })),
     days: [...days.values()].sort((a, b) => compareCells(a.cell, b.cell) || a.day.localeCompare(b.day)),

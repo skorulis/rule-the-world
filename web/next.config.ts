@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
       "./data/regions/suburbs/*.pbf", "../data/regions/suburbs/*.pbf",
       "../data/regions/countries-medium.pbf", "../data/regions/states-medium.pbf",
     ],
+    "/api/today": ["../data/quests.json"],
+    "/api/quests/claim": ["../data/quests.json"],
     "/api/me": ["./data/powerups.json", "../data/powerups.json"],
     "/api/powerup/consume": ["./data/powerups.json", "../data/powerups.json"],
     "/api/powerup/daily": ["./data/powerups.json", "../data/powerups.json"],

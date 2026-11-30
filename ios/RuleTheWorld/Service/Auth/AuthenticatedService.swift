@@ -25,6 +25,14 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: AddMoneyRequest())
     }
 
+    func fetchToday() async throws -> TodayResponse {
+        try await execute(request: TodayRequest())
+    }
+
+    func claimQuest(day: String, questId: String) async throws -> QuestClaimResponse {
+        try await execute(request: ClaimQuestRequest(day: day, questId: questId))
+    }
+
     func claimDailyReward() async throws -> DailyRewardResponse {
         try await execute(request: DailyRewardRequest())
     }

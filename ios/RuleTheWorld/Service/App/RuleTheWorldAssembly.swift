@@ -194,6 +194,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
             BannerEditorViewModel.make(resolver: resolver, userID: userID)
         }
         container.register(TitlesViewModel.self) { TitlesViewModel.make(resolver: $0) }
+        container.register(DailyQuestsViewModel.self) { DailyQuestsViewModel.make(resolver: $0) }
         container.register(ShopViewModel.self) { ShopViewModel.make(resolver: $0) }
         container.register(PowerUpInventoryViewModel.self) { PowerUpInventoryViewModel.make(resolver: $0) }
         container.register(DebugSettingsViewModel.self) { DebugSettingsViewModel.make(resolver: $0) }

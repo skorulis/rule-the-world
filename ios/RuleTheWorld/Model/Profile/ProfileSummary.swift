@@ -7,7 +7,7 @@ nonisolated struct ProfileSummary: Codable, Sendable {
     var rankings: [Ranking]
     let powerups: [Int: Int]
     let dailyRewardAvailableAt: Date?
-    let coins: Int?
+    var coins: Int?
     let stipend: Int?
     let stipendAvailableAt: Date?
     let userName: String?

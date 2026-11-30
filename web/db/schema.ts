@@ -1,6 +1,6 @@
 // App-specific tables go here. Auth tables live in auth-schema.ts.
 import { sql } from "drizzle-orm";
-import { bigint, check, date, foreignKey, integer, numeric, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, bigint, check, date, foreignKey, integer, numeric, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 
 export const hexVisit = pgTable("hex_visit", {
@@ -31,6 +31,39 @@ export const playerRanking = pgTable("player_ranking", {
   check("player_ranking_visit_count_nonnegative", sql`${table.visitCount} >= 0`),
   check("player_ranking_owned_count_nonnegative", sql`${table.ownedCount} >= 0`),
   check("player_ranking_rank_number_positive", sql`${table.rankNumber} > 0`),
+]);
+
+export const dailyQuest = pgTable("daily_quest", {
+  day: date("day").notNull(),
+  rarity: text("rarity").$type<"common" | "rare" | "epic">().notNull(),
+  catalogId: integer("catalog_id").notNull(),
+  type: text("type").$type<"visit_tiles" | "visit_new_tiles">().notNull(),
+  value: integer("value").notNull(),
+  coinReward: integer("coin_reward").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.day, table.rarity] }),
+  check("daily_quest_rarity_valid", sql`${table.rarity} IN ('common', 'rare', 'epic')`),
+  check("daily_quest_type_valid", sql`${table.type} IN ('visit_tiles', 'visit_new_tiles')`),
+  check("daily_quest_values_positive", sql`${table.catalogId} > 0 AND ${table.value} > 0 AND ${table.coinReward} > 0`),
+]);
+
+export const questActivity = pgTable("quest_activity", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  day: date("day").notNull(),
+  cell: bigint("cell", { mode: "bigint" }).notNull(),
+  isNew: boolean("is_new").notNull(),
+}, (table) => [primaryKey({ columns: [table.userId, table.day, table.cell] })]);
+
+export const questClaim = pgTable("quest_claim", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  day: date("day").notNull(),
+  rarity: text("rarity").$type<"common" | "rare" | "epic">().notNull(),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull(),
+  coinReward: integer("coin_reward").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.day, table.rarity] }),
+  foreignKey({ columns: [table.day, table.rarity], foreignColumns: [dailyQuest.day, dailyQuest.rarity] }),
+  check("quest_claim_reward_positive", sql`${table.coinReward} > 0`),
 ]);
 
 export const noRegion = BigInt(0);

@@ -1,8 +1,20 @@
 import { getTableName } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { hexDetails, hexVisit, hexVisitDay, playerRanking } from "./schema";
+import { dailyQuest, questActivity, questClaim, hexDetails, hexVisit, hexVisitDay, playerRanking } from "./schema";
 import { user } from "./auth-schema";
+
+describe("daily quest schema", () => {
+  it("uniquely keys selections, distinct player tiles, and claims", () => {
+    expect(getTableConfig(dailyQuest).primaryKeys[0].columns.map((column) => column.name)).toEqual(["day", "rarity"]);
+    expect(getTableConfig(questActivity).primaryKeys[0].columns.map((column) => column.name)).toEqual(["user_id", "day", "cell"]);
+    expect(getTableConfig(questClaim).primaryKeys[0].columns.map((column) => column.name)).toEqual(["user_id", "day", "rarity"]);
+    expect(getTableConfig(questActivity).foreignKeys[0].onDelete).toBe("cascade");
+    expect(getTableConfig(questClaim).foreignKeys[0].onDelete).toBe("cascade");
+    expect(getTableConfig(questClaim).foreignKeys[1].reference().foreignTable).toBe(dailyQuest);
+    expect(getTableConfig(dailyQuest).checks).toHaveLength(3);
+  });
+});
 
 describe("player ranking schema", () => {
   it("stores the six ranking fields in typed, non-null columns", () => {

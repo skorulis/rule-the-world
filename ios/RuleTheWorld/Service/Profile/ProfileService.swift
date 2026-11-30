@@ -17,6 +17,11 @@ final class ProfileService {
         session.isActive ? store.summary : nil
     }
 
+    func updateCoins(_ coins: Int, accountID: UUID?) {
+        guard session.isActive, session.isCurrent(accountID) else { return }
+        store.update(coins: coins)
+    }
+
     func fetchProfile() async throws -> ProfileSummary {
         let id = session.id
         guard session.isActive, session.isCurrent(id) else { throw CancellationError() }

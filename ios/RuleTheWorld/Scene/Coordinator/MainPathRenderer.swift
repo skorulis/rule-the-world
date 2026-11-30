@@ -54,6 +54,8 @@ struct MainPathRenderer: CoordinatorPathRenderer {
             TitlesView(model: TitlesViewModel.make(resolver: resolver))
         case let .regionTitles(item):
             RegionTitlesView(item: item)
+        case .dailyQuests:
+            DailyQuestsView(model: DailyQuestsViewModel.make(resolver: resolver))
         case .shop:
             ShopView(model: ShopViewModel.make(resolver: resolver))
         case let .notification(notification, _):

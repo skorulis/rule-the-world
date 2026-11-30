@@ -1,0 +1,8 @@
+[
+  { "id": 1, "type": "visit_tiles", "rarity": "common", "value": 5, "coinReward": 15 },
+  { "id": 2, "type": "visit_tiles", "rarity": "rare", "value": 15, "coinReward": 30 },
+  { "id": 3, "type": "visit_tiles", "rarity": "epic", "value": 30, "coinReward": 45 },
+  { "id": 4, "type": "visit_new_tiles", "rarity": "common", "value": 3, "coinReward": 15 },
+  { "id": 5, "type": "visit_new_tiles", "rarity": "rare", "value": 8, "coinReward": 30 },
+  { "id": 6, "type": "visit_new_tiles", "rarity": "epic", "value": 15, "coinReward": 45 }
+]

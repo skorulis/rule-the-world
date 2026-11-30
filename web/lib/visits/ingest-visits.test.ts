@@ -3,8 +3,9 @@ import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: { transaction: vi.fn() } }));
+vi.mock("@/lib/quests/progress", () => ({ recordQuestActivity: vi.fn() }));
 vi.mock("@/lib/rankings/sync-player-rankings", () => ({ syncPlayerRankings: vi.fn() }));
-vi.mock("./hex-info", () => ({ getHexInfo: vi.fn() }));
+vi.mock("./hex-info", () => ({ getHexInfos: vi.fn() }));
 vi.mock("@/lib/regions/country-regions", () => ({
   regionIdForPoint: vi.fn(() => BigInt(42)),
   stateIdForPoint: vi.fn(() => BigInt(0)),
@@ -12,11 +13,12 @@ vi.mock("@/lib/regions/country-regions", () => ({
 }));
 
 import { db } from "@/lib/db";
-import { hexDetails, hexVisit } from "@/db/schema";
+import { hexDetails, hexVisit, hexVisitDay, hexVisitUpload } from "@/db/schema";
 import { regionIdForPoint, stateIdForPoint, suburbIdForPoint } from "@/lib/regions/country-regions";
 import { syncPlayerRankings } from "@/lib/rankings/sync-player-rankings";
+import { recordQuestActivity } from "@/lib/quests/progress";
 import { ingestVisits } from "./ingest-visits";
-import { getHexInfo } from "./hex-info";
+import { getHexInfos } from "./hex-info";
 import { parseVisitBatch } from "./visit-batch";
 
 const cell = "8a2830828007fff";
@@ -40,11 +42,15 @@ function harness(previous = "0", current = "0.5", latest = timestamp,
   const upsert = vi.fn().mockReturnValue({ returning: dailyReturning });
   const regionConflict = vi.fn().mockResolvedValue([]);
   const detailValues = vi.fn(() => ({ onConflictDoNothing: regionConflict, onConflictDoUpdate: upsert }));
-  const insert = vi.fn()
-    .mockReturnValueOnce({ values: () => ({ onConflictDoNothing: vi.fn().mockResolvedValue([]) }) })
-    .mockReturnValueOnce({ values: detailValues })
-    .mockReturnValueOnce({ values: () => ({ onConflictDoUpdate: upsert }) })
-    .mockReturnValueOnce({ values: () => ({ onConflictDoUpdate: vi.fn().mockResolvedValue([]) }) });
+  const insert = vi.fn((table) => {
+    if (table === hexVisit) return { values: () => ({ onConflictDoNothing: () => ({
+      returning: vi.fn().mockResolvedValue([{ cell: cellId }]),
+    }) }) };
+    if (table === hexDetails) return { values: detailValues };
+    if (table === hexVisitDay) return { values: () => ({ onConflictDoUpdate: upsert }) };
+    if (table === hexVisitUpload) return { values: () => ({ onConflictDoUpdate: vi.fn().mockResolvedValue([]) }) };
+    throw new Error("Unexpected insert");
+  });
   const returning = vi.fn().mockResolvedValue([{ cell: cellId, lastVisit: new Date(latest), score: current, lastScore: current, total: 1 }]);
   const where = vi.fn().mockReturnValue({ returning });
   const set = vi.fn().mockReturnValue({ where });
@@ -56,7 +62,9 @@ function harness(previous = "0", current = "0.5", latest = timestamp,
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(getHexInfo).mockResolvedValue({ totals: { totalVisits: 1, rivalScore: 0 }, regions: null, userVisit: null });
+  vi.mocked(getHexInfos).mockResolvedValue(new Map([[cellId, {
+    totals: { totalVisits: 1, rivalScore: 0 }, regions: null, userVisit: null,
+  }]]));
   vi.mocked(syncPlayerRankings).mockResolvedValue([]);
   vi.mocked(regionIdForPoint).mockReturnValue(BigInt(42));
   vi.mocked(stateIdForPoint).mockReturnValue(BigInt(0));
@@ -73,6 +81,8 @@ describe("visit ingestion SQL contract", () => {
     const mock = harness(previous, current);
     const result = await ingestVisits("u1", batch(incoming));
     expect(mock.lock).toHaveBeenCalledWith("update");
+    expect(recordQuestActivity).toHaveBeenCalledWith(expect.anything(), "u1",
+      [{ cell: cellId, timestamp: new Date(timestamp) }], new Set([cellId]), expect.any(Date));
     expect(mock.insert).toHaveBeenCalledWith(hexVisit);
     expect(query(mock.upsert.mock.calls[0][0].set.score).sql).toContain("greatest");
     const score = query(mock.set.mock.calls[0][0].score);
@@ -116,7 +126,7 @@ describe("visit ingestion SQL contract", () => {
     ]);
     expect(result.acceptedIds).toEqual(["1", "2", "3"]);
     expect(result.hexInfos.map((info) => info.cell)).toEqual([cell, other]);
-    expect(getHexInfo).toHaveBeenCalledTimes(2);
+    expect(getHexInfos).toHaveBeenCalledTimes(1);
   });
 
   it.each([[0, 7, 7], [7, 7, 0], [7, 10, 3], [10, 7, 0]])(
@@ -229,16 +239,16 @@ describe("visit ingestion SQL contract", () => {
       regions: null,
       userVisit: { cell, total: 1, lastVisit: timestamp, score: 0.5, lastScore: 0.5 },
     };
-    vi.mocked(getHexInfo).mockImplementation(async (_userId, _cell, executor) => {
+    vi.mocked(getHexInfos).mockImplementation(async (_userId, _cell, executor) => {
       expect(mock.set).toHaveBeenCalledTimes(1);
       expect(executor?.select).toBe(mock.select);
-      return info;
+      return new Map([[cellId, info]]);
     });
     const result = await ingestVisits("u1", parseVisitBatch({ visits: [
       { id: "1", cell, timestamp, score: 0.5 },
       { id: "2", cell, timestamp, score: 0.5 },
     ] }));
-    expect(getHexInfo).toHaveBeenCalledExactlyOnceWith("u1", cellId, expect.anything());
+    expect(getHexInfos).toHaveBeenCalledExactlyOnceWith("u1", [cellId], expect.anything());
     expect(result.hexInfos).toEqual([{ cell, ...info }]);
   });
 
@@ -253,7 +263,7 @@ describe("visit ingestion SQL contract", () => {
 
   it("does not acknowledge if HexInfo cannot be loaded", async () => {
     harness();
-    vi.mocked(getHexInfo).mockRejectedValueOnce(new Error("projection failed"));
+    vi.mocked(getHexInfos).mockRejectedValueOnce(new Error("projection failed"));
     await expect(ingestVisits("u1", batch())).rejects.toThrow("projection failed");
   });
 
