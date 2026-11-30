@@ -4,6 +4,10 @@ vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: vi.fn() } },
 }));
 
+vi.mock("@/lib/db", () => ({
+  db: { execute: vi.fn().mockResolvedValue([]) },
+}));
+
 import { auth } from "@/lib/auth";
 import {
   jsonError,

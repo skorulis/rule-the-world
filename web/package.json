@@ -17,6 +17,7 @@
     "regions:repair": "tsx reclassify-hex-details.ts"
   },
   "dependencies": {
+    "@upstash/redis": "^1.41.1",
     "better-auth": "1.7.18",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.4",

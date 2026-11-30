@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 
 export type Session = NonNullable<
   Awaited<ReturnType<typeof auth.api.getSession>>
@@ -56,6 +58,9 @@ export async function requireSession(
   request: Request,
   timer?: RequestTimer,
 ): Promise<Session | NextResponse> {
+  // `connect` isolates pool connection establishment (TLS handshake, Neon
+  // autosuspend wake-up) from the actual auth queries that follow.
+  if (timer) await timer.time("connect", () => db.execute(sql`select 1`));
   const session = await (timer
     ? timer.time("auth", () => auth.api.getSession({ headers: request.headers }))
     : auth.api.getSession({ headers: request.headers }));
