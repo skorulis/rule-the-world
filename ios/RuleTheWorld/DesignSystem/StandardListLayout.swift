@@ -109,17 +109,38 @@ struct StandardListLayout<Content: View, HeaderActions: View>: View {
         .padding(.vertical, 16)
         .frame(minHeight: 104)
         .background {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.1, green: 0.18, blue: 0.38),
-                    Color(red: 0.16, green: 0.32, blue: 0.57),
-                    Color(red: 0.16, green: 0.53, blue: 0.68)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea(.container, edges: .top)
-            .overlay { headerStars }
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                let hour = Calendar.current.component(.hour, from: context.date)
+                let isDaytime = (6..<18).contains(hour)
+
+                ZStack {
+                    LinearGradient(
+                        colors: isDaytime ? [
+                            Color(red: 0.16, green: 0.65, blue: 0.95),
+                            Color(red: 0.3, green: 0.78, blue: 0.97),
+                            Color(red: 0.65, green: 0.91, blue: 0.92)
+                        ] : [
+                            Color(red: 0.1, green: 0.18, blue: 0.38),
+                            Color(red: 0.16, green: 0.32, blue: 0.57),
+                            Color(red: 0.16, green: 0.53, blue: 0.68)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    if isDaytime {
+                        RadialGradient(
+                            colors: [Color(red: 1, green: 0.97, blue: 0.76).opacity(0.65), .clear],
+                            center: .init(x: 0.72, y: 1),
+                            startRadius: 0,
+                            endRadius: 150
+                        )
+                        DriftingClouds()
+                    } else {
+                        headerStars
+                    }
+                }
+                .ignoresSafeArea(.container, edges: .top)
+            }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }

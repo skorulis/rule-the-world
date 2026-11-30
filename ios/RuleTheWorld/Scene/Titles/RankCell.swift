@@ -17,11 +17,7 @@ struct RankCell: View {
             .font(.footnote)
             Spacer(minLength: 0)
         }
-        .rarityParchmentPanel(
-            rarity: rank.rarity,
-            accent: isCurrent ? .accentColor : rank.rarity.color,
-            prominent: isCurrent || rank.rarity >= .epic
-        )
+        .rarityParchmentPanel(rarity: rank.rarity)
         .overlay(alignment: .topTrailing) {
             if isCurrent {
                 currentBadge

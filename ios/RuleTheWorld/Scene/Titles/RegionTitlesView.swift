@@ -34,13 +34,16 @@ struct RegionTitlesView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .rarityParchmentPanel(rarity: item.rarity, accent: .accentColor, prominent: true)
+                    .rarityParchmentPanel(rarity: item.rarity)
                     .id(item.number)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
             } header: {
                 Text("Titles · highest to lowest")
+                    .font(.system(.headline, design: .rounded, weight: .heavy))
+                    .foregroundStyle(Color(red: 1, green: 0.9, blue: 0.7))
+                    .textCase(nil)
             } footer: {
                 Text("Limited titles depend on competition. "
                     + "Meeting the minimum requirements does not guarantee a title.")

@@ -175,22 +175,13 @@ private struct ParchmentPanelBackground: View {
 }
 
 extension View {
-    func rarityParchmentPanel(
-        rarity: Rarity?,
-        accent: Color? = nil,
-        prominent: Bool? = nil
-    ) -> some View {
-        let strongGlow = prominent ?? rarity.map { $0 >= .epic } ?? false
-        return ParchmentPanel(
+    func rarityParchmentPanel(rarity: Rarity?) -> some View {
+        ParchmentPanel(
             style: .rarity(rarity),
             contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 18, trailing: 16)
         ) {
             self
         }
-        .shadow(
-            color: (accent ?? rarity?.color ?? .secondary).opacity(strongGlow ? 0.6 : 0.35),
-            radius: strongGlow ? 12 : 8
-        )
     }
 }
 
