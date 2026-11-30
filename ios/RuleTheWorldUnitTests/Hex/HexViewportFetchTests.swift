@@ -87,6 +87,40 @@ struct HexViewportFetchTests {
         request.completion.resume(returning: infos(for: request.cells))
     }
 
+    @Test func selectsOldest500AcrossEntireViewportWithMissingFirst() async throws {
+        let provider = ControlledTotalsProvider()
+        let database = try AppDatabase.inMemory()
+        let quests = try DailyQuestTestContext(database: database)
+        let store = HexInfoStore(database: database)
+        let model = HexMapViewModel(
+            grid: grid, store: store,
+            logStore: HexVisitLogStore(database: database),
+            locationService: LocationService(), boundaries: NilRegionProvider(), totalsProvider: provider,
+            leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
+            questsService: quests.quests, syncService: quests.sync
+        )
+        defer { model.cancelRegionSelection() }
+        let region = region(span: 0.05)
+        let visible = grid.cells(in: region, resolution: HexGridService.baseResolution)
+        let limit = HexInfoRefreshPolicy.maxCellsPerRequest
+        try #require(visible.count > limit * 2)
+        let missing = try #require(visible.last)
+        let now = Date.now
+        try await store.restore(visible.dropLast().enumerated().map { index, cell in
+            HexInfo(
+                cell: cell, totals: nil, userVisit: nil,
+                lastUpdate: index < limit ? now : now.addingTimeInterval(-7200 - Double(index))
+            )
+        })
+
+        model.cameraChanged(zoomScale: baseZoomScale, region: region, visibleWidthMeters: 2_000)
+        let request = await provider.nextRequest()
+        let expected = [missing] + Array(visible.dropFirst(limit).dropLast().reversed().prefix(limit - 1))
+        #expect(request.cells == expected)
+        #expect(request.cells.count == limit)
+        request.completion.resume(returning: infos(for: request.cells))
+    }
+
     @Test func keepsOnlyOneRequestInFlightAndUsesLatestRegion() async throws {
         let provider = ControlledTotalsProvider()
         let model = try model(provider: provider)

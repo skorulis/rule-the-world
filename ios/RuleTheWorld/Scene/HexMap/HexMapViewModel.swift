@@ -159,12 +159,11 @@ final class HexMapViewModel {
         defer { fetchTask = nil }
         while let region = pendingFetch, store.session.isCurrent(accountID) {
             pendingFetch = nil
-            let cells = Array(
-                grid.cells(in: region, resolution: HexGridService.baseResolution)
-                    .prefix(HexInfoRefreshPolicy.maxCellsPerRequest)
-            )
+            let cells = grid.cells(in: region, resolution: HexGridService.baseResolution)
             do {
-                let stale = try await store.staleCells(in: cells)
+                let stale = Array(
+                    try await store.staleCells(in: cells).prefix(HexInfoRefreshPolicy.maxCellsPerRequest)
+                )
                 guard !Task.isCancelled else { return }
                 if !stale.isEmpty {
                     let infos = try await totalsProvider.totals(for: stale)

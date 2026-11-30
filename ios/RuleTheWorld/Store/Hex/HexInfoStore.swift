@@ -113,11 +113,19 @@ final class HexInfoStore {
     func staleCells(in cells: [HexCell], asOf date: Date = .now) async throws -> [HexCell] {
         let threshold = date.addingTimeInterval(-HexInfoRefreshPolicy.staleInterval)
         return try await database.read { db in
-            let fresh = Set(
-                try HexInfo.fetchAll(db, keys: cells)
-                    .compactMap { info in (info.lastUpdate ?? .distantPast) >= threshold ? info.cell : nil }
+            let updates = Dictionary(
+                uniqueKeysWithValues: try HexInfo.fetchAll(db, keys: cells).map {
+                    ($0.cell, $0.lastUpdate ?? .distantPast)
+                }
             )
-            return cells.filter { !fresh.contains($0) }
+            return cells.enumerated()
+                .filter { (updates[$0.element] ?? .distantPast) < threshold }
+                .sorted {
+                    let left = updates[$0.element] ?? .distantPast
+                    let right = updates[$1.element] ?? .distantPast
+                    return left == right ? $0.offset < $1.offset : left < right
+                }
+                .map(\.element)
         }
     }
 

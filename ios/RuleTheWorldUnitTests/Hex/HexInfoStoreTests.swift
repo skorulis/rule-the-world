@@ -88,6 +88,35 @@ struct HexInfoStoreTests {
         #expect(try await store.info(for: localOnly) != nil)
     }
 
+    @Test func staleCellsUsesOneHourCutoffAndKeepsFetchedEmptyTilesFresh() async throws {
+        let store = try makeStore()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let cells = (1...4).map { HexCell(rawValue: UInt64($0)) }
+        let ages: [TimeInterval] = [3601, 3600, 3599, 0]
+        try await store.restore(zip(cells, ages).map { cell, age in
+            HexInfo(cell: cell, totals: nil, userVisit: nil, lastUpdate: now.addingTimeInterval(-age))
+        })
+
+        #expect(HexInfoRefreshPolicy.staleInterval == 3600)
+        #expect(try await store.staleCells(in: cells, asOf: now) == [cells[0]])
+    }
+
+    @Test func staleCellsOrdersMissingThenOldestWithStableTies() async throws {
+        let store = try makeStore()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let cells = (1...7).map { HexCell(rawValue: UInt64($0)) }
+        try await store.restore([
+            HexInfo(cell: cells[0], totals: nil, userVisit: nil, lastUpdate: now.addingTimeInterval(-7200)),
+            HexInfo(cell: cells[2], totals: nil, userVisit: nil),
+            HexInfo(cell: cells[3], totals: nil, userVisit: nil, lastUpdate: now.addingTimeInterval(-10800)),
+            HexInfo(cell: cells[4], totals: nil, userVisit: nil, lastUpdate: now.addingTimeInterval(-7200)),
+            HexInfo(cell: cells[5], totals: nil, userVisit: nil, lastUpdate: now),
+        ])
+
+        let stale = try await store.staleCells(in: cells, asOf: now)
+        #expect(stale == [cells[1], cells[2], cells[6], cells[3], cells[0], cells[4]])
+    }
+
     @Test func saveKeepsLocalVisitWhenRemoteHasNone() async throws {
         let store = try makeStore()
         let cell = HexCell(rawValue: 0x8A283082876FFFF)
