@@ -24,10 +24,9 @@ struct CollectedGeometry {
 
 extension HexGridOverlayRenderer {
     /// Maps a cell's ownership state and today's visit to its display tint:
-    /// green when owned and visited today, yellow when visited but not owned.
+    /// green when visited today, regardless of ownership.
     func plateauTint(for cellState: HexState, visited: Bool) -> PlateauColor {
-        guard visited else { return .normal(cellState) }
-        return cellState.isOwned ? .ownedToday : .visitedUnowned
+        visited ? .visitedToday : .normal(cellState)
     }
 
     /// Vertical lift for a plateau level, in drawing units, proportional to

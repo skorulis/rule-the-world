@@ -2,21 +2,18 @@ import CoreLocation
 import MapKit
 import SwiftUI
 
-/// Display color of a plateau: the state color normally, or the
-/// visit-today overrides (green when owned, yellow when not).
+/// Display color of a plateau: the state color normally, or green
+/// when visited today.
 enum PlateauColor: Hashable, Comparable {
     case normal(HexState)
-    case ownedToday
-    case visitedUnowned
+    case visitedToday
 
     private var rank: Int {
         switch self {
         case .normal(let state):
             return HexState.allCases.firstIndex(of: state) ?? 0
-        case .visitedUnowned:
+        case .visitedToday:
             return HexState.allCases.count
-        case .ownedToday:
-            return HexState.allCases.count + 1
         }
     }
 
@@ -28,10 +25,8 @@ enum PlateauColor: Hashable, Comparable {
         switch self {
         case .normal(let state):
             return state.color
-        case .ownedToday:
+        case .visitedToday:
             return .green
-        case .visitedUnowned:
-            return .yellow
         }
     }
 }
