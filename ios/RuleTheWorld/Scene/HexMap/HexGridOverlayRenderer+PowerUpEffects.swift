@@ -31,7 +31,7 @@ extension HexGridOverlayRenderer {
         let bounds = rect(for: mapRect).insetBy(dx: -180 / zoomScale, dy: -180 / zoomScale)
         for effect in presentation.0 where !effect.isExpired(at: now, reduceMotion: presentation.1) {
             for (index, cell) in effect.cells.enumerated() {
-                let boundary = grid.boundary(of: cell)
+                let boundary = boundary(of: cell)
                 guard !boundary.isEmpty else { continue }
                 let level = presentation.3 == .exploration
                     ? (presentation.2.states[cell] == .rivalOwned ? 0 : presentation.2.visitLevels[cell] ?? 0)

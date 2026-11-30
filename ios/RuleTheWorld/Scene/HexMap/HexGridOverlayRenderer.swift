@@ -7,6 +7,23 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
 
     let grid: HexGridService
     private var displayLink: CADisplayLink?
+    let geometryCache = OSAllocatedUnfairLock(initialState: GeometryCache())
+
+    struct GeometryKey: Hashable {
+        let x: Double
+        let y: Double
+        let width: Double
+        let height: Double
+        let resolution: Int
+        let hexEdge: CGFloat
+        let revision: Int
+        let flipping: Bool
+    }
+
+    struct GeometryCache {
+        var boundaries: [HexCell: [CLLocationCoordinate2D]] = [:]
+        var geometries: [GeometryKey: CollectedGeometry] = [:]
+    }
 
     struct State {
         var snapshot = HexOwnershipSnapshot(states: [:])
@@ -17,6 +34,9 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
         var powerUps = PowerUpEffectPlayback()
         var reduceMotion = false
         var animationsEnabled = true
+        var geometryRevision = 0
+        var drawingScales: [Int: MKZoomScale] = [:]
+        var animationRects: [Int: MKMapRect] = [:]
         var aggregateCache: [Int: (states: [HexCell: HexState], levels: [HexCell: Int])] = [:]
         var visitCache: [Int: Set<HexCell>] = [:]
         var changedCellsCache: [Int: [HexCell: (from: HexState, to: HexState)]] = [:]
@@ -51,6 +71,8 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
             }
             state.hasReceivedSnapshot = true
             state.snapshot = snapshot
+            state.geometryRevision += 1
+            state.animationRects = [:]
             state.aggregateCache = [:]
             state.visitCache = [:]
             state.changedCellsCache = [:]
@@ -64,18 +86,28 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
         }
     }
 
-    func updatePresentation(effect: PowerUpEffect?, reduceMotion: Bool, animationsEnabled: Bool) {
-        state.withLock { state in
+    @discardableResult
+    func updatePresentation(effect: PowerUpEffect?, reduceMotion: Bool, animationsEnabled: Bool) -> Bool {
+        let changed = state.withLock { state in
+            let previousEffects = state.powerUps.effects
+            let settingsChanged = state.reduceMotion != reduceMotion || state.animationsEnabled != animationsEnabled
             state.reduceMotion = reduceMotion
             state.animationsEnabled = animationsEnabled
             state.powerUps.update(effect, at: .now, reduceMotion: reduceMotion, enabled: animationsEnabled)
+            guard settingsChanged || previousEffects != state.powerUps.effects else { return false }
+            state.animationRects = [:]
             if reduceMotion || !animationsEnabled {
                 state.animationStart = 0
                 state.previousSnapshot = state.snapshot
                 state.changedCellsCache = [:]
+                state.geometryRevision += 1
             }
+            return true
         }
+        guard changed else { return false }
         animationTick()
+        setNeedsDisplay()
+        return true
     }
 
     func stopAnimations() {
@@ -87,6 +119,8 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
             state.previousSnapshot = state.snapshot
             state.changedCellsCache = [:]
             state.animationsEnabled = false
+            state.geometryRevision += 1
+            state.animationRects = [:]
         }
     }
 
@@ -95,7 +129,7 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
         let link = CADisplayLink(
             target: HexAnimationTarget(renderer: self), selector: #selector(HexAnimationTarget.tick)
         )
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
@@ -113,7 +147,47 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
             displayLink?.invalidate()
             displayLink = nil
         }
-        setNeedsDisplay()
+        invalidateAnimationRegions()
+    }
+
+    private func invalidateAnimationRegions() {
+        let presentation = state.withLock { ($0.drawingScales, $0.powerUps.effects, $0.mode) }
+        for (resolution, zoomScale) in presentation.0 {
+            let cached = state.withLock { $0.animationRects[resolution] }
+            let damage: MKMapRect
+            if let cached {
+                damage = cached
+            } else {
+                var cells = presentation.2 == .territory ? Set(changedCells(at: resolution).keys) : []
+                if resolution == HexGridService.baseResolution {
+                    cells.formUnion(presentation.1.flatMap(\.cells))
+                }
+                let bounds = cells.reduce(MKMapRect.null) { result, cell in
+                    boundary(of: cell).reduce(result) { bounds, coordinate in
+                        let point = MKMapPoint(coordinate)
+                        return bounds.union(MKMapRect(x: point.x, y: point.y, width: 0, height: 0))
+                    }
+                }
+                if bounds.isNull {
+                    damage = bounds
+                } else {
+                    let latitude = MKMapPoint(x: bounds.midX, y: bounds.midY).coordinate.latitude
+                    let edge = sqrt(HexZoomPolicy.averageHexagonAreaM2[resolution] / 2.598)
+                        * MKMapPointsPerMeterAtLatitude(latitude)
+                    let padding = edge * (2 + Double(HexElevationPolicy.maxLiftLevel)
+                        * Double(HexElevationPolicy.stepFraction)) + 180 / Double(zoomScale)
+                    damage = bounds.insetBy(dx: -padding, dy: -padding)
+                }
+                state.withLock { state in
+                    if state.drawingScales[resolution] == zoomScale {
+                        state.animationRects[resolution] = damage
+                    }
+                }
+            }
+            if !damage.isNull {
+                setNeedsDisplay(damage, zoomScale: zoomScale)
+            }
+        }
     }
 
     override func canDraw(_ mapRect: MKMapRect, zoomScale: MKZoomScale) -> Bool {
@@ -135,19 +209,16 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
         let paddedRect = mapRect.insetBy(dx: -paddingPoints, dy: -paddingPoints)
         let region = MKCoordinateRegion(paddedRect)
 
-        let cells = grid.cells(in: region, resolution: resolution)
-        let mode = state.withLock { $0.mode }
-        let exploring = mode == .exploration
+        state.withLock { state in
+            if state.drawingScales[resolution] != zoomScale {
+                state.drawingScales[resolution] = zoomScale
+                state.animationRects[resolution] = nil
+            }
+        }
         let elapsed = state.withLock { CACurrentMediaTime() - $0.animationStart }
-        let geometry = collect(
-            input: CollectInput(
-                cells: cells,
-                aggregation: aggregated(at: resolution, exploring: exploring),
-                changed: exploring ? [:] : changedCells(at: resolution),
-                progress: min(max(elapsed / Self.flipDuration, 0), 1),
-                exploring: exploring,
-            ),
-            hexEdge: hexEdge
+        let geometry = collectedGeometry(
+            in: region, resolution: resolution, hexEdge: hexEdge,
+            flipping: elapsed < Self.flipDuration
         )
 
         for cell in geometry.cells {

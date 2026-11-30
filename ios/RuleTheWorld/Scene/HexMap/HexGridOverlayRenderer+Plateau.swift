@@ -20,6 +20,7 @@ struct CollectedGeometry {
     var edgePlateaus: [HexEdgeKey: [PlateauKey: Int]] = [:]
     var topPaths: [PlateauColor: CGMutablePath] = [:]
     var flipping: [FlippingCell] = []
+    var strokePaths: [PlateauColor: CGMutablePath] = [:]
 }
 
 extension HexGridOverlayRenderer {
@@ -81,8 +82,7 @@ extension HexGridOverlayRenderer {
     ) {
         context.setLineJoin(.round)
         context.setLineCap(.round)
-        let paths = boundaryPaths(geometry: geometry, hexEdge: hexEdge)
-        for (strokeTint, path) in paths {
+        for (strokeTint, path) in geometry.strokePaths {
             guard let color = strokeTint.color else { continue }
             if let interior = geometry.topPaths[strokeTint] {
                 context.saveGState()
@@ -105,10 +105,47 @@ extension HexGridOverlayRenderer {
         }
     }
 
+    func boundary(of cell: HexCell) -> [CLLocationCoordinate2D] {
+        if let cached = geometryCache.withLock({ $0.boundaries[cell] }) { return cached }
+        let boundary = grid.boundary(of: cell)
+        geometryCache.withLock { cache in
+            if cache.boundaries.count >= 4_096 { cache.boundaries.removeAll(keepingCapacity: true) }
+            cache.boundaries[cell] = boundary
+        }
+        return boundary
+    }
+
+    func collectedGeometry(
+        in region: MKCoordinateRegion, resolution: Int, hexEdge: CGFloat, flipping: Bool
+    ) -> CollectedGeometry {
+        let presentation = state.withLock { ($0.geometryRevision, $0.mode) }
+        let key = GeometryKey(
+            x: region.center.longitude, y: region.center.latitude,
+            width: region.span.longitudeDelta, height: region.span.latitudeDelta,
+            resolution: resolution, hexEdge: hexEdge, revision: presentation.0, flipping: flipping
+        )
+        if let cached = geometryCache.withLock({ $0.geometries[key] }) { return cached }
+        let exploring = presentation.1 == .exploration
+        let geometry = collect(
+            input: CollectInput(
+                cells: grid.cells(in: region, resolution: resolution),
+                aggregation: aggregated(at: resolution, exploring: exploring),
+                changed: exploring || !flipping ? [:] : changedCells(at: resolution),
+                progress: flipping ? 0 : 1,
+                exploring: exploring
+            ), hexEdge: hexEdge
+        )
+        geometryCache.withLock { cache in
+            if cache.geometries.count >= 32 { cache.geometries.removeAll(keepingCapacity: true) }
+            cache.geometries[key] = geometry
+        }
+        return geometry
+    }
+
     func collect(input: CollectInput, hexEdge: CGFloat) -> CollectedGeometry {
         var geometry = CollectedGeometry()
         for cell in input.cells {
-            let boundary = grid.boundary(of: cell)
+            let boundary = boundary(of: cell)
             guard !boundary.isEmpty else { continue }
             let level = input.aggregation.levels[cell] ?? 0
             let cellState = input.aggregation.states[cell] ?? .unclaimed
@@ -138,6 +175,7 @@ extension HexGridOverlayRenderer {
             }
         }
         geometry.cells.sort { $0.sortY < $1.sortY }
+        geometry.strokePaths = boundaryPaths(geometry: geometry, hexEdge: hexEdge)
         return geometry
     }
 
