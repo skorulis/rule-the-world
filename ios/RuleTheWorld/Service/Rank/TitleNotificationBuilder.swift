@@ -24,7 +24,7 @@ struct TitleNotificationBuilder {
             let region = ranking.type == "global" ? "World" : regionNames.name(for: ranking.id) ?? "Region #\(ranking.id)"
             return AppNotification(
                 title: "New title!",
-                message: "You have gained the \(name) title in \(region)",
+                message: "You have gained the title of \(name) in \(region)",
                 icon: definition?.icon,
                 rarity: definition?.rarity
             )

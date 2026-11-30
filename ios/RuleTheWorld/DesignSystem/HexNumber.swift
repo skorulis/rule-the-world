@@ -115,7 +115,7 @@ struct HexNumber: View {
     }
 
     var body: some View {
-        let text = value.formatted()
+        let text = value.hexAbbreviated
         HexBadge(color: color, size: size, widthScale: min(2, max(1, CGFloat(text.count) / 4))) { width in
             LargeValueText(text, color: .white, size: size.fontSize)
                 .lineLimit(1)
@@ -123,7 +123,34 @@ struct HexNumber: View {
                 .padding(.horizontal, width * 0.17)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(text))
+        .accessibilityLabel(Text(value.formatted()))
+    }
+}
+
+extension Int {
+    /// Compact label for badge values over 999: 1000 → "1K", 1500 → "1.5K",
+    /// 99_500 → "99K", 200_000 → "200K". Keeps 2 significant digits where
+    /// possible, falling back to 3 digits for values ≥ 100 of a suffix.
+    var hexAbbreviated: String {
+        let suffixes = ["K", "M", "B", "T"]
+        var scaled = Double(self)
+        var tier = -1
+        while abs(scaled) >= 1000, tier < suffixes.count - 1 {
+            scaled /= 1000
+            tier += 1
+        }
+        guard tier >= 0 else { return formatted() }
+
+        // 2 significant digits: one decimal below 10, whole number at 10+
+        var rounded = abs(scaled) < 10 ? (scaled * 10).rounded() / 10 : scaled.rounded()
+        if abs(rounded) >= 1000, tier < suffixes.count - 1 {
+            rounded /= 1000
+            tier += 1
+        }
+        let text = rounded.truncatingRemainder(dividingBy: 1) == 0
+            ? String(Int(rounded))
+            : String(format: "%.1f", rounded)
+        return text + suffixes[tier]
     }
 }
 
@@ -229,7 +256,8 @@ private struct HexBadgeShape: Shape {
 #Preview("Large values") {
     VStack(spacing: 16) {
         HexNumber(1_234, color: .hexVisited)
-        HexNumber(1_234_567, color: .hexOwned)
+        HexNumber(99_500, color: .hexOwned)
+        HexNumber(1_234_567, color: .hexVisited)
     }
     .padding(20)
     .background(Color(red: 0.98, green: 0.88, blue: 0.64))

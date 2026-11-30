@@ -25,7 +25,7 @@ struct TitleNotificationBuilderTests {
         let notification = try #require(notifications.first)
         #expect(notifications.count == 1)
         #expect(notification.title == "New title!")
-        #expect(notification.message == "You have gained the King title in Australia")
+        #expect(notification.message == "You have gained the title of King in Australia")
         #expect(notification.icon == "RankKing")
         #expect(notification.rarity == .mythic)
     }
@@ -43,8 +43,8 @@ struct TitleNotificationBuilderTests {
             to: [ranking(1), ranking(1, id: 8), ranking(1, type: "global"), ranking(1, type: "global")]
         )
         #expect(notifications.count == 2)
-        #expect(notifications[0].message == "You have gained the King title in Region #8")
-        #expect(notifications[1].message == "You have gained the Emperor title in World")
+        #expect(notifications[0].message == "You have gained the title of King in Region #8")
+        #expect(notifications[1].message == "You have gained the title of Emperor in World")
     }
 
     @Test func unknownCatalogEntriesHaveFallbackAndInvalidRankingsAreIgnored() {
@@ -52,7 +52,7 @@ struct TitleNotificationBuilderTests {
             ranking(99), ranking(0), ranking(1, id: 0), ranking(1, type: "unknown")
         ])
         #expect(notifications.count == 1)
-        #expect(notifications.first?.message == "You have gained the Title #99 title in Australia")
+        #expect(notifications.first?.message == "You have gained the title of Title #99 in Australia")
         #expect(notifications.first?.icon == nil)
         #expect(notifications.first?.rarity == nil)
     }
