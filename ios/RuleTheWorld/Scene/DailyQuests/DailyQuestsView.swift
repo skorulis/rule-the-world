@@ -17,7 +17,7 @@ struct DailyQuestsView: View {
                         Text("Progress updates after sync. Claim your coins before the daily reset!")
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             if let remaining = model.remaining(at: context.date) {
-                                Text("Resets in \(remaining.formatted(.time(pattern: .hourMinuteSecond))) · 00:00 UTC")
+                                Text("Resets in \(remaining.formatted(.time(pattern: .hourMinuteSecond)))")
                                     .font(.footnote.monospacedDigit())
                             }
                         }

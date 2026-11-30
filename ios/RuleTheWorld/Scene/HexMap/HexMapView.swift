@@ -55,21 +55,23 @@ struct HexMapView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            HStack {
-                Button {
-                    coordinator?.push(MainPath.dailyQuests)
-                } label: {
-                    HexSymbol("checklist", color: BannerColor.gold.color, size: .small)
+            VStack(spacing: -8) {
+                HStack(spacing: 8) {
+                    Button {
+                        coordinator?.push(MainPath.dailyQuests)
+                    } label: {
+                        HexSymbol("checklist", color: BannerColor.gold.color, size: .small)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Daily Quests")
+                    Button {
+                        coordinator?.push(MainPath.profile)
+                    } label: {
+                        HexSymbol("person.crop.circle", color: .gray, size: .small)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Profile")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Daily Quests")
-                Button {
-                    coordinator?.push(MainPath.profile)
-                } label: {
-                    HexSymbol("person.crop.circle", color: .gray, size: .small)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Profile")
                 Button {
                     if !isPowerUpDockExpanded {
                         powerUpInventory.selectedItemID = nil
