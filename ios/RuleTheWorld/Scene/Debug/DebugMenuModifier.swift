@@ -9,6 +9,7 @@ struct DebugMenuModifier: ViewModifier {
     let resolver: Resolver
 
     func body(content: Content) -> some View {
+        #if DEBUG
         content
             .simultaneousGesture(
                 LongPressGesture(minimumDuration: 2)
@@ -23,6 +24,9 @@ struct DebugMenuModifier: ViewModifier {
                     }
                 }
             }
+        #else
+        content
+        #endif
     }
 
     private func presentPendingNotifications() {

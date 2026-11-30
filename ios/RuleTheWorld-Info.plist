@@ -11,6 +11,8 @@
 		<string>fetch</string>
 		<string>location</string>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>GIDClientID</key>
 	<string>154773714690-h0rksp6qaqt2q186o40p246udrlh9b6v.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
