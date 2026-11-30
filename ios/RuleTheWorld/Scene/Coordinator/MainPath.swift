@@ -6,6 +6,7 @@ enum MainPath: CoordinatorPath {
     case hexMap
     case visitLog
     case profile
+    case deleteAccount
     case bannerEditor(String)
     case powerUpInventory(PowerUpInventoryViewModel)
     case titles
@@ -23,6 +24,8 @@ enum MainPath: CoordinatorPath {
             "visitLog"
         case .profile:
             "profile"
+        case .deleteAccount:
+            "deleteAccount"
         case let .bannerEditor(userID):
             "bannerEditor:\(userID)"
         case .powerUpInventory:

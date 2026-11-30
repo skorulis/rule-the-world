@@ -2,16 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
-vi.mock("@/lib/db", () => ({ db: { execute: vi.fn() } }));
+vi.mock("@/lib/db", () => ({ db: { execute: vi.fn(), transaction: vi.fn() } }));
 
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { RegionRanking } from "@/db/auth-schema";
 import { dailyStipend } from "@/lib/stipend";
-import { GET } from "./route";
+import { DELETE, GET } from "./route";
 
 const user = { id: "u1", name: "Alex", email: "a@b.c", createdAt: new Date("2026-01-02T03:04:05.000Z") };
 const request = () => new Request("http://test/api/me?userId=someone-else");
+const deleteRequest = (body: unknown) => new Request("http://test/api/me", {
+  method: "DELETE",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -201,6 +206,57 @@ describe("GET /api/me", () => {
       const response = await GET(request());
       expect(response.status).toBe(500);
       expect(await response.json()).toEqual({ error: "Unable to load profile" });
+    } finally {
+      logger.mockRestore();
+    }
+  });
+});
+
+describe("DELETE /api/me", () => {
+  const tx = { delete: vi.fn() };
+
+  beforeEach(() => {
+    tx.delete.mockReset().mockReturnValue({ where: vi.fn() });
+    vi.mocked(db.transaction).mockImplementation(async (callback) => callback(tx as never));
+  });
+
+  it("requires authentication before deleting", async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValueOnce(null);
+    expect((await DELETE(deleteRequest({ confirmation: "delete" }))).status).toBe(401);
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it("rejects a missing or wrong confirmation without deleting", async () => {
+    for (const body of [{}, { confirmation: "DELETE" }, { confirmation: 1 }, { confirmation: "yes" }]) {
+      const response = await DELETE(deleteRequest(body));
+      expect(response.status).toBe(400);
+    }
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid JSON body", async () => {
+    const response = await DELETE(new Request("http://test/api/me", {
+      method: "DELETE", headers: { "Content-Type": "application/json" }, body: "nope",
+    }));
+    expect(response.status).toBe(400);
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it("deletes the user's verification rows and account in one transaction", async () => {
+    const response = await DELETE(deleteRequest({ confirmation: "delete" }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(await response.json()).toEqual({ deleted: true });
+    expect(tx.delete).toHaveBeenCalledTimes(2);
+  });
+
+  it("sanitizes database failures", async () => {
+    const logger = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      vi.mocked(db.transaction).mockRejectedValueOnce(new Error("private SQL"));
+      const response = await DELETE(deleteRequest({ confirmation: "delete" }));
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({ error: "Unable to delete account" });
     } finally {
       logger.mockRestore();
     }

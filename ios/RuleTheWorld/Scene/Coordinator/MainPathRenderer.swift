@@ -10,6 +10,16 @@ struct MainPathRenderer: CoordinatorPathRenderer {
     @MainActor @ViewBuilder
     func render(path: MainPath, in coordinator: Coordinator) -> some View {
         switch path {
+        case .signedOut, .hexMap, .visitLog, .profile, .deleteAccount, .bannerEditor:
+            renderMain(path: path)
+        default:
+            renderSecondary(path: path, in: coordinator)
+        }
+    }
+
+    @MainActor @ViewBuilder
+    private func renderMain(path: MainPath) -> some View {
+        switch path {
         case .signedOut:
             SignedOutView(loginModel: LoginViewModel.make(resolver: resolver))
         case .hexMap:
@@ -21,8 +31,18 @@ struct MainPathRenderer: CoordinatorPathRenderer {
             HexVisitLogListView(model: HexVisitLogListViewModel.make(resolver: resolver))
         case .profile:
             ProfileView(model: ProfileViewModel.make(resolver: resolver))
+        case .deleteAccount:
+            DeleteAccountView(model: DeleteAccountViewModel.make(resolver: resolver))
         case let .bannerEditor(userID):
             BannerEditorView(model: BannerEditorViewModel.make(resolver: resolver, userID: userID))
+        default:
+            EmptyView()
+        }
+    }
+
+    @MainActor @ViewBuilder
+    private func renderSecondary(path: MainPath, in coordinator: Coordinator) -> some View {
+        switch path {
         case let .powerUpInventory(model):
             PowerUpInventoryView(model: model)
                 .toolbar {
@@ -43,6 +63,8 @@ struct MainPathRenderer: CoordinatorPathRenderer {
                 icon: notification.icon,
                 rarity: notification.rarity
             )
+        default:
+            EmptyView()
         }
     }
 }

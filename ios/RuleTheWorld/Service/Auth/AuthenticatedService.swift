@@ -41,6 +41,10 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: PurchaseLootBoxRequest(box: id, count: count))
     }
 
+    func deleteAccount() async throws -> DeleteAccountResponse {
+        try await execute(request: DeleteAccountRequest())
+    }
+
     func fetchVisits() async throws -> [HexInfo] {
         try await execute(request: VisitDownloadRequest())
     }

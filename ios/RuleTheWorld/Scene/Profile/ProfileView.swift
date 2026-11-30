@@ -69,6 +69,15 @@ struct ProfileView: View {
                 .listRowBackground(Color.clear)
             }
             Section {
+                Button("Delete account") {
+                    coordinator?.push(MainPath.deleteAccount)
+                }
+                .buttonStyle(ParchmentButtonStyle())
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+            Section {
                 TitledParchmentPanel("Debug") {
                     RewardActionRow(systemName: "list.bullet", text: "Visit Log", isEnabled: true) {
                         coordinator?.push(MainPath.visitLog)

@@ -189,6 +189,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         container.register(HexMapViewModel.self) { HexMapViewModel.make(resolver: $0) }
         container.register(HexVisitLogListViewModel.self) { HexVisitLogListViewModel.make(resolver: $0) }
         container.register(ProfileViewModel.self) { ProfileViewModel.make(resolver: $0) }
+        container.register(DeleteAccountViewModel.self) { DeleteAccountViewModel.make(resolver: $0) }
         container.register(BannerEditorViewModel.self) { (resolver: Resolver, userID: String) in
             BannerEditorViewModel.make(resolver: resolver, userID: userID)
         }

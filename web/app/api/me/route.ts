@@ -1,8 +1,8 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { type RegionRanking, user } from "@/db/auth-schema";
+import { type RegionRanking, user, verification } from "@/db/auth-schema";
 import { hexDetails, hexVisit, regionType } from "@/db/schema";
-import { RequestTimer, requireSession, serverError } from "@/lib/api/route-helpers";
+import { jsonError, readJsonBody, RequestTimer, requireSession, serverError } from "@/lib/api/route-helpers";
 import { db } from "@/lib/db";
 import { dailyRewardAvailableAt } from "@/lib/powerups/daily-reward";
 import { dailyStipend } from "@/lib/stipend";
@@ -100,5 +100,29 @@ export async function GET(request: Request) {
     return serverError("Profile summary failed", undefined, "Unable to load profile");
   } finally {
     timer.log("GET /api/me");
+  }
+}
+
+export async function DELETE(request: Request) {
+  const timer = new RequestTimer();
+  try {
+    const session = await requireSession(request, timer);
+    if (session instanceof NextResponse) return session;
+
+    const body = await readJsonBody<{ confirmation?: unknown }>(request);
+    if (body instanceof NextResponse) return body;
+    if (body.confirmation !== "delete") {
+      return jsonError("Confirmation must be \"delete\"", 400);
+    }
+
+    await timer.time("deleteUser", () => db.transaction(async (tx) => {
+      await tx.delete(verification).where(eq(verification.identifier, session.user.email));
+      await tx.delete(user).where(eq(user.id, session.user.id));
+    }));
+    return NextResponse.json({ deleted: true }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    return serverError("Account deletion failed", error, "Unable to delete account");
+  } finally {
+    timer.log("DELETE /api/me");
   }
 }
