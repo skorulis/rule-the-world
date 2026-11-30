@@ -60,11 +60,18 @@ extension HexGridOverlayRenderer {
         }
         var topPath = CGMutablePath()
         appendPath(to: &topPath, boundary: cell.boundary, lift: ownLift)
+        context.saveGState()
+        // Replace rather than composite: walls already painted under this
+        // translucent face must be erased, not blended through it. `.copy`
+        // writes the fill colour and alpha directly, so the base map still
+        // shows through but earlier overlay content is occluded.
+        context.setBlendMode(.copy)
         context.addPath(topPath)
         context.setFillColor(
             UIColor(cell.key.tint.color ?? .gray).withAlphaComponent(0.45).cgColor
         )
         context.fillPath()
+        context.restoreGState()
     }
 
     func strokeOverlays(
@@ -187,8 +194,12 @@ extension HexGridOverlayRenderer {
                 let strokeKey = geometry.edgePlateaus[edge.key]?.keys.max() ?? cell.key
                 let edgeLift = lift(strokeKey.level, hexEdge: hexEdge)
                 let path = paths[strokeKey.tint] ?? CGMutablePath()
-                path.move(to: CGPoint(x: edge.start.x, y: edge.start.y - edgeLift))
-                path.addLine(to: CGPoint(x: edge.end.x, y: edge.end.y - edgeLift))
+                for segment in visibleEdgeSegments(
+                    edge: edge, lift: edgeLift, geometry: geometry, hexEdge: hexEdge
+                ) {
+                    path.move(to: segment.start)
+                    path.addLine(to: segment.end)
+                }
                 paths[strokeKey.tint] = path
             }
         }

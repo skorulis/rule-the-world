@@ -11,6 +11,9 @@ struct CornerPiece: View {
         case polishedSilver
         case hexSteel
         case bronze
+        case braidedGold
+        case lionShield
+        case rubyFiligree
 
         var imageName: String {
             switch self {
@@ -23,6 +26,9 @@ struct CornerPiece: View {
             case .polishedSilver: "CornerPolishedSilver"
             case .hexSteel: "CornerHexSteel"
             case .bronze: "CornerBronze"
+            case .braidedGold: "CornerBraidedGold"
+            case .lionShield: "CornerLionShield"
+            case .rubyFiligree: "CornerRubyFiligree"
             }
         }
     }

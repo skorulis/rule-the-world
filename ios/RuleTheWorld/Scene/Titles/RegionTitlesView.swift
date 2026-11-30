@@ -34,7 +34,7 @@ struct RegionTitlesView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .parchmentCell(accent: .accentColor, prominent: true)
+                    .rarityParchmentPanel(rarity: item.rarity, accent: .accentColor, prominent: true)
                     .id(item.number)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)

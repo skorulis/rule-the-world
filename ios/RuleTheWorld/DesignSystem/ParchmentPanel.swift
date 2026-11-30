@@ -2,11 +2,12 @@ import SwiftUI
 
 enum ParchmentPanelStyle {
     case metal
+    case rarity(Rarity?)
     case thin(borderColor: Color)
 
     var borderWidth: CGFloat {
         switch self {
-        case .metal: 8
+        case .metal, .rarity: 8
         case .thin: 2
         }
     }
@@ -54,6 +55,8 @@ struct ParchmentPanel<Content: View>: View {
         switch style {
         case .metal:
             ParchmentPanelBackground(borderWidth: style.borderWidth)
+        case let .rarity(rarity):
+            ParchmentPanelBackground(borderWidth: style.borderWidth, rarity: rarity, compact: true)
         case let .thin(borderColor):
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(LinearGradient(colors: ParchmentPalette.colors, startPoint: .top, endPoint: .bottom))
@@ -68,8 +71,36 @@ struct ParchmentPanel<Content: View>: View {
 private struct ParchmentPanelBackground: View {
     let borderWidth: CGFloat
     private let ink = Color(red: 0.18, green: 0.13, blue: 0.12)
-    private let steel = Color(red: 0.52, green: 0.49, blue: 0.46)
-    private let steelHighlight = Color(red: 0.78, green: 0.75, blue: 0.67)
+    var rarity: Rarity? = nil
+    var compact = false
+
+    private var cornerStyle: CornerPiece.Style {
+        switch rarity {
+        case .none, .common: .brushedSteel
+        case .rare: .polishedSilver
+        case .epic: .braidedGold
+        case .legendary: .lionShield
+        case .mythic: .rubyFiligree
+        }
+    }
+
+    private var steel: Color {
+        switch rarity {
+        case .none, .common: Color(red: 0.52, green: 0.49, blue: 0.46)
+        case .rare: Color(red: 0.61, green: 0.67, blue: 0.72)
+        case .epic: Color(red: 0.65, green: 0.47, blue: 0.18)
+        case .legendary: Color(red: 0.62, green: 0.34, blue: 0.16)
+        case .mythic: Color(red: 0.33, green: 0.20, blue: 0.14)
+        }
+    }
+
+    private var steelHighlight: Color {
+        switch rarity {
+        case .none, .common: Color(red: 0.78, green: 0.75, blue: 0.67)
+        case .rare: Color(red: 0.91, green: 0.94, blue: 0.97)
+        case .epic, .legendary, .mythic: Color(red: 0.98, green: 0.83, blue: 0.45)
+        }
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -109,7 +140,7 @@ private struct ParchmentPanelBackground: View {
         .overlay {
             ZStack {
                 ForEach([CornerPiece.Corner.topLeft, .topRight, .bottomRight, .bottomLeft], id: \.self) { corner in
-                    CornerPiece(style: .brushedSteel, corner: corner)
+                    CornerPiece(style: cornerStyle, corner: corner, size: compact ? 28 : 44)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
                 }
             }
@@ -141,6 +172,45 @@ private struct ParchmentPanelBackground: View {
         }
     }
 
+}
+
+extension View {
+    func rarityParchmentPanel(
+        rarity: Rarity?,
+        accent: Color? = nil,
+        prominent: Bool? = nil
+    ) -> some View {
+        let strongGlow = prominent ?? rarity.map { $0 >= .epic } ?? false
+        return ParchmentPanel(
+            style: .rarity(rarity),
+            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 18, trailing: 16)
+        ) {
+            self
+        }
+        .shadow(
+            color: (accent ?? rarity?.color ?? .secondary).opacity(strongGlow ? 0.6 : 0.35),
+            radius: strongGlow ? 12 : 8
+        )
+    }
+}
+
+#Preview("Rarity panels") {
+    ScrollView {
+        VStack(spacing: 16) {
+            ForEach(Rarity.allCases, id: \.self) { rarity in
+                Text(rarity.displayName)
+                    .font(.title3.bold())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .rarityParchmentPanel(rarity: rarity)
+            }
+            Text("Unknown rarity")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .rarityParchmentPanel(rarity: nil)
+        }
+        .padding(20)
+    }
+    .background(Color(red: 0.2, green: 0.12, blue: 0.13))
+    .environment(\.colorScheme, .light)
 }
 
 #Preview {

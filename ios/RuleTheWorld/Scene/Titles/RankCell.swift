@@ -22,7 +22,8 @@ struct RankCell: View {
             .font(.footnote)
             Spacer(minLength: 0)
         }
-        .parchmentCell(
+        .rarityParchmentPanel(
+            rarity: rank.rarity,
             accent: isCurrent ? .accentColor : rank.rarity.color,
             prominent: isCurrent || rank.rarity >= .epic
         )
@@ -89,4 +90,27 @@ struct RankCell: View {
         }
         return "Requires \(parts.joined(separator: ", "))"
     }
+}
+
+#Preview("Rank rarities and current title") {
+    ScrollView {
+        VStack(spacing: 16) {
+            ForEach(Rarity.allCases, id: \.self) { rarity in
+                ForEach([false, true], id: \.self) { isCurrent in
+                    RankCell(
+                        rank: RankDefinition(
+                            number: 1, name: "\(rarity.displayName) Keeper of the Northern Territories",
+                            rarity: rarity, description: "A distinguished regional title.",
+                            icon: "RankCouncillor", minOwnership: 17, minVisits: 23,
+                            maxQuantity: nil, maxPercentage: 5, stipend: 9
+                        ),
+                        isCurrent: isCurrent
+                    )
+                }
+            }
+        }
+        .padding(20)
+    }
+    .background(Color(red: 0.2, green: 0.12, blue: 0.13))
+    .environment(\.colorScheme, .light)
 }

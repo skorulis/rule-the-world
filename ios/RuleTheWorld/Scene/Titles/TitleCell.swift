@@ -19,7 +19,7 @@ struct TitleCell: View {
                 .font(.footnote).foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
-        .parchmentCell(rarity: item.rarity)
+        .rarityParchmentPanel(rarity: item.rarity)
         .contentShape(Rectangle())
     }
 
@@ -49,6 +49,29 @@ struct TitleCell: View {
         }
         return parts.joined(separator: ", ")
     }
+}
+
+#Preview("All title rarities") {
+    ScrollView {
+        VStack(spacing: 16) {
+            ForEach(Rarity.allCases, id: \.self) { rarity in
+                TitleCell(item: TitlesViewModel.Item(
+                    id: rarity.rawValue, number: 1, type: "suburb", ranks: [],
+                    name: "\(rarity.displayName) Councillor of the Northern Territories",
+                    icon: "RankCouncillor", rarity: rarity,
+                    regionName: "Northern Territories", detail: nil, visited: 23, owned: 17, stipend: 9
+                ))
+            }
+            TitleCell(item: TitlesViewModel.Item(
+                id: "unknown", number: 12, type: "global", ranks: [],
+                name: "Title #12", icon: nil, rarity: nil,
+                regionName: "World", detail: nil, visited: 6, owned: 6, stipend: nil
+            ))
+        }
+        .padding(20)
+    }
+    .background(Color(red: 0.2, green: 0.12, blue: 0.13))
+    .environment(\.colorScheme, .light)
 }
 
 #Preview {
