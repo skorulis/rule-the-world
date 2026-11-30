@@ -1,7 +1,8 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
-import { user } from "@/db/auth-schema";
+import { type RegionRanking, user } from "@/db/auth-schema";
 import { hexDetails, hexVisit, hexVisitDay, hexVisitUpload } from "@/db/schema";
 import { db } from "@/lib/db";
+import { rankingsForUser } from "@/lib/rankings/query";
 import { syncPlayerRankings } from "@/lib/rankings/sync-player-rankings";
 import { calculateHexDetails } from "@/lib/regions/hex-details";
 import type { VisitBatch } from "./visit-batch";
@@ -90,7 +91,11 @@ export async function ingestVisits(userId: string, batch: VisitBatch) {
       });
     }
     lap("updateVisitsAndUploads");
-    const rankings = await syncPlayerRankings(userId, tx);
+    await syncPlayerRankings(userId, tx);
+    const rankingRows = await tx.execute<{ rankings: RegionRanking[] | null }>(sql`
+      select ${rankingsForUser()} as rankings from ${user} where ${user.id} = ${userId}
+    `);
+    const rankings = rankingRows[0]?.rankings ?? [];
     lap("syncPlayerRankings");
     const hexInfoMap = await getHexInfos(userId, cells, tx);
     const hexInfos = cells.map((cell) => ({

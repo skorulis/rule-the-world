@@ -30,7 +30,8 @@ const query = (value: SQL) => dialect.sqlToQuery(value);
 
 function harness(previous = "0", current = "0.5", latest = timestamp,
   uploaded: { id: string; cell: bigint; count: number }[] = [],
-  knownRegions: { cell: bigint; regionCountry: bigint | null; regionState: bigint | null; regionSuburb?: bigint | null }[] = []) {
+  knownRegions: { cell: bigint; regionCountry: bigint | null; regionState: bigint | null; regionSuburb?: bigint | null }[] = [],
+  rankings: { id: number; type: string; number: number; visited: number; owned: number }[] = []) {
   const lock = vi.fn().mockResolvedValue([{ id: "u1" }]);
   const dayRows = previous === "0" ? [] : [{ userId: "u1", cell: cellId, day: "2026-11-20", score: previous }];
   const select = vi.fn()
@@ -55,9 +56,10 @@ function harness(previous = "0", current = "0.5", latest = timestamp,
   const where = vi.fn().mockReturnValue({ returning });
   const set = vi.fn().mockReturnValue({ where });
   const update = vi.fn().mockReturnValue({ set });
-  const tx = { select, insert, update };
+  const execute = vi.fn().mockResolvedValue([{ rankings }]);
+  const tx = { select, insert, update, execute };
   vi.mocked(db.transaction).mockImplementationOnce(async (callback) => callback(tx as never));
-  return { lock, select, insert, detailValues, regionConflict, upsert, dailyReturning, returning, where, set };
+  return { lock, select, insert, detailValues, regionConflict, upsert, dailyReturning, returning, where, set, execute };
 }
 
 beforeEach(() => {
@@ -252,13 +254,18 @@ describe("visit ingestion SQL contract", () => {
     expect(result.hexInfos).toEqual([{ cell, ...info }]);
   });
 
-  it("refreshes player rankings inside the transaction and returns changed rows", async () => {
-    const mock = harness();
-    const rankings = [{ id: 1, type: "global" as const, number: 20, visited: 3, owned: 1 }];
-    vi.mocked(syncPlayerRankings).mockResolvedValueOnce(rankings);
+  it("refreshes player rankings inside the transaction and returns the full ranking list", async () => {
+    const mock = harness("0", "0.5", timestamp, [], [], [
+      { id: 1, type: "global", number: 20, visited: 3, owned: 1 },
+      { id: 42, type: "country", number: 13, visited: 2, owned: 5 },
+    ]);
     const result = await ingestVisits("u1", batch());
     expect(syncPlayerRankings).toHaveBeenCalledWith("u1", expect.objectContaining({ select: mock.select }));
-    expect(result.rankings).toEqual(rankings);
+    expect(result.rankings).toEqual([
+      { id: 1, type: "global", number: 20, visited: 3, owned: 1 },
+      { id: 42, type: "country", number: 13, visited: 2, owned: 5 },
+    ]);
+    expect(query(mock.execute.mock.calls[0][0] as SQL).sql).toContain("player_ranking");
   });
 
   it("does not acknowledge if HexInfo cannot be loaded", async () => {
