@@ -79,10 +79,10 @@ struct ProfileView: View {
                 .listRowBackground(Color.clear)
             }
             Section {
-                Button("Delete account") {
+                Button("Delete account", role: .destructive) {
                     coordinator?.push(MainPath.deleteAccount)
                 }
-                .buttonStyle(ParchmentButtonStyle())
+                .buttonStyle(SubtleButtonStyle(fillsWidth: true))
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)

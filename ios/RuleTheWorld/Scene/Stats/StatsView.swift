@@ -4,12 +4,13 @@ struct StatsView: View {
     @State var model: StatsViewModel
 
     private let ink = Color(red: 0.18, green: 0.1, blue: 0.06)
+    private let subheaderInk = Color(red: 0.42, green: 0.27, blue: 0.16)
 
     var body: some View {
         StandardListLayout("Stats") {
             Section {
                 TitledParchmentPanel("Your stats") {
-                    VStack(spacing: 10) {
+                    VStack(spacing: 8) {
                         row("Member since", value: memberSince)
                         row("Days played", value: model.stats?.daysPlayed)
                         row("Current streak", value: model.stats?.currentStreak, unit: "days")
@@ -25,7 +26,7 @@ struct StatsView: View {
             }
             Section {
                 TitledParchmentPanel("World") {
-                    VStack(spacing: 10) {
+                    VStack(spacing: 8) {
                         row("Total players", value: model.stats?.totalPlayers)
                         row("Tiles visited", value: model.stats?.totalTilesVisited)
                     }
@@ -68,9 +69,17 @@ struct StatsView: View {
     @ViewBuilder
     private var regionsRow: some View {
         if let regions = model.stats?.regionsVisited {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Regions visited")
-                    .font(.system(.headline, design: .rounded, weight: .heavy))
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    Text("Regions visited")
+                        .font(.system(.headline, design: .rounded, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Rectangle()
+                        .fill(subheaderInk.opacity(0.4))
+                        .frame(height: 1)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(subheaderInk)
                 row("Suburbs", value: regions.suburb)
                 row("States", value: regions.state)
                 row("Countries", value: regions.country)

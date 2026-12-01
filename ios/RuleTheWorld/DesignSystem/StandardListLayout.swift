@@ -56,17 +56,8 @@ struct StandardListLayout<Content: View, HeaderActions: View>: View {
             }
         }
         .background {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.3, green: 0.19, blue: 0.15),
-                    Color(red: 0.2, green: 0.12, blue: 0.13),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            WoodPlankBackground()
+                .ignoresSafeArea()
         }
         .navigationBarBackButtonHidden()
         .toolbar(.hidden, for: .navigationBar)
