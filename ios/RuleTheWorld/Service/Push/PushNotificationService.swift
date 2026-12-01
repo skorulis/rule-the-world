@@ -16,6 +16,9 @@ final class PushNotificationService {
     /// Device-level flag recording that the user has answered the notification prompt
     /// (granted, denied, or skipped). Device-level because the permission itself is.
     private static let askedKey = "push-permission-asked"
+    /// Server-level opt-out: when false the backend stores the token as disabled and
+    /// won't send pushes to it. Defaults to true.
+    private static let enabledKey = "push-notifications-enabled"
     private static let logger = Logger(subsystem: "RuleTheWorld", category: "PushNotifications")
 
     private let service: AuthenticatedService
@@ -25,11 +28,18 @@ final class PushNotificationService {
     @ObservationIgnored private var cachedToken: String?
     /// Mirrored from the key-value store so `shouldAsk` participates in observation.
     private var asked = false
+    /// Server-level opt-out mirrored from the key-value store for observation.
+    private(set) var pushEnabled = true
 
     private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
 
     var shouldAsk: Bool {
         authorizationStatus == .notDetermined && !asked
+    }
+
+    var notificationsEnabled: Bool {
+        authorizationStatus == .authorized || authorizationStatus == .provisional
+            || authorizationStatus == .ephemeral
     }
 
     static var environment: String {
@@ -45,6 +55,7 @@ final class PushNotificationService {
         self.tokenStore = tokenStore
         self.keyValueStore = keyValueStore
         self.asked = keyValueStore.string(forKey: Self.askedKey) != nil
+        self.pushEnabled = keyValueStore.string(forKey: Self.enabledKey) != "false"
         observers = [
             NotificationCenter.default.addObserver(
                 forName: .apnsDeviceTokenReceived, object: nil, queue: .main
@@ -61,8 +72,7 @@ final class PushNotificationService {
     func refreshStatus() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         authorizationStatus = settings.authorizationStatus
-        if authorizationStatus == .authorized || authorizationStatus == .provisional
-            || authorizationStatus == .ephemeral {
+        if notificationsEnabled {
             UIApplication.shared.registerForRemoteNotifications()
         }
     }
@@ -80,6 +90,14 @@ final class PushNotificationService {
     /// "Not now": proceed without prompting and don't ask again on later launches.
     func skip() {
         markAsked()
+    }
+
+    /// Server-level opt-in/out. Persists the choice and syncs it to the backend with
+    /// the current device token (or on the next token upload if none has arrived yet).
+    func setPushEnabled(_ enabled: Bool) {
+        pushEnabled = enabled
+        keyValueStore.set(enabled ? "true" : "false", forKey: Self.enabledKey)
+        uploadCachedToken()
     }
 
     /// Called when an account finishes signing in so a token received earlier can be uploaded.
@@ -119,9 +137,10 @@ final class PushNotificationService {
     private func uploadCachedToken() {
         guard let token = cachedToken, tokenStore.token != nil else { return }
         let environment = Self.environment
+        let enabled = pushEnabled
         Task {
             do {
-                try await service.registerDeviceToken(token: token, environment: environment)
+                try await service.registerDeviceToken(token: token, environment: environment, enabled: enabled)
             } catch {
                 Self.logger.error("Failed to register device token: \(error)")
             }

@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const session = await requireSession(request, timer);
     if (session instanceof NextResponse) return session;
 
-    const body = await readJsonBody<{ token?: unknown; environment?: unknown }>(request);
+    const body = await readJsonBody<{ token?: unknown; environment?: unknown; enabled?: unknown }>(request);
     if (body instanceof NextResponse) return body;
     const token = parseToken(body.token);
     if (!token) return jsonError("Invalid token", 400);
@@ -29,12 +29,21 @@ export async function POST(request: Request) {
       typeof body.environment === "string" && environments.has(body.environment)
         ? body.environment
         : "development";
+    const enabled = typeof body.enabled === "boolean" ? body.enabled : undefined;
 
     await timer.time("upsert", () =>
-      db.insert(deviceToken).values({ token, userId: session.user.id, environment })
+      db.insert(deviceToken).values({
+        token, userId: session.user.id, environment,
+        ...(enabled === undefined ? {} : { enabled }),
+      })
         .onConflictDoUpdate({
           target: deviceToken.token,
-          set: { userId: session.user.id, environment, lastSeenAt: new Date() },
+          // Preserve an existing opt-out on routine re-registrations; `enabled` is
+          // only updated when the client explicitly sends it.
+          set: {
+            userId: session.user.id, environment, lastSeenAt: new Date(),
+            ...(enabled === undefined ? {} : { enabled }),
+          },
         }));
     return NextResponse.json({ registered: true }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

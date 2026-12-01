@@ -48,7 +48,17 @@ describe("POST /api/device-tokens", () => {
     expect(insertChain.onConflictDoUpdate).toHaveBeenCalled();
     const conflict = insertChain.onConflictDoUpdate.mock.calls[0][0] as { set: Record<string, unknown> };
     expect(conflict.set).toMatchObject({ userId: "u1", environment: "production" });
+    expect(conflict.set).not.toHaveProperty("enabled");
     expect(conflict.set.lastSeenAt).toBeInstanceOf(Date);
+  });
+
+  it("applies an explicit enabled flag on insert and conflict", async () => {
+    await POST(request("POST", { token: "deadbeef", enabled: false }));
+    expect(insertChain.values).toHaveBeenCalledWith({
+      token: "deadbeef", userId: "u1", environment: "development", enabled: false,
+    });
+    const conflict = insertChain.onConflictDoUpdate.mock.calls[0][0] as { set: Record<string, unknown> };
+    expect(conflict.set.enabled).toBe(false);
   });
 
   it("defaults an unknown environment to development", async () => {

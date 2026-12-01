@@ -97,6 +97,7 @@ export const deviceToken = pgTable("device_token", {
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
   platform: text("platform").notNull().default("apns"),
   environment: text("environment").notNull().default("development"),
+  enabled: boolean("enabled").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [

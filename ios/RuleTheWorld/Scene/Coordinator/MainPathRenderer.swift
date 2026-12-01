@@ -60,6 +60,8 @@ struct MainPathRenderer: CoordinatorPathRenderer {
             DailyQuestsView(model: DailyQuestsViewModel.make(resolver: resolver))
         case .shop:
             ShopView(model: ShopViewModel.make(resolver: resolver))
+        case .notificationSettings:
+            NotificationSettingsView(pushService: resolver.pushNotificationService())
         case .privacyPolicy:
             if let url = URL(string: "\(resolver.endpointService().endpoint.baseURL)/privacy") {
                 WebPageView(title: "Privacy Policy", url: url)

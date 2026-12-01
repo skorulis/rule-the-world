@@ -15,6 +15,7 @@ enum MainPath: CoordinatorPath {
     case shop
     case dailyQuests
     case privacyPolicy
+    case notificationSettings
     case notification(AppNotification, UUID)
 
     var id: String {
@@ -43,6 +44,8 @@ enum MainPath: CoordinatorPath {
             "dailyQuests"
         case .privacyPolicy:
             "privacyPolicy"
+        case .notificationSettings:
+            "notificationSettings"
         case .shop:
             "shop"
         case let .notification(notification, sessionID):

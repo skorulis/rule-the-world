@@ -10,8 +10,15 @@ struct RegisterDeviceTokenRequest: HTTPRequest {
     let headers = ["Content-Type": "application/json"]
     let body: Data?
 
-    init(token: String, environment: String) throws {
-        body = try JSONEncoder().encode(["token": token, "environment": environment])
+    /// `enabled` is optional so routine re-registrations don't clobber a stored opt-out.
+    init(token: String, environment: String, enabled: Bool? = nil) throws {
+        body = try JSONEncoder().encode(Body(token: token, environment: environment, enabled: enabled))
+    }
+
+    private struct Body: Encodable {
+        let token: String
+        let environment: String
+        let enabled: Bool?
     }
 
     func decode(data: Data, response: URLResponse) throws -> RegisterDeviceTokenResponse {

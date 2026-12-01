@@ -69,6 +69,15 @@ struct ProfileView: View {
                 .listRowBackground(Color.clear)
             }
             Section {
+                Button("Notifications") {
+                    coordinator?.push(MainPath.notificationSettings)
+                }
+                .buttonStyle(SubtleButtonStyle(fillsWidth: true))
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+            Section {
                 Button("Log out", role: .destructive) {
                     showSignOutConfirmation = true
                 }

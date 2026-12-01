@@ -20,9 +20,10 @@ struct DeviceTokenRequestTests {
         })
     }
 
-    private func decodedBody(_ request: URLRequest) throws -> [String: String] {
+    private func decodedBody(_ request: URLRequest) throws -> [String: Any] {
         try #require(request.httpBody)
-        return try JSONDecoder().decode([String: String].self, from: request.httpBody!)
+        let body = try JSONSerialization.jsonObject(with: request.httpBody!) as? [String: Any]
+        return try #require(body)
     }
 
     @Test func registersTokenWithEnvironment() async throws {
@@ -33,7 +34,18 @@ struct DeviceTokenRequestTests {
         #expect(request.url?.path == "/api/device-tokens")
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer session-token")
-        #expect(try decodedBody(request) == ["token": "abc123", "environment": "development"])
+        let body = try decodedBody(request)
+        #expect(body["token"] as? String == "abc123")
+        #expect(body["environment"] as? String == "development")
+        #expect(body["enabled"] == nil)
+    }
+
+    @Test func explicitEnabledFlagIsEncoded() async throws {
+        var captured: URLRequest?
+        let service = service(body: #"{"registered":true}"#) { captured = $0 }
+        try await service.registerDeviceToken(token: "abc123", environment: "development", enabled: false)
+        let body = try decodedBody(try #require(captured))
+        #expect(body["enabled"] as? Bool == false)
     }
 
     @Test func unregistersUsingExplicitAuthTokenWithoutStoredToken() async throws {
@@ -43,7 +55,7 @@ struct DeviceTokenRequestTests {
         let request = try #require(captured)
         #expect(request.httpMethod == "DELETE")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer logout-token")
-        #expect(try decodedBody(request) == ["token": "abc123"])
+        #expect(try decodedBody(request)["token"] as? String == "abc123")
     }
 
     @Test func storedTokenStillAppliedToRegularRequests() async throws {

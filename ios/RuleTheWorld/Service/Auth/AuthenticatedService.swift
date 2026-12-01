@@ -61,8 +61,10 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: VisitDownloadRequest())
     }
 
-    func registerDeviceToken(token: String, environment: String) async throws {
-        _ = try await execute(request: try RegisterDeviceTokenRequest(token: token, environment: environment))
+    func registerDeviceToken(token: String, environment: String, enabled: Bool? = nil) async throws {
+        _ = try await execute(request: try RegisterDeviceTokenRequest(
+            token: token, environment: environment, enabled: enabled
+        ))
     }
 
     func unregisterDeviceToken(token: String, authToken: String) async throws {
