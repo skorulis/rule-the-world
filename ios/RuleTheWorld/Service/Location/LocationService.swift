@@ -9,11 +9,10 @@ import UIKit
 final class LocationService: NSObject {
     private let manager = CLLocationManager()
     private var continuation: AsyncStream<LocationSample>.Continuation?
-    private var backgroundSession: CLBackgroundActivitySession?
     private var dormancyGeneration = 0
     private var lifecycleObservers: [NSObjectProtocol] = []
 
-    private static let dormancyDelay: Duration = .seconds(180)
+    private static let dormancyDelay: Duration = .seconds(60)
     private static let movementRecency: TimeInterval = 30
 
     private(set) var samples: AsyncStream<LocationSample>
@@ -65,8 +64,6 @@ final class LocationService: NSObject {
         for region in manager.monitoredRegions where region.identifier == WalkingGeofence.identifier {
             manager.stopMonitoring(for: region)
         }
-        backgroundSession?.invalidate()
-        backgroundSession = nil
         lifecycleObservers.forEach { NotificationCenter.default.removeObserver($0) }
         lifecycleObservers.removeAll()
         standardUpdatesActive = false
@@ -84,7 +81,6 @@ final class LocationService: NSObject {
         manager.distanceFilter = 20
         manager.pausesLocationUpdatesAutomatically = true
         manager.activityType = .fitness
-        backgroundSession = CLBackgroundActivitySession()
         lifecycleObservers = [
             NotificationCenter.default.addObserver(
                 forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
