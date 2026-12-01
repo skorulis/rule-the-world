@@ -10,7 +10,7 @@ import {
   serverError,
 } from "@/lib/api/route-helpers";
 import { db } from "@/lib/db";
-import { lootBoxDefinition } from "@/lib/lootboxes";
+import { lootBoxDefinition, rollRarity } from "@/lib/lootboxes";
 import { randomPowerUp } from "@/lib/powerups/powerups";
 
 export const dynamic = "force-dynamic";
@@ -35,8 +35,8 @@ export async function POST(request: Request) {
       return jsonError(`Count must be between 1 and ${MAX_BOXES_PER_PURCHASE}`, 400);
     }
 
-    const rewards = Array.from({ length: count }, () =>
-      randomPowerUp(Math.random, box.rarity));
+    const rewards = Array.from({ length: box.rewardCount * count }, () =>
+      randomPowerUp(Math.random, rollRarity(box.odds, Math.random)));
     const grants = new Map<string, number>();
     for (const reward of rewards) {
       const key = String(reward.id);

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ShopView: View {
     @State var model: ShopViewModel
+    @State private var oddsBox: LootBoxDefinition?
 
     var body: some View {
         StandardListLayout("Shop") {
@@ -24,6 +25,18 @@ struct ShopView: View {
             Button("OK", role: .cancel) {}
         } message: { box in
             Text(box.summary)
+        }
+        .alert(
+            "Drop rates",
+            isPresented: Binding(
+                get: { oddsBox != nil },
+                set: { if !$0 { oddsBox = nil } }
+            ),
+            presenting: oddsBox
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { box in
+            Text(box.oddsSummary)
         }
     }
 
@@ -49,22 +62,34 @@ struct ShopView: View {
 
     private var boxes: some View {
         ForEach(model.boxes) { box in
-            HStack(alignment: .center, spacing: 12) {
-                Color.clear
-                    .frame(width: 72, height: 72)
+            HStack(alignment: .top, spacing: 12) {
+                Image(box.imageName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 96, height: 96)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(box.name)
                         .font(.system(.title3, design: .rounded, weight: .heavy))
                         .foregroundStyle(box.rarity.color)
-                    Text("Contains a random \(box.rarity.displayName.lowercased()) power-up")
+                    Text("Contains \(box.rewardCount) random power-up\(box.rewardCount == 1 ? "" : "s")")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    HStack(spacing: 12) {
-                        buyButton(box: box, count: 1)
-                        buyButton(box: box, count: 5)
-                    }
+                    buyButton(box: box)
                 }
+            }
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    oddsBox = box
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(.secondary)
+                        .padding(4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Drop rates for \(box.name)")
             }
             .parchmentCell(rarity: box.rarity)
             .listRowSeparator(.hidden)
@@ -72,12 +97,12 @@ struct ShopView: View {
         }
     }
 
-    private func buyButton(box: LootBoxDefinition, count: Int) -> some View {
+    private func buyButton(box: LootBoxDefinition) -> some View {
         Button {
-            Task { await model.purchase(box: box, count: count) }
+            Task { await model.purchase(box: box, count: 1) }
         } label: {
             HStack(spacing: 4) {
-                Text("Buy \(count) · \((box.cost * count).formatted())")
+                Text("Buy · \(box.cost.formatted())")
                 Image("Coin")
                     .resizable()
                     .scaledToFit()
@@ -86,7 +111,7 @@ struct ShopView: View {
             }
         }
         .buttonStyle(GoldButtonStyle(size: .compact, fillsWidth: true))
-        .disabled(model.isPurchasing || !model.canAfford(box, count: count))
+        .disabled(model.isPurchasing || !model.canAfford(box, count: 1))
     }
 }
 

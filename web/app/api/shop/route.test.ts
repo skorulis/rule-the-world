@@ -19,8 +19,12 @@ const request = (body: unknown) => new Request("http://test/api/shop", {
   body: JSON.stringify(body),
 });
 
+let randomSpy: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
   vi.clearAllMocks();
+  randomSpy?.mockRestore();
+  randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
   vi.mocked(auth.api.getSession).mockResolvedValue({ user, session: {} } as never);
   vi.mocked(db.execute).mockResolvedValue([{ coins: 40, powerups: { "1": 2 } }] as never);
 });
@@ -49,20 +53,32 @@ describe("POST /api/shop", () => {
     expect(db.execute).not.toHaveBeenCalled();
   });
 
-  it("grants one power-up of the box rarity and returns the new balance", async () => {
+  it("grants the box's reward count and returns the new balance", async () => {
     const response = await POST(request({ box: commonBox.id, count: 1 }));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     const body = await response.json();
-    expect(body.rewards).toHaveLength(1);
+    expect(body.rewards).toHaveLength(commonBox.rewardCount);
     expect(body.rewards[0].rarity).toBe("common");
     expect(body.powerups).toEqual({ "1": 2 });
     expect(body.coins).toBe(40);
   });
 
-  it("grants one power-up per box when buying multiple", async () => {
+  it("rolls each reward's rarity against the box odds", async () => {
+    const epicBox = lootBoxDefinitions.find((def) => def.rarity === "epic");
+    if (!epicBox) throw new Error("Expected an epic loot box in lootboxes.json");
+    // Epic odds: 10% common, 60% rare, 30% epic.
+    randomSpy.mockReturnValue(0.75);
+    const body = await (await POST(request({ box: epicBox.id, count: 1 }))).json();
+    expect(body.rewards).toHaveLength(epicBox.rewardCount);
+    for (const reward of body.rewards) {
+      expect(reward.rarity).toBe("epic");
+    }
+  });
+
+  it("grants the full reward count per box when buying multiple", async () => {
     const body = await (await POST(request({ box: commonBox.id, count: 5 }))).json();
-    expect(body.rewards).toHaveLength(5);
+    expect(body.rewards).toHaveLength(commonBox.rewardCount * 5);
     for (const reward of body.rewards) {
       expect(reward.rarity).toBe("common");
     }

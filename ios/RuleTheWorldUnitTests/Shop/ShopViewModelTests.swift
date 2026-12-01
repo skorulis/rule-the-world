@@ -6,7 +6,8 @@ import Testing
 @MainActor
 struct ShopViewModelTests {
     private let boxData = Data(#"""
-        [{"id":1,"name":"Common Reward Box","cost":10,"rarity":"common"}]
+        [{"id":1,"name":"Common Reward Box","cost":10,"rarity":"common",
+          "rewardCount":1,"odds":{"common":0.95,"rare":0.05}}]
         """#.utf8)
 
     private func makeModel(

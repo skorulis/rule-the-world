@@ -25,6 +25,9 @@ internal typealias AssetImageTypeAlias = ImageAsset.Image
 // swiftlint:disable identifier_name line_length nesting type_body_length type_name
 internal enum Asset {
   internal static let accentColor = ColorAsset(name: "AccentColor")
+  internal static let chestCommon = ImageAsset(name: "ChestCommon")
+  internal static let chestEpic = ImageAsset(name: "ChestEpic")
+  internal static let chestRare = ImageAsset(name: "ChestRare")
   internal static let coin = ImageAsset(name: "Coin")
   internal enum Corner {
     internal static let cornerBraidedGold = ImageAsset(name: "CornerBraidedGold")

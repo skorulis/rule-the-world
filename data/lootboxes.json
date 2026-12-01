@@ -2,13 +2,35 @@
   {
     "id": 1,
     "name": "Common Reward Box",
-    "cost": 10,
-    "rarity": "common"
+    "cost": 50,
+    "rarity": "common",
+    "rewardCount": 1,
+    "odds": {
+      "common": 0.95,
+      "rare": 0.05
+    }
   },
   {
     "id": 2,
     "name": "Rare Reward Box",
-    "cost": 20,
-    "rarity": "rare"
+    "cost": 150,
+    "rarity": "rare",
+    "rewardCount": 2,
+    "odds": {
+      "common": 0.5,
+      "rare": 0.5
+    }
+  },
+  {
+    "id": 3,
+    "name": "Epic Reward Box",
+    "cost": 300,
+    "rarity": "epic",
+    "rewardCount": 3,
+    "odds": {
+      "common": 0.1,
+      "rare": 0.6,
+      "epic": 0.3
+    }
   }
 ]
