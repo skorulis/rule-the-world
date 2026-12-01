@@ -11,7 +11,7 @@ enum NetworkEndpoint: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .local: "Local server (localhost:3001)"
-        case .production: "Production (rule-the-world.vercel.app)"
+        case .production: "Production (rtw.skorulis.com)"
         case .mock: "Mocked responses"
         }
     }
@@ -19,7 +19,7 @@ enum NetworkEndpoint: String, CaseIterable, Identifiable {
     var baseURL: String {
         switch self {
         case .local, .mock: "http://localhost:3001"
-        case .production: "https://rule-the-world.vercel.app"
+        case .production: "https://rtw.skorulis.com"
         }
     }
 

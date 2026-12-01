@@ -27,13 +27,13 @@ struct EndpointServiceTests {
 
     @Test func productionIsAvailableInPicker() {
         #expect(NetworkEndpoint.allCases.contains(.production))
-        #expect(NetworkEndpoint.production.title == "Production (rule-the-world.vercel.app)")
+        #expect(NetworkEndpoint.production.title == "Production (rtw.skorulis.com)")
     }
 
     @Test func endpointBaseURLs() {
         #expect(NetworkEndpoint.local.baseURL == "http://localhost:3001")
         #expect(NetworkEndpoint.mock.baseURL == "http://localhost:3001")
-        #expect(NetworkEndpoint.production.baseURL == "https://rule-the-world.vercel.app")
+        #expect(NetworkEndpoint.production.baseURL == "https://rtw.skorulis.com")
     }
 
     @Test func productionUsesRealSession() {

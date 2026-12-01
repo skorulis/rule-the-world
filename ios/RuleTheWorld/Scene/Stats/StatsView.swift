@@ -29,6 +29,7 @@ struct StatsView: View {
                     VStack(spacing: 8) {
                         row("Total players", value: model.stats?.totalPlayers)
                         row("Tiles visited", value: model.stats?.totalTilesVisited)
+                        worldExploredRow
                     }
                 }
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -60,6 +61,16 @@ struct StatsView: View {
         }
         .task { await model.load() }
         .refreshable { await model.load() }
+    }
+
+    private var worldExploredRow: some View {
+        let totalTiles = 33_897_029_882
+        let visited = model.stats?.totalTilesVisited
+        let percentage = visited.map {
+            (Double($0) / Double(totalTiles)).formatted(.percent.precision(.fractionLength(2...10)))
+        } ?? "—"
+
+        return row("World explored", text: percentage)
     }
 
     private var memberSince: String? {
@@ -101,6 +112,8 @@ struct StatsView: View {
             Text(text)
                 .font(.system(.title3, design: .rounded, weight: .semibold))
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
         .foregroundStyle(ink)
         .accessibilityElement(children: .combine)
     }

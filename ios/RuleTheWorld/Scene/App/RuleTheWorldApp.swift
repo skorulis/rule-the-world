@@ -17,6 +17,7 @@ struct RuleTheWorldApp: App {
         return assembler
     }()
 
+    private let integrityService: DeviceIntegrityService?
     private let locationService: LocationService?
     private let captureService: LocationCaptureService?
     private let authManager: AuthManager?
@@ -29,6 +30,7 @@ struct RuleTheWorldApp: App {
 
     init() {
         guard !ProcessInfo.isRunningTests else {
+            integrityService = nil
             locationService = nil
             captureService = nil
             authManager = nil
@@ -36,13 +38,16 @@ struct RuleTheWorldApp: App {
             backgroundSyncScheduler = nil
             return
         }
+        let integrityService = assembler.resolver.deviceIntegrityService()
+        integrityService.check()
         let locationService = assembler.resolver.locationService()
         let captureService = assembler.resolver.locationCaptureService()
         let authManager = assembler.resolver.authManager()
-        if authManager.isSignedIn {
+        if authManager.isSignedIn, !Self.isCompromised(integrityService) {
             locationService.enableTracking(acceptingSamplesSince: .distantPast)
             captureService.start(samples: locationService.samples)
         }
+        self.integrityService = integrityService
         self.locationService = locationService
         self.captureService = captureService
         self.authManager = authManager
@@ -55,6 +60,8 @@ struct RuleTheWorldApp: App {
             Group {
                 if ProcessInfo.isRunningTests {
                     Color.clear
+                } else if Self.isCompromised(integrityService) {
+                    UnsupportedDeviceView()
                 } else if authManager?.isCleaningUp == true {
                     ProgressView("Preparing account…")
                 } else if let authManager, let error = authManager.cleanupError {
@@ -97,6 +104,16 @@ struct RuleTheWorldApp: App {
         .backgroundTask(.appRefresh(BackgroundVisitSyncScheduler.refreshTaskIdentifier)) { [backgroundSyncScheduler] in
             await backgroundSyncScheduler?.performRefresh()
         }
+    }
+}
+
+private extension RuleTheWorldApp {
+    static func isCompromised(_ service: DeviceIntegrityService?) -> Bool {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        return service?.isCompromised == true
+        #endif
     }
 }
 

@@ -1,5 +1,5 @@
 {
-  "originHash" : "6e4e98456dc0d451121f1d2befe7c94c91de4ac6567540c2de93ee4f2d7c221b",
+  "originHash" : "813a561993c6cd9feefc9aa9dd038bca24e37d49ee04959fc4d41282d1bfaaaa",
   "pins" : [
     {
       "identity" : "app-check",
@@ -98,6 +98,15 @@
       "state" : {
         "revision" : "040d087ac2267d2ddd4cca36c757d1c6a05fdbfe",
         "version" : "101.0.0"
+      }
+    },
+    {
+      "identity" : "iossecuritysuite",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/securing/IOSSecuritySuite",
+      "state" : {
+        "revision" : "7436aea705a6c7ad6013edaaeaf051667cdd4beb",
+        "version" : "2.3.0"
       }
     },
     {

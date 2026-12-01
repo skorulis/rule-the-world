@@ -166,8 +166,18 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
             .inObjectScope(.container)
         container.register(RegionBoundaryProviding.self) { _ in RegionBoundaryService() }
             .inObjectScope(.container)
-        container.register(LocationService.self) { _ in LocationService() }
+        container.register(DeviceIntegrityService.self) { _ in DeviceIntegrityService() }
             .inObjectScope(.container)
+        container.register(LocationService.self) { resolver in
+            LocationService(isDeviceCompromised: {
+                #if targetEnvironment(simulator)
+                return false
+                #else
+                return resolver.deviceIntegrityService().isCompromised
+                #endif
+            })
+        }
+        .inObjectScope(.container)
     }
 
     @MainActor

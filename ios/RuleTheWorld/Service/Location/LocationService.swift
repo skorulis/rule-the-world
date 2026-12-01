@@ -24,12 +24,14 @@ final class LocationService: NSObject {
     private(set) var heading: Double?
     private var standardUpdatesActive = false
     private var hasStarted = false
+    private let isDeviceCompromised: () -> Bool
 
     var hasLocationAccess: Bool {
         authorizationStatus == .authorizedWhenInUse || authorizationStatus == .authorizedAlways
     }
 
-    override init() {
+    init(isDeviceCompromised: @escaping () -> Bool = { false }) {
+        self.isDeviceCompromised = isDeviceCompromised
         var continuation: AsyncStream<LocationSample>.Continuation!
         self.samples = AsyncStream(bufferingPolicy: .bufferingNewest(16)) { continuation = $0 }
         self.authorizationStatus = manager.authorizationStatus
@@ -43,7 +45,7 @@ final class LocationService: NSObject {
     }
 
     func enableTracking(acceptingSamplesSince date: Date = .now) {
-        guard !trackingEnabled else { return }
+        guard !trackingEnabled, !isDeviceCompromised() else { return }
         acceptingSamplesSince = date
         let stream = AsyncStream<LocationSample>.makeStream(bufferingPolicy: .bufferingNewest(16))
         samples = stream.stream
@@ -75,7 +77,7 @@ final class LocationService: NSObject {
     }
 
     func start() {
-        guard trackingEnabled, hasLocationAccess, !hasStarted else { return }
+        guard trackingEnabled, hasLocationAccess, !hasStarted, !isDeviceCompromised() else { return }
         hasStarted = true
         manager.startMonitoringSignificantLocationChanges()
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
