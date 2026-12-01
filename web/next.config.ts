@@ -22,6 +22,13 @@ const nextConfig: NextConfig = {
     "/api/me": ["./data/powerups.json", "../data/powerups.json"],
     "/api/powerup/consume": ["./data/powerups.json", "../data/powerups.json"],
     "/api/powerup/daily": ["./data/powerups.json", "../data/powerups.json"],
+    "/api/debug/backfill_hex_details": [
+      "./data/regions/countries-medium.pbf", "./data/regions/states-medium.pbf",
+      "./data/regions/suburbs-index.json", "../data/regions/suburbs-index.json",
+      "./data/regions/suburbs/*.pbf", "../data/regions/suburbs/*.pbf",
+      "../data/regions/countries-medium.pbf", "../data/regions/states-medium.pbf",
+      "./data/ranks.json", "../data/ranks.json",
+    ],
     "/api/debug/calculate_rankings": ["./data/ranks.json", "../data/ranks.json"],
     "/api/cron/calculate_rankings": ["./data/ranks.json", "../data/ranks.json"],
   },

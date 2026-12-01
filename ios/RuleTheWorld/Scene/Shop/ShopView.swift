@@ -25,6 +25,7 @@ struct ShopView: View {
                     phase: reveal ?? .opening,
                     accent: model.openedBox?.topRarity.color ?? .purple,
                     box: model.openedBox.map { Image($0.box.imageName) } ?? Image("ChestCommon"),
+                    openBox: model.openedBox.map { Image($0.box.openImageName) },
                     onDone: {
                         withAnimation {
                             reveal = nil

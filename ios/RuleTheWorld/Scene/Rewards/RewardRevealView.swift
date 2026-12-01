@@ -13,6 +13,7 @@ struct RewardRevealView<Card: View>: View {
     let phase: RewardRevealPhase
     let accent: Color
     let box: Image
+    let openBox: Image?
     var onDone: () -> Void
     @ViewBuilder var card: () -> Card
 
@@ -20,12 +21,14 @@ struct RewardRevealView<Card: View>: View {
         phase: RewardRevealPhase,
         accent: Color,
         box: Image,
+        openBox: Image? = nil,
         onDone: @escaping () -> Void,
         @ViewBuilder card: @escaping () -> Card
     ) {
         self.phase = phase
         self.accent = accent
         self.box = box
+        self.openBox = openBox
         self.onDone = onDone
         self.card = card
     }
@@ -48,7 +51,7 @@ struct RewardRevealView<Card: View>: View {
                 OpeningCrate(accent: accent, box: box)
                     .transition(.opacity)
             case .revealed:
-                RevealedReward(accent: accent, box: box, onDone: onDone, card: card)
+                RevealedReward(accent: accent, box: box, openBox: openBox, onDone: onDone, card: card)
                     .transition(.opacity)
             }
         }
@@ -101,10 +104,12 @@ private struct OpeningCrate: View {
 private struct RevealedReward<Card: View>: View {
     let accent: Color
     let box: Image
+    let openBox: Image?
     var onDone: () -> Void
     @ViewBuilder var card: () -> Card
     @State private var swell = false
     @State private var burst = false
+    @State private var openDrift = false
     @State private var show = false
 
     var body: some View {
@@ -131,6 +136,16 @@ private struct RevealedReward<Card: View>: View {
                     .scaleEffect(show ? 1 : 0.3)
                     .rotationEffect(.degrees(show ? 0 : -12))
                     .opacity(show ? 1 : 0)
+                if let openBox {
+                    openBox
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 150, height: 150)
+                        .rotationEffect(.degrees(openDrift ? -8 : 0))
+                        .scaleEffect(openDrift ? 1.5 : 1.35)
+                        .offset(y: openDrift ? -20 : 0)
+                        .opacity(burst && !openDrift ? 1 : 0)
+                }
                 box
                     .resizable()
                     .scaledToFit()
@@ -154,6 +169,8 @@ private struct RevealedReward<Card: View>: View {
                 guard !Task.isCancelled else { return }
                 withAnimation(.easeOut(duration: 0.35)) { burst = true }
                 try? await Task.sleep(for: .seconds(0.15))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.7)) { openDrift = true }
                 guard !Task.isCancelled else { return }
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.55)) {
                     show = true

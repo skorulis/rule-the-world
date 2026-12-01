@@ -39,6 +39,14 @@ nonisolated struct LootBoxDefinition: Decodable, Sendable, Identifiable {
         }
     }
 
+    var openImageName: String {
+        switch rarity {
+        case .common: "ChestCommonOpen"
+        case .rare: "ChestRareOpen"
+        case .epic, .legendary, .mythic: "ChestEpicOpen"
+        }
+    }
+
     var oddsSummary: String {
         odds.sorted { $0.key < $1.key }
             .map { "\($0.key.displayName) \(Int(($0.value * 100).rounded()))%" }
