@@ -14,6 +14,7 @@ enum MainPath: CoordinatorPath {
     case regionTitles(TitlesViewModel.Item)
     case shop
     case dailyQuests
+    case privacyPolicy
     case notification(AppNotification, UUID)
 
     var id: String {
@@ -40,6 +41,8 @@ enum MainPath: CoordinatorPath {
             "regionTitles:\(item.id)"
         case .dailyQuests:
             "dailyQuests"
+        case .privacyPolicy:
+            "privacyPolicy"
         case .shop:
             "shop"
         case let .notification(notification, sessionID):

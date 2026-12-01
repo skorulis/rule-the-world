@@ -88,6 +88,15 @@ struct ProfileView: View {
                 .listRowBackground(Color.clear)
             }
             Section {
+                Button("Privacy Policy") {
+                    coordinator?.push(MainPath.privacyPolicy)
+                }
+                .buttonStyle(SubtleButtonStyle(fillsWidth: true))
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+            Section {
                 TitledParchmentPanel("Debug") {
                     RewardActionRow(systemName: "list.bullet", text: "Visit Log", isEnabled: true) {
                         coordinator?.push(MainPath.visitLog)

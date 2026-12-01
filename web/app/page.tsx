@@ -6,6 +6,7 @@ export default function Page() {
       <h1>Rule The World API</h1>
       <Link href="/health">Health check</Link>
       <Link href="/api/stats">Stats</Link>
+      <Link href="/privacy">Privacy policy</Link>
     </main>
   );
 }
