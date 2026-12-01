@@ -30,6 +30,13 @@ struct DebugSettingsView: View {
             Section("Notifications") {
                 Button("Show Notification") { showNotifications(false) }
                 Button("Queue Three Notifications") { showNotifications(true) }
+                Button(model.isSendingPush ? "Sending push…" : "Send Server Test Push") {
+                    Task { await model.sendTestPush() }
+                }
+                .disabled(model.isSendingPush)
+                if let pushMessage = model.pushMessage {
+                    Text(pushMessage)
+                }
             }
             .disabled(!model.canShowNotifications)
             Section("Money") {

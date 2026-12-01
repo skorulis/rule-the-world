@@ -19,6 +19,8 @@ final class DebugSettingsViewModel {
     private(set) var visitMessage: String?
     private(set) var isAddingMoney = false
     private(set) var moneyMessage: String?
+    private(set) var isSendingPush = false
+    private(set) var pushMessage: String?
 
     private let endpointService: EndpointService
     private let locationService: LocationService
@@ -80,6 +82,21 @@ final class DebugSettingsViewModel {
             visitMessage = "Added 5 visits and updated tile scores."
         } catch {
             visitMessage = error.localizedDescription
+        }
+    }
+
+    func sendTestPush() async {
+        guard !isSendingPush else { return }
+        isSendingPush = true
+        pushMessage = nil
+        defer { isSendingPush = false }
+        do {
+            let response = try await service.sendTestPush()
+            pushMessage = response.failed == 0
+                ? "Sent to \(response.sent) of \(response.tokens) devices. Background the app to see it."
+                : "\(response.failed) of \(response.tokens) devices failed: \(response.reasons.joined(separator: ", "))"
+        } catch {
+            pushMessage = error.localizedDescription
         }
     }
 

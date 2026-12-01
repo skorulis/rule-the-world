@@ -67,6 +67,10 @@ final class AuthenticatedService: HTTPService {
         ))
     }
 
+    func sendTestPush() async throws -> TestPushResponse {
+        try await execute(request: TestPushRequest())
+    }
+
     func unregisterDeviceToken(token: String, authToken: String) async throws {
         _ = try await execute(request: try UnregisterDeviceTokenRequest(token: token, authToken: authToken))
     }

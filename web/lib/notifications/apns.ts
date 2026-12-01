@@ -12,9 +12,20 @@ export interface PushDevice {
 
 export type PushResult = "sent" | "failed" | "skipped";
 
+export interface PushOutcome {
+  result: PushResult;
+  /** APNs rejection reason or internal error message, for debugging. */
+  reason?: string;
+}
+
 export interface PushSender {
-  send(device: PushDevice, body: string): Promise<PushResult>;
+  send(device: PushDevice, body: string): Promise<PushOutcome>;
   close(): Promise<void>;
+}
+
+/** Whether the APNs credential env vars are all present. */
+export function isPushConfigured(): boolean {
+  return apnsConfig() !== null;
 }
 
 interface ApnsConfig {
@@ -53,7 +64,7 @@ export function createPushSender(): PushSender {
   const config = apnsConfig();
   if (!config) {
     console.warn("APNs credentials not configured; push notifications skipped");
-    return { send: async () => "skipped", close: async () => {} };
+    return { send: async () => ({ result: "skipped" }), close: async () => {} };
   }
   const clients = new Map<PushEnvironment, ApnsClient>();
   const clientFor = (environment: PushEnvironment) => {
@@ -79,14 +90,16 @@ export function createPushSender(): PushSender {
       });
       try {
         await clientFor(device.environment).send(notification);
-        return "sent";
+        return { result: "sent" };
       } catch (error) {
         if (error instanceof ApnsError && deadTokenReasons.has(error.reason)) {
           await db.delete(deviceToken).where(eq(deviceToken.token, device.token));
-          return "failed";
+          return { result: "failed", reason: error.reason };
         }
+        const reason = error instanceof ApnsError ? error.reason
+          : error instanceof Error ? error.message : String(error);
         console.error(`Push to ${device.environment} token failed`, error);
-        return "failed";
+        return { result: "failed", reason };
       }
     },
     async close() {

@@ -108,7 +108,7 @@ export async function snapshotDay(
         .where(sql`${deviceToken.userId} = ${userId} and ${deviceToken.enabled}`);
       let notified = false;
       for (const device of devices) {
-        const result = await sender.send(
+        const { result } = await sender.send(
           { token: device.token, environment: device.environment as PushEnvironment },
           message,
         );
