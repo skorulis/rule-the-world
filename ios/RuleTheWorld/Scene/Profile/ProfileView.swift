@@ -96,6 +96,7 @@ struct ProfileView: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
+            #if DEBUG
             Section {
                 TitledParchmentPanel("Debug") {
                     RewardActionRow(systemName: "list.bullet", text: "Visit Log", isEnabled: true) {
@@ -106,6 +107,7 @@ struct ProfileView: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
+            #endif
         }
         .task { await model.load() }
         .onAppear { model.refreshBanner() }
