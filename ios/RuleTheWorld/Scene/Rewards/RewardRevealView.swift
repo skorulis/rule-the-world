@@ -37,7 +37,7 @@ struct RewardRevealView<Card: View>: View {
         ZStack {
             Rectangle()
                 .fill(.ultraThinMaterial)
-                .overlay(Color.black.opacity(0.35))
+                .overlay(Color.black.opacity(0.55))
             Circle()
                 .fill(
                     RadialGradient(
@@ -109,11 +109,11 @@ private struct RevealedReward<Card: View>: View {
     @ViewBuilder var card: () -> Card
     @State private var swell = false
     @State private var burst = false
-    @State private var openDrift = false
+    @State private var landed = false
     @State private var show = false
 
     var body: some View {
-        VStack(spacing: 32) {
+        VStack(spacing: 24) {
             ZStack {
                 Circle()
                     .fill(
@@ -136,16 +136,6 @@ private struct RevealedReward<Card: View>: View {
                     .scaleEffect(show ? 1 : 0.3)
                     .rotationEffect(.degrees(show ? 0 : -12))
                     .opacity(show ? 1 : 0)
-                if let openBox {
-                    openBox
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 150, height: 150)
-                        .rotationEffect(.degrees(openDrift ? -8 : 0))
-                        .scaleEffect(openDrift ? 1.5 : 1.35)
-                        .offset(y: openDrift ? -20 : 0)
-                        .opacity(burst && !openDrift ? 1 : 0)
-                }
                 box
                     .resizable()
                     .scaledToFit()
@@ -155,10 +145,17 @@ private struct RevealedReward<Card: View>: View {
                     .scaleEffect(burst ? 2.2 : (swell ? 1.35 : 1))
                     .opacity(burst ? 0 : 1)
             }
+            if let openBox {
+                openBox
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 180, height: 180)
+                    .scaleEffect(landed ? 1 : 0.4)
+                    .offset(y: landed ? 0 : 30)
+                    .opacity(landed ? 1 : 0)
+            }
             Button("Collect", action: onDone)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(accent)
+                .buttonStyle(GoldButtonStyle())
                 .opacity(show ? 1 : 0)
         }
         .sensoryFeedback(.impact(weight: .light), trigger: burst) { $1 }
@@ -168,9 +165,10 @@ private struct RevealedReward<Card: View>: View {
                 try? await Task.sleep(for: .seconds(0.3))
                 guard !Task.isCancelled else { return }
                 withAnimation(.easeOut(duration: 0.35)) { burst = true }
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.6).delay(0.05)) {
+                    landed = true
+                }
                 try? await Task.sleep(for: .seconds(0.15))
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeOut(duration: 0.7)) { openDrift = true }
                 guard !Task.isCancelled else { return }
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.55)) {
                     show = true

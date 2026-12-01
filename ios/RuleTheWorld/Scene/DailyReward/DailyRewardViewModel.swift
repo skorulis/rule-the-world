@@ -12,6 +12,7 @@ final class DailyRewardViewModel {
     private(set) var availableAt: Date?
     private(set) var isClaiming = false
     private(set) var errorMessage: String?
+    private(set) var revealPhase: RewardRevealPhase?
     var reward: PowerUpDefinition?
 
     init(service: AuthenticatedService, profileService: ProfileService, now: @escaping () -> Date = { Date() }) {
@@ -38,6 +39,29 @@ final class DailyRewardViewModel {
     func remaining(at date: Date) -> Duration? {
         guard let availableAt, availableAt > date else { return nil }
         return .seconds(availableAt.timeIntervalSince(date).rounded(.up))
+    }
+
+    /// Runs the claim behind the reveal ceremony's `opening` phase and flips
+    /// to `revealed` once it lands, keeping a minimum opening duration so
+    /// fast responses still read as a reveal. Returns the claim response.
+    @discardableResult
+    func open() async -> DailyRewardResponse? {
+        revealPhase = .opening
+        let started = now()
+        guard let response = await claim() else {
+            revealPhase = nil
+            return nil
+        }
+        let wait = 0.9 - now().timeIntervalSince(started)
+        if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+        guard !Task.isCancelled else { return nil }
+        revealPhase = .revealed
+        return response
+    }
+
+    func dismissReward() {
+        revealPhase = nil
+        reward = nil
     }
 
     @discardableResult

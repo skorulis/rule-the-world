@@ -100,6 +100,27 @@ struct ProfileView: View {
         }
         .task { await model.load() }
         .onAppear { model.refreshBanner() }
+        .overlay {
+            if model.dailyReward.revealPhase != nil {
+                RewardRevealView(
+                    phase: model.dailyReward.revealPhase ?? .opening,
+                    accent: model.dailyReward.reward?.rarity.color ?? .gray,
+                    box: Image("ChestCommon"),
+                    openBox: Image("ChestCommonOpen"),
+                    onDone: model.dailyReward.dismissReward,
+                    card: {
+                        if let reward = model.dailyReward.reward {
+                            PowerUpRewardFan(
+                                rewards: [reward],
+                                accent: reward.rarity.color,
+                                headline: "Daily reward unlocked!"
+                            )
+                        }
+                    }
+                )
+                .transition(.opacity)
+            }
+        }
         .alert("Log out?", isPresented: $showSignOutConfirmation) {
             Button("Log out", role: .destructive) {
                 Task { await model.signOut() }

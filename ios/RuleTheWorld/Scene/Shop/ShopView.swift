@@ -34,7 +34,10 @@ struct ShopView: View {
                     },
                     card: {
                         if let openedBox = model.openedBox {
-                            LootBoxRewardFan(openedBox: openedBox)
+                            PowerUpRewardFan(
+                                rewards: openedBox.rewards,
+                                accent: openedBox.topRarity.color
+                            )
                         }
                     }
                 )
@@ -144,55 +147,6 @@ struct ShopView: View {
             }
             withAnimation { reveal = .revealed }
         }
-    }
-}
-
-/// Staggered fan of the power-ups won from a loot box. Each card pops in
-/// after the previous one so multi-reward boxes get a beat per reward.
-private struct LootBoxRewardFan: View {
-    let openedBox: ShopViewModel.OpenedBox
-    @State private var shown = 0
-
-    private var headline: String {
-        openedBox.rewards.count > 1 ? "New power-ups unlocked!" : "New power-up unlocked!"
-    }
-
-    var body: some View {
-        VStack(spacing: 20) {
-            Text(headline)
-                .font(.system(.title2, design: .rounded, weight: .heavy))
-                .foregroundStyle(openedBox.topRarity.color)
-            HStack(alignment: .top, spacing: 16) {
-                ForEach(Array(openedBox.rewards.enumerated()), id: \.offset) { index, reward in
-                    rewardCard(reward, featured: openedBox.rewards.count > 1 && index == openedBox.rewards.count / 2)
-                        .scaleEffect(shown > index ? 1 : 0.3)
-                        .rotationEffect(.degrees(shown > index ? 0 : -15))
-                        .opacity(shown > index ? 1 : 0)
-                }
-            }
-        }
-        .multilineTextAlignment(.center)
-        .onAppear {
-            for index in openedBox.rewards.indices {
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.6).delay(Double(index) * 0.15)) {
-                    shown = index + 1
-                }
-            }
-        }
-    }
-
-    private func rewardCard(_ reward: PowerUpDefinition, featured: Bool) -> some View {
-        VStack(spacing: 10) {
-            PowerUpIcon(type: reward.type, rarity: reward.rarity, size: featured ? 96 : 72)
-            Text(reward.displayName)
-                .font(featured ? .headline : .subheadline.weight(.semibold))
-                .foregroundStyle(reward.rarity.color)
-            Text(reward.formattedDescription)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: 110)
-        .offset(y: featured ? -10 : 0)
     }
 }
 
