@@ -1,7 +1,7 @@
 import { getTableName } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { dailyQuest, questActivity, questClaim, hexDetails, hexVisit, hexVisitDay, playerRanking } from "./schema";
+import { dailyQuest, questActivity, questClaim, hexDetails, hexVisit, hexVisitDay, playerRanking, userSnapshot } from "./schema";
 import { user } from "./auth-schema";
 
 describe("daily quest schema", () => {
@@ -37,6 +37,25 @@ describe("player ranking schema", () => {
       "player_ranking_region_id_positive", "player_ranking_region_type_valid",
       "player_ranking_visit_count_nonnegative", "player_ranking_owned_count_nonnegative",
       "player_ranking_rank_number_positive",
+    ]);
+  });
+});
+
+describe("user snapshot schema", () => {
+  it("keys daily totals by user and day and cascades player deletion", () => {
+    expect(getTableName(userSnapshot)).toBe("user_snapshot");
+    const config = getTableConfig(userSnapshot);
+    expect(config.columns.map((column) => [column.name, column.getSQLType(), column.notNull])).toEqual([
+      ["user_id", "text", true], ["day", "date", true],
+      ["visited_count", "integer", true], ["owned_count", "integer", true],
+      ["notified_at", "timestamp with time zone", false],
+      ["created_at", "timestamp with time zone", true],
+    ]);
+    expect(config.primaryKeys[0].columns.map((column) => column.name)).toEqual(["user_id", "day"]);
+    expect(config.foreignKeys[0].onDelete).toBe("cascade");
+    expect(config.foreignKeys[0].reference().foreignTable).toBe(user);
+    expect(config.checks.map(({ name }) => name)).toEqual([
+      "user_snapshot_visited_count_nonnegative", "user_snapshot_owned_count_nonnegative",
     ]);
   });
 });

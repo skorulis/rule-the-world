@@ -3,7 +3,8 @@
   "buildCommand": "npm run vercel-build",
   "regions": ["syd1"],
   "crons": [
-    { "path": "/api/cron/calculate_rankings", "schedule": "0 3 * * *" }
+    { "path": "/api/cron/calculate_rankings", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/user_snapshots", "schedule": "5 0 * * *" }
   ],
   "git": {
     "deploymentEnabled": {

@@ -107,6 +107,19 @@ export const deviceToken = pgTable("device_token", {
   check("device_token_environment_valid", sql`${table.environment} IN ('development', 'production')`),
 ]);
 
+export const userSnapshot = pgTable("user_snapshot", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  day: date("day").notNull(),
+  visitedCount: integer("visited_count").notNull(),
+  ownedCount: integer("owned_count").notNull(),
+  notifiedAt: timestamp("notified_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.day] }),
+  check("user_snapshot_visited_count_nonnegative", sql`${table.visitedCount} >= 0`),
+  check("user_snapshot_owned_count_nonnegative", sql`${table.ownedCount} >= 0`),
+]);
+
 export const hexVisitDay = pgTable("hex_visit_day", {
   userId: text("user_id").notNull(),
   cell: bigint("cell", { mode: "bigint" }).notNull(),
