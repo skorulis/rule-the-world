@@ -15,16 +15,25 @@ struct TitlesView: View {
                         .disabled(model.isLoading)
                 }
             }
-            ForEach(model.items) { item in
-                Button {
-                    coordinator?.push(MainPath.regionTitles(item))
-                } label: {
-                    TitleCell(item: item)
+            ForEach(rarityGroups, id: \.rarity) { group in
+                Section {
+                    ForEach(group.items) { item in
+                        Button {
+                            coordinator?.push(MainPath.regionTitles(item))
+                        } label: {
+                            TitleCell(item: item)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    }
+                } header: {
+                    if let rarity = group.rarity {
+                        RaritySectionHeader(rarity: rarity)
+                            .textCase(nil)
+                    }
                 }
-                .buttonStyle(.plain)
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             }
         } headerActions: {
             Button {
@@ -81,5 +90,15 @@ struct TitlesView: View {
         }
         .task { await model.load() }
         .refreshable { await model.load() }
+    }
+
+    private var rarityGroups: [(rarity: Rarity?, items: [TitlesViewModel.Item])] {
+        Dictionary(grouping: model.items, by: \.rarity)
+            .sorted { a, b in
+                guard let left = a.key else { return false }
+                guard let right = b.key else { return true }
+                return left > right
+            }
+            .map { (rarity: $0.key, items: $0.value) }
     }
 }

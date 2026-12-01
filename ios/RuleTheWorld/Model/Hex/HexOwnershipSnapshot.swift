@@ -74,14 +74,8 @@ struct HexOwnershipSnapshot: Sendable, nonisolated Equatable {
     nonisolated func aggregatedPersonalWithLevels(
         at resolution: Int, grid: HexGridService
     ) -> (states: [HexCell: HexState], levels: [HexCell: Int]) {
-        var personalLevels: [HexCell: Int] = [:]
-        let personalStates = states.filter { key, value in
-            if value != .rivalOwned {
-                personalLevels[key] = visitLevels[key]
-                return true
-            }
-            return false
-        }
+        let personalLevels = visitLevels.filter { $0.value > 0 }
+        let personalStates = personalLevels.mapValues { _ in HexState.visited }
         return Self.aggregate(states: personalStates, levels: personalLevels, at: resolution, grid: grid)
     }
 

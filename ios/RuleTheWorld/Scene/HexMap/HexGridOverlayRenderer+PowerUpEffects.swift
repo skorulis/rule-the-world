@@ -34,7 +34,7 @@ extension HexGridOverlayRenderer {
                 let boundary = boundary(of: cell)
                 guard !boundary.isEmpty else { continue }
                 let level = presentation.3 == .exploration
-                    ? (presentation.2.states[cell] == .rivalOwned ? 0 : presentation.2.visitLevels[cell] ?? 0)
+                    ? presentation.2.visitLevels[cell] ?? 0
                     : presentation.2.levels[cell] ?? 0
                 let height = lift(level, hexEdge: hexEdge)
                 let points = boundary.map { coordinate in

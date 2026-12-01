@@ -20,13 +20,20 @@ struct RegionTitlesView: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
-            Section {
-                ForEach(item.ranks, id: \.number) { rank in
-                    RankCell(rank: rank, isCurrent: rank.number == item.number)
-                        .id(rank.number)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+            ForEach(rarityGroups, id: \.rarity) { group in
+                Section {
+                    ForEach(group.ranks, id: \.number) { rank in
+                        RankCell(rank: rank, isCurrent: rank.number == item.number)
+                            .id(rank.number)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                    }
+                } header: {
+                    RaritySectionHeader(rarity: group.rarity)
+                        .textCase(nil)
                 }
+            }
+            Section {
                 if !item.ranks.contains(where: { $0.number == item.number }) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(item.name).font(.headline)
@@ -39,16 +46,17 @@ struct RegionTitlesView: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
-            } header: {
-                Text("Titles · highest to lowest")
-                    .font(.system(.headline, design: .rounded, weight: .heavy))
-                    .foregroundStyle(Color(red: 1, green: 0.9, blue: 0.7))
-                    .textCase(nil)
             } footer: {
                 Text("Limited titles depend on competition. "
                     + "Meeting the minimum requirements does not guarantee a title.")
             }
         }
+    }
+
+    private var rarityGroups: [(rarity: Rarity, ranks: [RankDefinition])] {
+        Dictionary(grouping: item.ranks, by: \.rarity)
+            .sorted { $0.key > $1.key }
+            .map { (rarity: $0.key, ranks: $0.value) }
     }
 
     private func progressStat(_ value: Int, title: LocalizedStringKey, color: Color) -> some View {

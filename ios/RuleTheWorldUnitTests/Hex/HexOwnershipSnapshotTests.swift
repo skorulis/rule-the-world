@@ -179,23 +179,56 @@ struct HexOwnershipSnapshotTests {
         #expect(aggregated.levels[parent] == 3)
     }
 
-    @Test func personalAggregationExcludesRivalLevels() {
-        let rival = sydneyCell
-        let snapshot = HexOwnershipSnapshot(
-            states: [rival: .rivalOwned],
-            levels: [rival: 4],
-            visitLevels: [rival: 5]
-        )
+    @Test func personalAggregationIncludesTodayVisitDespiteLeadingRival() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let snapshot = HexOwnershipSnapshot(infos: [
+            HexInfo(
+                cell: sydneyCell,
+                totals: HexTotals(totalVisits: 10, rivalScore: 9),
+                userVisit: HexVisit(lastVisit: date, score: 1, lastScore: 1, total: 1)
+            ),
+        ], at: date)
         let aggregated = snapshot.aggregatedPersonalWithLevels(at: HexGridService.baseResolution, grid: grid)
-        #expect(aggregated.states.isEmpty)
-        #expect(aggregated.levels.isEmpty)
+        #expect(snapshot.states[sydneyCell] == .rivalOwned)
+        #expect(snapshot.visitedToday == [sydneyCell])
+        #expect(aggregated.states[sydneyCell] == .visited)
+        #expect(aggregated.levels[sydneyCell] == 1)
+        let parent = grid.parent(of: sydneyCell, at: 7)!
+        let zoomedOut = snapshot.aggregatedPersonalWithLevels(at: 7, grid: grid)
+        #expect(zoomedOut.states[parent] == .visited)
+        #expect(zoomedOut.levels[parent] == 1)
+        #expect(snapshot.aggregatedVisits(at: 7, grid: grid) == [parent])
+    }
+
+    @Test func personalAggregationExcludesUnvisitedTilesRegardlessOfScore() {
+        let parent = grid.parent(of: sydneyCell, at: 7)!
+        let children = grid.children(of: parent, at: HexGridService.baseResolution)
+        let snapshot = HexOwnershipSnapshot(infos: [
+            HexInfo(cell: children[0], totals: HexTotals(totalVisits: 3, rivalScore: 2), userVisit: nil),
+            HexInfo(
+                cell: children[1], totals: HexTotals(totalVisits: 0, rivalScore: 1),
+                userVisit: HexVisit(lastVisit: .distantPast, score: 5, lastScore: 0, total: 0)
+            ),
+            HexInfo(
+                cell: children[2], totals: nil,
+                userVisit: HexVisit(lastVisit: .distantPast, score: 1, lastScore: 0, total: 0)
+            ),
+        ])
+        #expect(snapshot.states[children[0]] == .rivalOwned)
+        #expect(snapshot.states[children[1]] == .owned)
+        #expect(snapshot.states[children[2]] == .explored)
+        for resolution in [HexGridService.baseResolution, 7] {
+            let aggregated = snapshot.aggregatedPersonalWithLevels(at: resolution, grid: grid)
+            #expect(aggregated.states.isEmpty)
+            #expect(aggregated.levels.isEmpty)
+        }
     }
 
     @Test func personalLevelsUseVisitCountsNotMargin() {
         let parent = grid.parent(of: sydneyCell, at: 7)!
         let children = grid.children(of: parent, at: HexGridService.baseResolution)
         let snapshot = HexOwnershipSnapshot(
-            states: [children[0]: .owned, children[1]: .visited],
+            states: [children[0]: .owned, children[1]: .rivalOwned],
             levels: [children[0]: 4, children[1]: 4],
             visitLevels: [children[0]: 2, children[1]: 5]
         )

@@ -32,7 +32,7 @@ struct TitleCell: View {
             if let owned = item.owned {
                 HexNumber(owned, color: .hexOwned, size: .small)
             }
-            if let stipend = item.stipend, stipend > 0   {
+            if let stipend = item.stipend, stipend > 0 {
                 IconText(icon: "Coin", text: "+\(stipend.formatted())")
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
