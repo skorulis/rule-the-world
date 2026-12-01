@@ -8,7 +8,12 @@ import Observation
 final class ShopViewModel {
     struct OpenedBox: Identifiable {
         let id = UUID()
+        let box: LootBoxDefinition
         let rewards: [PowerUpDefinition]
+
+        var topRarity: Rarity {
+            rewards.map(\.rarity).max() ?? box.rarity
+        }
 
         var summary: String {
             rewards.reduce(into: [:]) { $0[$1.displayName, default: 0] += 1 }
@@ -52,7 +57,7 @@ final class ShopViewModel {
             let response = try await service.purchaseLootBox(id: box.id, count: count)
             guard !Task.isCancelled else { return }
             coins = response.coins
-            openedBox = OpenedBox(rewards: response.rewards)
+            openedBox = OpenedBox(box: box, rewards: response.rewards)
         } catch let error as LootBoxPurchaseFailure {
             errorMessage = error.error
         } catch {

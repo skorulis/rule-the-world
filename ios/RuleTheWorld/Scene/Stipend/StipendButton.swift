@@ -26,7 +26,7 @@ struct StipendButton: View {
             RewardRevealView(
                 phase: reveal ?? .opening,
                 accent: .yellow,
-                boxSymbol: "dollarsign.circle.fill",
+                box: Image(systemName: "dollarsign.circle.fill"),
                 onDone: {
                     reveal = nil
                     model.collected = nil

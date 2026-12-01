@@ -63,8 +63,24 @@ struct ShopViewModelTests {
         let box = try #require(model.boxes.first)
         await model.purchase(box: box, count: 1)
         #expect(model.coins == 80)
+        #expect(model.openedBox?.box.id == 1)
         #expect(model.openedBox?.summary == "Common Attack")
+        #expect(model.openedBox?.topRarity == .common)
         #expect(model.errorMessage == nil)
+    }
+
+    @Test func topRarityPicksHighestRewardRarity() async {
+        let model = makeModel { request in
+            ok(request, body: """
+                {"rewards":[
+                    {"id":1,"type":"attack","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score"},
+                    {"id":2,"type":"defend","rarity":"epic","bonus":2,"squares":5,"description":"+{bonus} score"}
+                ],"powerups":{"1":1,"2":1},"coins":0}
+                """)
+        }
+        let box = try #require(model.boxes.first)
+        await model.purchase(box: box, count: 1)
+        #expect(model.openedBox?.topRarity == .epic)
     }
 
     @Test func purchaseAggregatesDuplicateRewards() async {

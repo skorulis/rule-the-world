@@ -7,25 +7,25 @@ enum RewardRevealPhase {
 
 /// Full-screen reward ceremony. The `opening` phase loops a pulsing,
 /// wiggling container so the animation starts the moment the user taps and
-/// masks the server round trip; `revealed` springs the reward card in over
-/// an accent-colored glow with a confetti burst.
+/// masks the server round trip; `revealed` bursts the container off-screen
+/// with a flash and confetti before the reward card springs in.
 struct RewardRevealView<Card: View>: View {
     let phase: RewardRevealPhase
     let accent: Color
-    let boxSymbol: String
+    let box: Image
     var onDone: () -> Void
     @ViewBuilder var card: () -> Card
 
     init(
         phase: RewardRevealPhase,
         accent: Color,
-        boxSymbol: String,
+        box: Image,
         onDone: @escaping () -> Void,
         @ViewBuilder card: @escaping () -> Card
     ) {
         self.phase = phase
         self.accent = accent
-        self.boxSymbol = boxSymbol
+        self.box = box
         self.onDone = onDone
         self.card = card
     }
@@ -43,10 +43,10 @@ struct RewardRevealView<Card: View>: View {
                 .frame(width: 600, height: 600)
             switch phase {
             case .opening:
-                OpeningCrate(accent: accent, symbol: boxSymbol)
+                OpeningCrate(accent: accent, box: box)
                     .transition(.opacity)
             case .revealed:
-                RevealedReward(accent: accent, onDone: onDone, card: card)
+                RevealedReward(accent: accent, box: box, onDone: onDone, card: card)
                     .transition(.opacity)
             }
         }
@@ -59,7 +59,7 @@ struct RewardRevealView<Card: View>: View {
 /// Pulsing container shown while the reward request is in flight.
 private struct OpeningCrate: View {
     let accent: Color
-    let symbol: String
+    let box: Image
     @State private var pulse = false
 
     var body: some View {
@@ -74,8 +74,10 @@ private struct OpeningCrate: View {
                     )
                     .frame(width: 260, height: 260)
                     .scaleEffect(pulse ? 1.1 : 0.9)
-                Image(systemName: symbol)
-                    .font(.system(size: 96))
+                box
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 150, height: 150)
                     .foregroundStyle(accent.gradient)
                     .rotationEffect(.degrees(pulse ? -5 : 5))
                     .scaleEffect(pulse ? 1.08 : 0.92)
@@ -92,10 +94,15 @@ private struct OpeningCrate: View {
     }
 }
 
+/// The burst beat: the container swells, pops off-screen in a flash of
+/// particles, then the reward card springs in over the accent glow.
 private struct RevealedReward<Card: View>: View {
     let accent: Color
+    let box: Image
     var onDone: () -> Void
     @ViewBuilder var card: () -> Card
+    @State private var swell = false
+    @State private var burst = false
     @State private var show = false
 
     var body: some View {
@@ -111,11 +118,25 @@ private struct RevealedReward<Card: View>: View {
                     .frame(width: 320, height: 320)
                     .scaleEffect(show ? 1 : 0.3)
                     .opacity(show ? 1 : 0)
-                ConfettiBurst(accent: accent)
+                Circle()
+                    .fill(.white)
+                    .frame(width: 220, height: 220)
+                    .scaleEffect(burst ? 1.6 : 0.4)
+                    .opacity(burst ? 0 : 1)
+                    .blur(radius: 8)
+                ConfettiBurst(accent: accent, burst: burst)
                 card()
                     .scaleEffect(show ? 1 : 0.3)
                     .rotationEffect(.degrees(show ? 0 : -12))
                     .opacity(show ? 1 : 0)
+                box
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 150, height: 150)
+                    .foregroundStyle(accent.gradient)
+                    .rotationEffect(.degrees(swell ? 6 : 0))
+                    .scaleEffect(burst ? 2.2 : (swell ? 1.35 : 1))
+                    .opacity(burst ? 0 : 1)
             }
             Button("Collect", action: onDone)
                 .buttonStyle(.borderedProminent)
@@ -123,9 +144,18 @@ private struct RevealedReward<Card: View>: View {
                 .tint(accent)
                 .opacity(show ? 1 : 0)
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: burst) { $1 }
         .onAppear {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.55)) {
-                show = true
+            withAnimation(.easeIn(duration: 0.25)) { swell = true }
+            Task {
+                try? await Task.sleep(for: .seconds(0.3))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.35)) { burst = true }
+                try? await Task.sleep(for: .seconds(0.15))
+                guard !Task.isCancelled else { return }
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.55)) {
+                    show = true
+                }
             }
         }
     }
@@ -134,7 +164,7 @@ private struct RevealedReward<Card: View>: View {
 /// A one-shot ring of particles flying outward from the reward.
 private struct ConfettiBurst: View {
     let accent: Color
-    @State private var burst = false
+    var burst: Bool
 
     private static let colors: [Color] = [.white, .yellow, .orange, .pink, .mint]
 
@@ -154,20 +184,18 @@ private struct ConfettiBurst: View {
             }
         }
         .allowsHitTesting(false)
-        .onAppear {
-            withAnimation(.easeOut(duration: 0.8)) { burst = true }
-        }
+        .animation(.easeOut(duration: 0.8), value: burst)
     }
 }
 
 #Preview("Opening") {
-    RewardRevealView(phase: .opening, accent: .gray, boxSymbol: "gift.fill") {} card: {
+    RewardRevealView(phase: .opening, accent: .gray, box: Image(systemName: "gift.fill")) {} card: {
         EmptyView()
     }
 }
 
 #Preview("Revealed") {
-    RewardRevealView(phase: .revealed, accent: .blue, boxSymbol: "gift.fill") {} card: {
+    RewardRevealView(phase: .revealed, accent: .blue, box: Image(systemName: "gift.fill")) {} card: {
         VStack(spacing: 14) {
             Image(systemName: "sparkles")
                 .font(.system(size: 64))

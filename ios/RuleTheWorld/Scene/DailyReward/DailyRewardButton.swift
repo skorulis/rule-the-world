@@ -26,7 +26,7 @@ struct DailyRewardButton: View {
             RewardRevealView(
                 phase: reveal ?? .opening,
                 accent: model.reward?.rarity.color ?? .gray,
-                boxSymbol: "gift.fill",
+                box: Image(systemName: "gift.fill"),
                 onDone: {
                     reveal = nil
                     model.reward = nil

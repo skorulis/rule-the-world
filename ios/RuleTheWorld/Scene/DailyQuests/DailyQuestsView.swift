@@ -82,7 +82,7 @@ struct DailyQuestsView: View {
             RewardRevealView(
                 phase: model.revealPhase ?? .opening,
                 accent: model.rewardRarity.color,
-                boxSymbol: "dollarsign.circle.fill",
+                box: Image(systemName: "dollarsign.circle.fill"),
                 onDone: model.dismissReward
             ) {
                 VStack(spacing: 14) {

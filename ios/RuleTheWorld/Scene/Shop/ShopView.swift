@@ -4,6 +4,11 @@ import SwiftUI
 struct ShopView: View {
     @State var model: ShopViewModel
     @State private var oddsBox: LootBoxDefinition?
+    @State private var reveal: RewardRevealPhase?
+
+    /// Minimum time the "opening" animation plays so it reads as a reveal
+    /// even when the server responds instantly.
+    private static let minimumOpening: Duration = .seconds(0.9)
 
     var body: some View {
         StandardListLayout("Shop") {
@@ -14,17 +19,23 @@ struct ShopView: View {
             boxes
         }
         .task { await model.load() }
-        .alert(
-            "Loot box opened",
-            isPresented: Binding(
-                get: { model.openedBox != nil },
-                set: { if !$0 { model.openedBox = nil } }
-            ),
-            presenting: model.openedBox
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { box in
-            Text(box.summary)
+        .fullScreenCover(
+            isPresented: Binding(get: { reveal != nil }, set: { if !$0 { reveal = nil } })
+        ) {
+            RewardRevealView(
+                phase: reveal ?? .opening,
+                accent: model.openedBox?.topRarity.color ?? .purple,
+                box: model.openedBox.map { Image($0.box.imageName) } ?? Image("ChestCommon"),
+                onDone: {
+                    reveal = nil
+                    model.openedBox = nil
+                },
+                card: {
+                    if let openedBox = model.openedBox {
+                        LootBoxRewardFan(openedBox: openedBox)
+                    }
+                }
+            )
         }
         .alert(
             "Drop rates",
@@ -99,7 +110,7 @@ struct ShopView: View {
 
     private func buyButton(box: LootBoxDefinition) -> some View {
         Button {
-            Task { await model.purchase(box: box, count: 1) }
+            open(box)
         } label: {
             HStack(spacing: 4) {
                 Text("Buy · \(box.cost.formatted())")
@@ -112,6 +123,72 @@ struct ShopView: View {
         }
         .buttonStyle(GoldButtonStyle(size: .compact, fillsWidth: true))
         .disabled(model.isPurchasing || !model.canAfford(box, count: 1))
+    }
+
+    private func open(_ box: LootBoxDefinition) {
+        reveal = .opening
+        Task {
+            let started = Date.now
+            await model.purchase(box: box, count: 1)
+            guard model.openedBox != nil else {
+                reveal = nil
+                return
+            }
+            let remaining = Self.minimumOpening - .seconds(started.distance(to: .now))
+            if remaining > .zero {
+                try? await Task.sleep(for: remaining)
+            }
+            withAnimation { reveal = .revealed }
+        }
+    }
+}
+
+/// Staggered fan of the power-ups won from a loot box. Each card pops in
+/// after the previous one so multi-reward boxes get a beat per reward.
+private struct LootBoxRewardFan: View {
+    let openedBox: ShopViewModel.OpenedBox
+    @State private var shown = 0
+
+    private var headline: String {
+        openedBox.rewards.count > 1 ? "New power-ups unlocked!" : "New power-up unlocked!"
+    }
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Text(headline)
+                .font(.system(.title2, design: .rounded, weight: .heavy))
+                .foregroundStyle(openedBox.topRarity.color)
+            HStack(alignment: .top, spacing: 16) {
+                ForEach(Array(openedBox.rewards.enumerated()), id: \.offset) { index, reward in
+                    rewardCard(reward, featured: openedBox.rewards.count > 1 && index == openedBox.rewards.count / 2)
+                        .scaleEffect(shown > index ? 1 : 0.3)
+                        .rotationEffect(.degrees(shown > index ? 0 : -15))
+                        .opacity(shown > index ? 1 : 0)
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+        .onAppear {
+            for index in openedBox.rewards.indices {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.6).delay(Double(index) * 0.15)) {
+                    shown = index + 1
+                }
+            }
+        }
+    }
+
+    private func rewardCard(_ reward: PowerUpDefinition, featured: Bool) -> some View {
+        VStack(spacing: 10) {
+            PowerUpIcon(type: reward.type, rarity: reward.rarity, size: featured ? 96 : 72)
+            Text(reward.displayName)
+                .font(featured ? .headline : .subheadline.weight(.semibold))
+                .foregroundStyle(reward.rarity.color)
+            Text(reward.formattedDescription)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: 110)
+        .offset(y: featured ? -10 : 0)
     }
 }
 
