@@ -81,6 +81,7 @@ describe("POST /api/shop", () => {
     expect(query.params).toContain(commonBox.cost);
     expect(query.sql).toContain('update "user"');
     expect(query.sql).toMatch(/"coins" = coalesce\("user"\."coins", 0\) - \$\d+/);
+    expect(query.sql).toMatch(/"boxes_purchased" = coalesce\("user"\."boxes_purchased", 0\) \+ \$\d+/);
     expect(query.sql).toMatch(/coalesce\("user"\."coins", 0\) >= \$\d+/);
     expect(query.sql).toContain("jsonb_object_agg");
     expect(query.sql).toContain("returning");

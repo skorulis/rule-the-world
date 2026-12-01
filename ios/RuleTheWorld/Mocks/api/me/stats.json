@@ -1,0 +1,12 @@
+{
+  "player": {
+    "daysPlayed": 12,
+    "totalVisits": 340,
+    "coinsEarned": 1250,
+    "boxesPurchased": 3,
+    "memberSince": "2026-01-15T08:30:00.000Z",
+    "currentStreak": 4,
+    "regionsVisited": { "suburb": 8, "state": 2, "country": 1 }
+  },
+  "game": { "totalPlayers": 57, "totalTilesVisited": 12040 }
+}

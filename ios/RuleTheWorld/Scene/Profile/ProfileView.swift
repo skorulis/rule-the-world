@@ -16,10 +16,17 @@ struct ProfileView: View {
             }
             if model.visitedHexCount != nil || model.ownedHexCount != nil {
                 Section {
-                    ProfileStatsCard(visited: model.visitedHexCount, owned: model.ownedHexCount)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+                    Button {
+                        coordinator?.push(MainPath.stats)
+                    } label: {
+                        ProfileStatsCard(visited: model.visitedHexCount, owned: model.ownedHexCount)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Stats")
+                    .accessibilityHint("View detailed stats")
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
             }
             Section {

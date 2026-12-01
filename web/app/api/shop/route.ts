@@ -51,6 +51,7 @@ export async function POST(request: Request) {
     const rows = await timer.time("db", () => db.execute<{ coins: number; powerups: Record<string, number> }>(sql`
       update ${user}
       set "coins" = coalesce(${user.coins}, 0) - ${total},
+        "boxes_purchased" = coalesce(${user.boxesPurchased}, 0) + ${count},
         "powerups" = (
           select coalesce(${user.powerups}, '{}'::jsonb) || jsonb_object_agg(grants.key, grants.total)
           from (

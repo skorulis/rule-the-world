@@ -21,6 +21,10 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: ProfileRequest())
     }
 
+    func fetchStats() async throws -> PlayerStats {
+        try await execute(request: StatsRequest())
+    }
+
     func addMoney() async throws -> AddMoneyResponse {
         try await execute(request: AddMoneyRequest())
     }

@@ -10,7 +10,7 @@ struct MainPathRenderer: CoordinatorPathRenderer {
     @MainActor @ViewBuilder
     func render(path: MainPath, in coordinator: Coordinator) -> some View {
         switch path {
-        case .signedOut, .hexMap, .visitLog, .profile, .deleteAccount, .bannerEditor:
+        case .signedOut, .hexMap, .visitLog, .profile, .stats, .deleteAccount, .bannerEditor:
             renderMain(path: path)
         default:
             renderSecondary(path: path, in: coordinator)
@@ -31,6 +31,8 @@ struct MainPathRenderer: CoordinatorPathRenderer {
             HexVisitLogListView(model: HexVisitLogListViewModel.make(resolver: resolver))
         case .profile:
             ProfileView(model: ProfileViewModel.make(resolver: resolver))
+        case .stats:
+            StatsView(model: StatsViewModel.make(resolver: resolver))
         case .deleteAccount:
             DeleteAccountView(model: DeleteAccountViewModel.make(resolver: resolver))
         case let .bannerEditor(userID):

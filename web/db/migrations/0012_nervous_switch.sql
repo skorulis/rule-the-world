@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "boxes_purchased" integer DEFAULT 0 NOT NULL;
