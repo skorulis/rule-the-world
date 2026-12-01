@@ -48,6 +48,19 @@ struct PowerUpCatalogTests {
         #expect(definition?.formattedDescription == "+2 score to up to 5 squares you own")
     }
 
+    @Test func decodesEpicVariants() {
+        for (id, type) in [(7, PowerUpType.attack), (8, .defend), (9, .explore)] {
+            let data = Data(#"[{"id":\#(id),"type":"\#(type.rawValue)","rarity":"epic","bonus":3,"squares":7,"description":"+{bonus} score to up to {squares} visible tiles"}]"#.utf8)
+            let definition = PowerUpCatalog(data: data).definition(for: id)
+            #expect(definition?.type == type)
+            #expect(definition?.rarity == .epic)
+            #expect(definition?.bonus == 3)
+            #expect(definition?.squares == 7)
+            #expect(definition?.displayName == "Epic \(type.displayName)")
+            #expect(definition?.formattedDescription == "+3 score to up to 7 visible tiles")
+        }
+    }
+
     @Test func unknownTypesFailToDecode() {
         let data = Data(#"[{"id":9,"type":"revisit","rarity":"common","bonus":1,"squares":3,"description":"+{bonus}"}]"#.utf8)
         #expect(PowerUpCatalog(data: data).all.isEmpty)

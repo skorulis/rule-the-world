@@ -46,5 +46,29 @@
     "bonus": 2,
     "squares": 5,
     "description": "+{bonus} score to up to {squares} visible tiles you haven't visited"
+  },
+  {
+    "id": 7,
+    "type": "attack",
+    "rarity": "epic",
+    "bonus": 3,
+    "squares": 7,
+    "description": "+{bonus} score to up to {squares} visible tiles someone else owns"
+  },
+  {
+    "id": 8,
+    "type": "defend",
+    "rarity": "epic",
+    "bonus": 3,
+    "squares": 7,
+    "description": "+{bonus} score to up to {squares} visible tiles you own"
+  },
+  {
+    "id": 9,
+    "type": "explore",
+    "rarity": "epic",
+    "bonus": 3,
+    "squares": 7,
+    "description": "+{bonus} score to up to {squares} visible tiles you haven't visited"
   }
 ]

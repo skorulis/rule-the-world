@@ -24,18 +24,36 @@ describe("powerup definitions", () => {
     }
   });
 
-  it("defines each type at common and rare", () => {
+  it("defines each type at common, rare, and epic", () => {
     for (const type of powerUpTypes) {
-      expect(powerUpDefinitions.some((def) => def.type === type && def.rarity === "common")).toBe(true);
-      expect(powerUpDefinitions.some((def) => def.type === type && def.rarity === "rare")).toBe(true);
+      for (const rarity of ["common", "rare", "epic"]) {
+        expect(powerUpDefinitions.filter((def) => def.type === type && def.rarity === rarity)).toHaveLength(1);
+      }
     }
   });
 
-  it("common adds +1 to 3 squares and rare adds +2 to 5 squares", () => {
-    for (const def of powerUpDefinitions) {
-      expect(def).toMatchObject(def.rarity === "common"
-        ? { bonus: 1, squares: 3 }
-        : { bonus: 2, squares: 5 });
+  it("common adds +1 to 3 tiles, rare +2 to 5, and epic +3 to 7", () => {
+    const stats = {
+      common: { bonus: 1, squares: 3 },
+      rare: { bonus: 2, squares: 5 },
+      epic: { bonus: 3, squares: 7 },
+    };
+    for (const rarity of ["common", "rare", "epic"] as const) {
+      for (const def of powerUpDefinitions.filter((def) => def.rarity === rarity)) {
+        expect(def).toMatchObject(stats[rarity]);
+      }
+    }
+  });
+
+  it("looks up epic variants without changing existing ids", () => {
+    expect(powerUpDefinition(7)).toMatchObject({ type: "attack", rarity: "epic" });
+    expect(powerUpDefinition(8)).toMatchObject({ type: "defend", rarity: "epic" });
+    expect(powerUpDefinition(9)).toMatchObject({ type: "explore", rarity: "epic" });
+  });
+
+  it("randomPowerUp can select each epic variant", () => {
+    for (const [index, id] of [7, 8, 9].entries()) {
+      expect(randomPowerUp(() => index / 3, "epic")).toBe(powerUpDefinition(id));
     }
   });
 
