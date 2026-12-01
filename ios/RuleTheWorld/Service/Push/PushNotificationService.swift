@@ -1,0 +1,130 @@
+import ASKCore
+import Foundation
+import Observation
+import OSLog
+import UIKit
+import UserNotifications
+
+extension Notification.Name {
+    /// Posted by `AppDelegate` with the APNs device token `Data` as the object.
+    static let apnsDeviceTokenReceived = Notification.Name("apnsDeviceTokenReceived")
+}
+
+@Observable
+@MainActor
+final class PushNotificationService {
+    /// Device-level flag recording that the user has answered the notification prompt
+    /// (granted, denied, or skipped). Device-level because the permission itself is.
+    private static let askedKey = "push-permission-asked"
+    private static let logger = Logger(subsystem: "RuleTheWorld", category: "PushNotifications")
+
+    private let service: AuthenticatedService
+    private let tokenStore: AuthTokenStore
+    private let keyValueStore: PKeyValueStore
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var cachedToken: String?
+    /// Mirrored from the key-value store so `shouldAsk` participates in observation.
+    private var asked = false
+
+    private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
+
+    var shouldAsk: Bool {
+        authorizationStatus == .notDetermined && !asked
+    }
+
+    static var environment: String {
+        #if DEBUG
+        return "development"
+        #else
+        return "production"
+        #endif
+    }
+
+    init(service: AuthenticatedService, tokenStore: AuthTokenStore, keyValueStore: PKeyValueStore) {
+        self.service = service
+        self.tokenStore = tokenStore
+        self.keyValueStore = keyValueStore
+        self.asked = keyValueStore.string(forKey: Self.askedKey) != nil
+        observers = [
+            NotificationCenter.default.addObserver(
+                forName: .apnsDeviceTokenReceived, object: nil, queue: .main
+            ) { [weak self] notification in
+                MainActor.assumeIsolated {
+                    guard let data = notification.object as? Data else { return }
+                    self?.handleDeviceToken(data)
+                }
+            },
+        ]
+        Task { await self.refreshStatus() }
+    }
+
+    func refreshStatus() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        authorizationStatus = settings.authorizationStatus
+        if authorizationStatus == .authorized || authorizationStatus == .provisional
+            || authorizationStatus == .ephemeral {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+    }
+
+    func requestAuthorization() async {
+        let granted = (try? await UNUserNotificationCenter.current()
+            .requestAuthorization(options: [.alert, .badge, .sound])) ?? false
+        markAsked()
+        await refreshStatus()
+        if granted {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+    }
+
+    /// "Not now": proceed without prompting and don't ask again on later launches.
+    func skip() {
+        markAsked()
+    }
+
+    /// Called when an account finishes signing in so a token received earlier can be uploaded.
+    func accountDidSignIn() {
+        Task { await refreshStatus() }
+        uploadCachedToken()
+    }
+
+    /// Removes the server-side token for this device during logout.
+    /// The auth token must be captured before `AuthTokenStore` is cleared.
+    func unregister() {
+        UIApplication.shared.unregisterForRemoteNotifications()
+        guard let token = cachedToken, let authToken = tokenStore.token else {
+            cachedToken = nil
+            return
+        }
+        cachedToken = nil
+        Task {
+            do {
+                try await service.unregisterDeviceToken(token: token, authToken: authToken)
+            } catch {
+                Self.logger.error("Failed to unregister device token: \(error)")
+            }
+        }
+    }
+
+    private func markAsked() {
+        asked = true
+        keyValueStore.set("true", forKey: Self.askedKey)
+    }
+
+    private func handleDeviceToken(_ data: Data) {
+        cachedToken = data.map { String(format: "%02x", $0) }.joined()
+        uploadCachedToken()
+    }
+
+    private func uploadCachedToken() {
+        guard let token = cachedToken, tokenStore.token != nil else { return }
+        let environment = Self.environment
+        Task {
+            do {
+                try await service.registerDeviceToken(token: token, environment: environment)
+            } catch {
+                Self.logger.error("Failed to register device token: \(error)")
+            }
+        }
+    }
+}

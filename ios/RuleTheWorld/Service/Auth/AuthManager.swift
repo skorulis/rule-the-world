@@ -137,11 +137,13 @@ final class AuthManager {
         isTransitioning = true
         defaults?.set(true, forKey: Self.cleanupRequiredKey)
         database.session.invalidate()
-        tokenStore.clear()
         isSignedIn = false
         needsBannerSetup = false
         sessionID = UUID()
+        // Runs while the session token is still available so services can make
+        // final authenticated calls (e.g. unregistering the device token).
         stopAccountWork()
+        tokenStore.clear()
         profileStore?.clear()
         visitStore.clearCache()
     }

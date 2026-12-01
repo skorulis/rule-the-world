@@ -6,6 +6,7 @@ import SwiftUI
 
 @main
 struct RuleTheWorldApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
     @State private var signedOutCoordinator = Coordinator(root: MainPath.signedOut)
     private let assembler: ScopedModuleAssembler<Resolver> = {
@@ -23,6 +24,7 @@ struct RuleTheWorldApp: App {
     private let authManager: AuthManager?
     private let visitSyncService: HexVisitSyncService?
     private let backgroundSyncScheduler: BackgroundVisitSyncScheduler?
+    private let pushService: PushNotificationService?
 
     private var shouldSyncVisits: Bool {
         scenePhase == .active && authManager?.isSignedIn == true
@@ -36,6 +38,7 @@ struct RuleTheWorldApp: App {
             authManager = nil
             visitSyncService = nil
             backgroundSyncScheduler = nil
+            pushService = nil
             return
         }
         let integrityService = assembler.resolver.deviceIntegrityService()
@@ -53,6 +56,7 @@ struct RuleTheWorldApp: App {
         self.authManager = authManager
         self.visitSyncService = assembler.resolver.hexVisitSyncService()
         self.backgroundSyncScheduler = assembler.resolver.backgroundVisitSyncScheduler()
+        self.pushService = assembler.resolver.pushNotificationService()
     }
 
     var body: some Scene {
@@ -76,6 +80,8 @@ struct RuleTheWorldApp: App {
                             .environment(\.resolver, assembler.resolver)
                     } else if let locationService, !locationService.hasLocationAccess {
                         LocationPermissionView(locationService: locationService)
+                    } else if let pushService, pushService.shouldAsk {
+                        NotificationPermissionView(pushService: pushService)
                     } else {
                         ContentView(model: ContentViewModel.make(resolver: assembler.resolver))
                             .environment(\.resolver, assembler.resolver)

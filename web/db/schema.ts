@@ -92,6 +92,20 @@ export const hexVisitUpload = pgTable("hex_visit_upload", {
   check("hex_visit_upload_count_positive", sql`${table.count} > 0`),
 ]);
 
+export const deviceToken = pgTable("device_token", {
+  token: text("token").notNull(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  platform: text("platform").notNull().default("apns"),
+  environment: text("environment").notNull().default("development"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.token] }),
+  check("device_token_token_nonempty", sql`length(${table.token}) BETWEEN 1 AND 256`),
+  check("device_token_platform_valid", sql`${table.platform} IN ('apns')`),
+  check("device_token_environment_valid", sql`${table.environment} IN ('development', 'production')`),
+]);
+
 export const hexVisitDay = pgTable("hex_visit_day", {
   userId: text("user_id").notNull(),
   cell: bigint("cell", { mode: "bigint" }).notNull(),

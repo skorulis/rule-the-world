@@ -61,8 +61,17 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: VisitDownloadRequest())
     }
 
+    func registerDeviceToken(token: String, environment: String) async throws {
+        _ = try await execute(request: try RegisterDeviceTokenRequest(token: token, environment: environment))
+    }
+
+    func unregisterDeviceToken(token: String, authToken: String) async throws {
+        _ = try await execute(request: try UnregisterDeviceTokenRequest(token: token, authToken: authToken))
+    }
+
     override func modify(request: inout URLRequest) throws {
         try super.modify(request: &request)
+        guard request.value(forHTTPHeaderField: "Authorization") == nil else { return }
         guard let token = tokenStore.token else {
             throw URLError(.userAuthenticationRequired)
         }

@@ -102,11 +102,13 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
                     resolver.backgroundVisitSyncScheduler().stop()
                     resolver.notificationService().reset()
                     resolver.bannerStore().clearSetupBanner()
+                    resolver.pushNotificationService().unregister()
                 },
                 startAccountWork: {
                     let location = resolver.locationService()
                     location.enableTracking()
                     resolver.locationCaptureService().start(samples: location.samples)
+                    resolver.pushNotificationService().accountDidSignIn()
                 }
             )
         }
@@ -168,6 +170,13 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
             .inObjectScope(.container)
         container.register(DeviceIntegrityService.self) { _ in DeviceIntegrityService() }
             .inObjectScope(.container)
+        container.register(PushNotificationService.self) {
+            PushNotificationService(
+                service: $0.authenticatedService(), tokenStore: $0.authTokenStore(),
+                keyValueStore: $0.pKeyValueStore()
+            )
+        }
+        .inObjectScope(.container)
         container.register(LocationService.self) { resolver in
             LocationService(isDeviceCompromised: {
                 #if targetEnvironment(simulator)
