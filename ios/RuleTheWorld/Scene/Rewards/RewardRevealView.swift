@@ -32,7 +32,9 @@ struct RewardRevealView<Card: View>: View {
 
     var body: some View {
         ZStack {
-            Color(uiColor: .systemBackground)
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .overlay(Color.black.opacity(0.35))
             Circle()
                 .fill(
                     RadialGradient(

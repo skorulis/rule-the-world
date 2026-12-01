@@ -19,23 +19,26 @@ struct ShopView: View {
             boxes
         }
         .task { await model.load() }
-        .fullScreenCover(
-            isPresented: Binding(get: { reveal != nil }, set: { if !$0 { reveal = nil } })
-        ) {
-            RewardRevealView(
-                phase: reveal ?? .opening,
-                accent: model.openedBox?.topRarity.color ?? .purple,
-                box: model.openedBox.map { Image($0.box.imageName) } ?? Image("ChestCommon"),
-                onDone: {
-                    reveal = nil
-                    model.openedBox = nil
-                },
-                card: {
-                    if let openedBox = model.openedBox {
-                        LootBoxRewardFan(openedBox: openedBox)
+        .overlay {
+            if reveal != nil {
+                RewardRevealView(
+                    phase: reveal ?? .opening,
+                    accent: model.openedBox?.topRarity.color ?? .purple,
+                    box: model.openedBox.map { Image($0.box.imageName) } ?? Image("ChestCommon"),
+                    onDone: {
+                        withAnimation {
+                            reveal = nil
+                            model.openedBox = nil
+                        }
+                    },
+                    card: {
+                        if let openedBox = model.openedBox {
+                            LootBoxRewardFan(openedBox: openedBox)
+                        }
                     }
-                }
-            )
+                )
+                .transition(.opacity)
+            }
         }
         .alert(
             "Drop rates",
@@ -126,12 +129,12 @@ struct ShopView: View {
     }
 
     private func open(_ box: LootBoxDefinition) {
-        reveal = .opening
+        withAnimation { reveal = .opening }
         Task {
             let started = Date.now
             await model.purchase(box: box, count: 1)
             guard model.openedBox != nil else {
-                reveal = nil
+                withAnimation { reveal = nil }
                 return
             }
             let remaining = Self.minimumOpening - .seconds(started.distance(to: .now))
