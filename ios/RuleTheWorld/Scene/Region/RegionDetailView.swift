@@ -24,9 +24,11 @@ struct RegionDetailView: View {
                         definition: model.rankDefinition(for: leader),
                         rankName: model.rankName(for: leader)
                     )
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 }
+                .listStyle(.plain)
             } else {
                 ContentUnavailableView(
                     "No ranked users",

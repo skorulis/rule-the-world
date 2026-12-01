@@ -15,7 +15,7 @@ struct DeleteAccountView: View {
                             .font(.callout)
                     }
                 }
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
@@ -48,7 +48,7 @@ struct DeleteAccountView: View {
                 .buttonStyle(GoldButtonStyle(fillsWidth: true))
                 .disabled(!model.canDelete || model.isDeleting)
             }
-            .listRowInsets(EdgeInsets())
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         }

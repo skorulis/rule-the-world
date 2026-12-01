@@ -15,7 +15,7 @@ struct BannerEditorView: View {
             Section {
                 preview
             }
-            .listRowInsets(EdgeInsets())
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             Section {
@@ -30,7 +30,7 @@ struct BannerEditorView: View {
                     }
                 }
             }
-            .listRowInsets(EdgeInsets())
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             Section {
@@ -44,7 +44,7 @@ struct BannerEditorView: View {
                     VStack(spacing: 12) { actions }
                 }
             }
-            .listRowInsets(EdgeInsets())
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         }

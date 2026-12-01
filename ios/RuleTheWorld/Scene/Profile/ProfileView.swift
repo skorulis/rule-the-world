@@ -10,14 +10,14 @@ struct ProfileView: View {
         StandardListLayout("Profile") {
             Section {
                 identityCard
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
             if model.visitedHexCount != nil || model.ownedHexCount != nil {
                 Section {
                     ProfileStatsCard(visited: model.visitedHexCount, owned: model.ownedHexCount)
-                        .listRowInsets(EdgeInsets())
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
@@ -36,7 +36,7 @@ struct ProfileView: View {
                         }
                     }
                 }
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
@@ -57,7 +57,7 @@ struct ProfileView: View {
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
@@ -67,7 +67,7 @@ struct ProfileView: View {
                 }
                 .disabled(model.isSigningOut)
                 .buttonStyle(GoldButtonStyle(fillsWidth: true))
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
@@ -76,7 +76,7 @@ struct ProfileView: View {
                     coordinator?.push(MainPath.deleteAccount)
                 }
                 .buttonStyle(ParchmentButtonStyle())
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
@@ -86,7 +86,7 @@ struct ProfileView: View {
                         coordinator?.push(MainPath.visitLog)
                     }
                 }
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }

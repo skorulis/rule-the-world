@@ -16,6 +16,7 @@ struct TitlesHelpView: View {
                     Image(systemName: "list.bullet")
                 }
             }
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             Section("Limited titles") {
                 Label {
                     Text("Some titles only allow a limited number of holders, either a fixed count or a percentage of a region's visitors. Meeting the requirements doesn't guarantee the title — you also have to outrank the competition.")
@@ -23,6 +24,7 @@ struct TitlesHelpView: View {
                     Image(systemName: "person.3")
                 }
             }
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             Section("Stipends") {
                 Label {
                     Text("Titles marked with a coin grant a daily stipend. The higher the title, the bigger the payout.")
@@ -34,7 +36,9 @@ struct TitlesHelpView: View {
                 }
                 .font(.title3)
             }
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         }
+        .listStyle(.plain)
         .navigationTitle("About titles")
         .navigationBarTitleDisplayMode(.inline)
     }

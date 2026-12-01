@@ -97,10 +97,10 @@ struct TitleCell: View {
             TitleCell(item: item)
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 10, bottom: 4, trailing: 10))
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         }
     }
-    .listStyle(.insetGrouped)
+    .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .background(Color(red: 0.2, green: 0.12, blue: 0.13))
     .environment(\.colorScheme, .light)

@@ -39,12 +39,13 @@ struct StandardListLayout<Content: View, HeaderActions: View>: View {
                     Group {
                         content
                     }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                     .listRowBackground(
                         LinearGradient(colors: ParchmentPalette.colors, startPoint: .top, endPoint: .bottom)
                     )
                     .tint(Color(red: 0.3, green: 0.15, blue: 0.08))
                 }
-                .listStyle(.insetGrouped)
+                .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .environment(\.colorScheme, .light)
                 .onAppear {
@@ -198,7 +199,7 @@ private struct StandardListPreviewRenderer: CoordinatorPathRenderer {
                     SquareCell(title: "Shop", icon: "Shop", value: 1_086)
                     SquareCell(title: "Titles", icon: "HexOwned", value: 5)
                 }
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }

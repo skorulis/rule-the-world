@@ -10,6 +10,7 @@ struct HexVisitLogListView: View {
                 Section {
                     Text(errorMessage)
                         .foregroundStyle(.red)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 }
             }
             ForEach(model.entries, id: \.id) { entry in
@@ -23,8 +24,10 @@ struct HexVisitLogListView: View {
                         .font(.caption)
                         .monospaced()
                 }
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             }
         }
+        .listStyle(.plain)
         .navigationTitle("Visit Log")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
