@@ -8,6 +8,9 @@ import UserNotifications
 extension Notification.Name {
     /// Posted by `AppDelegate` with the APNs device token `Data` as the object.
     static let apnsDeviceTokenReceived = Notification.Name("apnsDeviceTokenReceived")
+    /// Posted by `AppDelegate` when a remote notification arrives while the app is
+    /// foregrounded, with `title`/`body` strings in `userInfo`.
+    static let remoteNotificationReceived = Notification.Name("remoteNotificationReceived")
 }
 
 @Observable
@@ -24,6 +27,7 @@ final class PushNotificationService {
     private let service: AuthenticatedService
     private let tokenStore: AuthTokenStore
     private let keyValueStore: PKeyValueStore
+    private let notificationService: NotificationService
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var cachedToken: String?
     /// Mirrored from the key-value store so `shouldAsk` participates in observation.
@@ -50,10 +54,16 @@ final class PushNotificationService {
         #endif
     }
 
-    init(service: AuthenticatedService, tokenStore: AuthTokenStore, keyValueStore: PKeyValueStore) {
+    init(
+        service: AuthenticatedService,
+        tokenStore: AuthTokenStore,
+        keyValueStore: PKeyValueStore,
+        notificationService: NotificationService
+    ) {
         self.service = service
         self.tokenStore = tokenStore
         self.keyValueStore = keyValueStore
+        self.notificationService = notificationService
         self.asked = keyValueStore.string(forKey: Self.askedKey) != nil
         self.pushEnabled = keyValueStore.string(forKey: Self.enabledKey) != "false"
         observers = [
@@ -63,6 +73,13 @@ final class PushNotificationService {
                 MainActor.assumeIsolated {
                     guard let data = notification.object as? Data else { return }
                     self?.handleDeviceToken(data)
+                }
+            },
+            NotificationCenter.default.addObserver(
+                forName: .remoteNotificationReceived, object: nil, queue: .main
+            ) { [weak self] notification in
+                MainActor.assumeIsolated {
+                    self?.handleRemoteNotification(notification)
                 }
             },
         ]
@@ -127,6 +144,15 @@ final class PushNotificationService {
     private func markAsked() {
         asked = true
         keyValueStore.set("true", forKey: Self.askedKey)
+    }
+
+    /// Presents a foregrounded push through the in-app notification UI.
+    private func handleRemoteNotification(_ notification: Notification) {
+        let userInfo = notification.userInfo ?? [:]
+        let title = userInfo["title"] as? String ?? ""
+        let body = userInfo["body"] as? String ?? ""
+        guard !title.isEmpty || !body.isEmpty else { return }
+        notificationService.show(AppNotification(title: title.isEmpty ? "Rule the World" : title, message: body))
     }
 
     private func handleDeviceToken(_ data: Data) {

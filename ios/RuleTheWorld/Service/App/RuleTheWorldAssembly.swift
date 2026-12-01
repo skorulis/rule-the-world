@@ -173,7 +173,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         container.register(PushNotificationService.self) {
             PushNotificationService(
                 service: $0.authenticatedService(), tokenStore: $0.authTokenStore(),
-                keyValueStore: $0.pKeyValueStore()
+                keyValueStore: $0.pKeyValueStore(), notificationService: $0.notificationService()
             )
         }
         .inObjectScope(.container)
