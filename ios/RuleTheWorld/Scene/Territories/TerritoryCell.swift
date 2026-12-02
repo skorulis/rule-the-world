@@ -1,7 +1,7 @@
 import SwiftUI
 
-struct TitleCell: View {
-    let item: TitlesViewModel.Item
+struct TerritoryCell: View {
+    let item: TerritoriesViewModel.Item
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -52,20 +52,20 @@ struct TitleCell: View {
     }
 }
 
-#Preview("All title rarities") {
+#Preview("All rank rarities") {
     ScrollView {
         VStack(spacing: 16) {
             ForEach(Rarity.allCases, id: \.self) { rarity in
-                TitleCell(item: TitlesViewModel.Item(
+                TerritoryCell(item: TerritoriesViewModel.Item(
                     id: rarity.rawValue, number: 1, type: "suburb", ranks: [],
                     name: "\(rarity.displayName) Councillor of the Northern Territories",
                     icon: "RankCouncillor", rarity: rarity,
                     regionName: "Northern Territories", detail: nil, visited: 23, owned: 17, stipend: 9
                 ))
             }
-            TitleCell(item: TitlesViewModel.Item(
+            TerritoryCell(item: TerritoriesViewModel.Item(
                 id: "unknown", number: 12, type: "global", ranks: [],
-                name: "Title #12", icon: nil, rarity: nil,
+                name: "Rank #12", icon: nil, rarity: nil,
                 regionName: "World", detail: nil, visited: 6, owned: 6, stipend: nil
             ))
         }
@@ -78,23 +78,23 @@ struct TitleCell: View {
 #Preview {
     List {
         ForEach([
-            TitlesViewModel.Item(
+            TerritoriesViewModel.Item(
                 id: "suburb:1", number: 3, type: "suburb", ranks: [],
                 name: "Sydney Councillor", icon: "RankCouncillor", rarity: .epic,
                 regionName: "Sydney", detail: nil, visited: 23, owned: 17, stipend: 9
             ),
-            TitlesViewModel.Item(
+            TerritoriesViewModel.Item(
                 id: "country:au", number: 7, type: "country", ranks: [],
                 name: "Australian Yeoman", icon: "RankYeoman", rarity: .common,
                 regionName: "Australia", detail: nil, visited: 23, owned: 17, stipend: 15
             ),
-            TitlesViewModel.Item(
+            TerritoriesViewModel.Item(
                 id: "global:1", number: 12, type: "global", ranks: [],
                 name: "American Crofter", icon: "RankCrofter", rarity: nil,
                 regionName: "World", detail: nil, visited: 6, owned: 6, stipend: nil
             ),
         ]) { item in
-            TitleCell(item: item)
+            TerritoryCell(item: item)
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))

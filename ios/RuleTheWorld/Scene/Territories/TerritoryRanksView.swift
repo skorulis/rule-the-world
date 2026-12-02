@@ -1,7 +1,7 @@
 import SwiftUI
 
-struct RegionTitlesView: View {
-    let item: TitlesViewModel.Item
+struct TerritoryRanksView: View {
+    let item: TerritoriesViewModel.Item
 
     var body: some View {
         StandardListLayout(item.regionName, scrollTarget: item.number) {
@@ -47,8 +47,8 @@ struct RegionTitlesView: View {
                     .listRowBackground(Color.clear)
                 }
             } footer: {
-                Text("Limited titles depend on competition. "
-                    + "Meeting the minimum requirements does not guarantee a title.")
+                Text("Limited ranks depend on competition. "
+                    + "Meeting the minimum requirements does not guarantee a rank.")
             }
         }
     }
@@ -71,13 +71,13 @@ struct RegionTitlesView: View {
 }
 
 #Preview {
-    RegionTitlesView(
-        item: TitlesViewModel.Item(
+    TerritoryRanksView(
+        item: TerritoriesViewModel.Item(
             id: "suburb:1", number: 3, type: "suburb",
             ranks: [
                 RankDefinition(
                     number: 1, name: "Mayor", rarity: .legendary,
-                    description: "The most decorated title in the region.",
+                    description: "The most decorated rank in the region.",
                     icon: "RankMayor", minOwnership: 50, minVisits: 60,
                     maxQuantity: 1, maxPercentage: nil, stipend: 50
                 ),

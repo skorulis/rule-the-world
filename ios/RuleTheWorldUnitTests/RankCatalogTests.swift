@@ -51,7 +51,7 @@ struct RankCatalogTests {
         }
     }
 
-    @Test @MainActor func bundledCatalogContainsCountryTitles() {
+    @Test @MainActor func bundledCatalogContainsCountryRanks() {
         let catalog = RankCatalog(bundle: Bundle(for: ProfileViewModel.self))
         #expect(catalog.definition(for: 1, type: "country")?.name == "King")
         #expect(catalog.definition(for: 15, type: "country")?.name == "Wanderer")

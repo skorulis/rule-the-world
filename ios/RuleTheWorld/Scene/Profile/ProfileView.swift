@@ -56,9 +56,9 @@ struct ProfileView: View {
                             .frame(maxWidth: .infinity)
                     }
                     Button {
-                        coordinator?.push(MainPath.titles)
+                        coordinator?.push(MainPath.territories)
                     } label: {
-                        SquareCell(title: "Titles", icon: "HexOwned", value: model.titleCount ?? 0)
+                        SquareCell(title: "Territories", icon: "HexOwned", value: model.territoryCount ?? 0)
                             .frame(maxWidth: .infinity)
                     }
                 }

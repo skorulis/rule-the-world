@@ -4,8 +4,8 @@ import Testing
 @testable import RuleTheWorld
 
 @MainActor
-struct TitlesViewModelTests {
-    private func makeModel(seededBody: String? = nil, session: FakeURLSession) -> TitlesViewModel {
+struct TerritoriesViewModelTests {
+    private func makeModel(seededBody: String? = nil, session: FakeURLSession) -> TerritoriesViewModel {
         let tokens = AuthTokenStore(keyValueStore: InMemoryKeyValueStore())
         tokens.save("session-token")
         let store = ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore())
@@ -13,7 +13,7 @@ struct TitlesViewModelTests {
            let summary = try? JSONDecoder().decode(ProfileSummary.self, from: Data(seededBody.utf8)) {
             store.save(summary)
         }
-        return TitlesViewModel(
+        return TerritoriesViewModel(
             profileService: ProfileService(
                 service: AuthenticatedService(tokenStore: tokens, urlSession: session),
                 store: store, session: AccountSession()
@@ -30,7 +30,7 @@ struct TitlesViewModelTests {
         )
     }
 
-    private func makeModel(body: String) -> TitlesViewModel {
+    private func makeModel(body: String) -> TerritoriesViewModel {
         makeModel(session: FakeURLSession { request in
             #expect(request.url?.path == "/api/me")
             return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200,
@@ -38,7 +38,7 @@ struct TitlesViewModelTests {
         })
     }
 
-    @Test func resolvesTitlesSortsAndDeduplicatesByRegion() async {
+    @Test func resolvesRanksSortsAndDeduplicatesByRegion() async {
         let model = makeModel(body: #"""
             {"rankings":[
             {"id":1,"type":"country","number":15},
@@ -72,13 +72,13 @@ struct TitlesViewModelTests {
         await model.load()
         #expect(model.items.map(\.number) == [1, 15, 16, 17])
         #expect(model.items.map(\.rarity) == [.legendary, .common, nil, nil])
-        #expect(model.items[2].name == "Title #16")
+        #expect(model.items[2].name == "Rank #16")
         #expect(model.items[2].regionName == "Region #99")
         #expect(model.items[2].detail == nil)
         #expect(model.items[3].id == "country:99")
     }
 
-    @Test func globalTitleResolvesWorldNameAndIconWithoutCollidingWithCountry() async {
+    @Test func globalRankResolvesWorldNameAndIconWithoutCollidingWithCountry() async {
         let model = makeModel(body: #"""
             {"rankings":[
             {"id":1,"type":"global","number":1,"visited":12000,"owned":10000},
@@ -118,13 +118,13 @@ struct TitlesViewModelTests {
         #expect(global?.visited == 20000)
         let state = model.items.first { $0.id == "state:99" }
         #expect(state?.ranks.isEmpty == true)
-        #expect(state?.name == "Title #16")
+        #expect(state?.name == "Rank #16")
         #expect(state?.visited == nil)
         #expect(state?.owned == nil)
         let unknown = model.items.first { $0.id == "country:99" }
         #expect(unknown?.ranks.map(\.number) == [1, 15])
         #expect(unknown?.number == 17)
-        #expect(unknown?.name == "Title #17")
+        #expect(unknown?.name == "Rank #17")
     }
 
     @Test func cachedSummaryPopulatesItemsWhenFetchFails() async {
@@ -136,7 +136,7 @@ struct TitlesViewModelTests {
         #expect(model.items.map(\.id) == ["country:1"])
         #expect(model.items.map(\.name) == ["Zedlandian King"])
         #expect(model.hasLoaded)
-        #expect(model.message != nil)
+        #expect(model.message == "Couldn't load your territories. Please try again.")
         #expect(!model.isLoading)
     }
 
@@ -156,7 +156,7 @@ struct TitlesViewModelTests {
                                             httpVersion: nil, headerFields: nil)!)
         })
         await model.load()
-        #expect(model.message != nil)
+        #expect(model.message == "Couldn't load your territories. Please try again.")
         #expect(!model.hasLoaded)
         #expect(!model.isLoading)
         status = 200
@@ -166,7 +166,7 @@ struct TitlesViewModelTests {
         status = 500
         await model.load()
         #expect(model.items.count == 1)
-        #expect(model.message != nil)
+        #expect(model.message == "Couldn't load your territories. Please try again.")
         status = 200
         body = "{}"
         await model.load()

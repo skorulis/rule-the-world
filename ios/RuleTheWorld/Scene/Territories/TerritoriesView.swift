@@ -1,13 +1,13 @@
 import ASKCoordinator
 import SwiftUI
 
-struct TitlesView: View {
+struct TerritoriesView: View {
     @Environment(\.coordinator) private var coordinator
-    @State var model: TitlesViewModel
+    @State var model: TerritoriesViewModel
     @State private var isHelpPresented = false
 
     var body: some View {
-        StandardListLayout("Titles") {
+        StandardListLayout("Territories") {
             if let message = model.message, !model.items.isEmpty {
                 Section {
                     Text(message).foregroundStyle(.secondary)
@@ -19,9 +19,9 @@ struct TitlesView: View {
                 Section {
                     ForEach(group.items) { item in
                         Button {
-                            coordinator?.push(MainPath.regionTitles(item))
+                            coordinator?.push(MainPath.territoryRanks(item))
                         } label: {
-                            TitleCell(item: item)
+                            TerritoryCell(item: item)
                         }
                         .buttonStyle(.plain)
                         .listRowSeparator(.hidden)
@@ -52,11 +52,11 @@ struct TitlesView: View {
             if model.items.isEmpty {
                 ParchmentPanel {
                     if model.isLoading || (!model.hasLoaded && model.message == nil) {
-                        ProgressView("Loading titles…")
+                        ProgressView("Loading territories…")
                             .frame(maxWidth: .infinity)
                     } else if let message = model.message {
                         ContentUnavailableView {
-                            Label("Unable to load titles", systemImage: "exclamationmark.triangle")
+                            Label("Unable to load territories", systemImage: "exclamationmark.triangle")
                         } description: {
                             Text(message)
                         } actions: {
@@ -65,9 +65,9 @@ struct TitlesView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     } else {
                         ContentUnavailableView(
-                            "No titles yet",
+                            "No territories yet",
                             systemImage: "crown",
-                            description: Text("Titles you are awarded will appear here.")
+                            description: Text("Territories where you earn a rank will appear here.")
                         )
                         .fixedSize(horizontal: false, vertical: true)
                     }
@@ -79,7 +79,7 @@ struct TitlesView: View {
         }
         .sheet(isPresented: $isHelpPresented) {
             NavigationStack {
-                TitlesHelpView()
+                TerritoriesHelpView()
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { isHelpPresented = false }
@@ -92,7 +92,7 @@ struct TitlesView: View {
         .refreshable { await model.load() }
     }
 
-    private var rarityGroups: [(rarity: Rarity?, items: [TitlesViewModel.Item])] {
+    private var rarityGroups: [(rarity: Rarity?, items: [TerritoriesViewModel.Item])] {
         Dictionary(grouping: model.items, by: \.rarity)
             .sorted { a, b in
                 guard let left = a.key else { return false }

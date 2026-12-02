@@ -79,7 +79,7 @@ describe("calculateRankings", () => {
     ]);
   });
 
-  it("allocates global titles independently with one emperor and worldwide totals", async () => {
+  it("allocates global ranks independently with one emperor and worldwide totals", async () => {
     execute.mockResolvedValueOnce([]).mockResolvedValueOnce([
       { user_id: "a", type: "global", region: "1", visited: 12000, owned: 11000, score: 22000 },
       { user_id: "b", type: "global", region: "1", visited: 11000, owned: 10000, score: 20000 },

@@ -96,7 +96,7 @@ describe("GET /api/me", () => {
     expect(query.params).toEqual(["u1"]);
   });
 
-  it("preserves ranking array order, counts, and title stipend", async () => {
+  it("preserves ranking array order, counts, and rank stipend", async () => {
     const rankings = [
       { id: 1, type: "global", number: 1, visited: 12000, owned: 11000 },
       { id: 1, type: "country", number: 1, visited: 6000, owned: 5500 },

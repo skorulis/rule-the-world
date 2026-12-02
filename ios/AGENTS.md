@@ -14,6 +14,8 @@
 
 ## Player-facing terminology
 
+- Use **Territories** for the region-based collection (world, countries, states, and suburbs), and **rank/ranks** for positions such as King within each territory. Do not call the feature or ranks titles.
+
 - Use **tile/tiles** for individual map units and **territory** for collectively controlled land. Follow the repository README's terminology convention, including accessibility labels, permission prompts, descriptions, and errors. Internal H3 identifiers and API/data keys may retain their existing names.
 
 ## Verification

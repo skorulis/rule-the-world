@@ -11,7 +11,7 @@ final class HexVisitSyncService {
     private let tokenStore: AuthTokenStore
     private let profileStore: ProfileSummaryStore?
     private let notificationService: NotificationService?
-    private let titleNotifications: TitleNotificationBuilder
+    private let rankNotifications: RankNotificationBuilder
     private let waitForNextCheck: () async throws -> Void
     @ObservationIgnored private var syncRequests: AsyncStream<Void>.Continuation?
     private var runID: UUID?
@@ -25,7 +25,7 @@ final class HexVisitSyncService {
         tokenStore: AuthTokenStore,
         profileStore: ProfileSummaryStore? = nil,
         notificationService: NotificationService? = nil,
-        titleNotifications: TitleNotificationBuilder = .init(catalog: RankCatalog(), regionNames: RegionNameCatalog()),
+        rankNotifications: RankNotificationBuilder = .init(catalog: RankCatalog(), regionNames: RegionNameCatalog()),
         waitForNextCheck: @escaping () async throws -> Void = { try await Task.sleep(for: .seconds(600)) }
     ) {
         self.store = store
@@ -34,7 +34,7 @@ final class HexVisitSyncService {
         self.tokenStore = tokenStore
         self.profileStore = profileStore
         self.notificationService = notificationService
-        self.titleNotifications = titleNotifications
+        self.rankNotifications = rankNotifications
         self.waitForNextCheck = waitForNextCheck
     }
 
@@ -166,7 +166,7 @@ final class HexVisitSyncService {
     private func applyRankings(_ rankings: [ProfileSummary.Ranking], previous: [ProfileSummary.Ranking]?) {
         profileStore?.update(rankings: rankings)
         guard let previous, let notificationService else { return }
-        for notification in titleNotifications.notifications(from: previous, to: rankings) {
+        for notification in rankNotifications.notifications(from: previous, to: rankings) {
             notificationService.show(notification)
         }
     }

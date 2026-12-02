@@ -10,8 +10,8 @@ enum MainPath: CoordinatorPath {
     case deleteAccount
     case bannerEditor(String)
     case powerUpInventory(PowerUpInventoryViewModel)
-    case titles
-    case regionTitles(TitlesViewModel.Item)
+    case territories
+    case territoryRanks(TerritoriesViewModel.Item)
     case shop
     case dailyQuests
     case privacyPolicy
@@ -36,10 +36,10 @@ enum MainPath: CoordinatorPath {
             "bannerEditor:\(userID)"
         case .powerUpInventory:
             "powerUpInventory"
-        case .titles:
-            "titles"
-        case let .regionTitles(item):
-            "regionTitles:\(item.id)"
+        case .territories:
+            "territories"
+        case let .territoryRanks(item):
+            "territoryRanks:\(item.id)"
         case .dailyQuests:
             "dailyQuests"
         case .privacyPolicy:

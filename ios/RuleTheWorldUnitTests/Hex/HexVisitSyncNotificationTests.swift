@@ -5,7 +5,7 @@ import Testing
 @testable import RuleTheWorld
 
 extension HexVisitSyncServiceTests {
-    @Test func successfulSyncQueuesTitlePromotionOnlyOnce() async throws {
+    @Test func successfulSyncQueuesRankPromotionOnlyOnce() async throws {
         let store = HexVisitLogStore(database: try AppDatabase.inMemory())
         _ = try await store.record(entry())
         let uploader = VisitUploadSession()
@@ -29,7 +29,7 @@ extension HexVisitSyncServiceTests {
         )
         try await sync.syncPendingVisits()
         #expect(notifications.count == 1)
-        #expect(notifications.first?.title == "New title!")
+        #expect(notifications.first?.title == "New rank!")
         #expect(profile.summary?.rankings.first?.number == 1)
         notificationService.didDismiss(id: try #require(notifications.first).id, sessionID: presentationSession)
         _ = try await store.record(entry(cell: 0x8A283082872FFFF))
@@ -39,7 +39,7 @@ extension HexVisitSyncServiceTests {
     }
 
     @Test(arguments: [true, false])
-    func failedOrChangedSessionDoesNotAnnounceTitles(changedSession: Bool) async throws {
+    func failedOrChangedSessionDoesNotAnnounceRanks(changedSession: Bool) async throws {
         let store = HexVisitLogStore(database: try AppDatabase.inMemory())
         _ = try await store.record(entry())
         let uploader = VisitUploadSession()
@@ -71,11 +71,11 @@ extension HexVisitSyncServiceTests {
     }
 
     @Test(arguments: [true, false])
-    func missingProfileLoadsBaselineBeforeAnnouncingTitles(hasExistingTitle: Bool) async throws {
+    func missingProfileLoadsBaselineBeforeAnnouncingRanks(hasExistingRank: Bool) async throws {
         let store = HexVisitLogStore(database: try AppDatabase.inMemory())
         _ = try await store.record(entry())
         let uploader = VisitUploadSession()
-        if hasExistingTitle {
+        if hasExistingRank {
             uploader.profileData = Data(#"{"rankings":[{"id":7,"type":"country","number":1}]}"#.utf8)
         }
         uploader.rankings = [ProfileSummary.Ranking(id: 7, type: "country", number: 1, visited: 5, owned: 3)]
@@ -90,7 +90,7 @@ extension HexVisitSyncServiceTests {
         )
         try await sync.syncPendingVisits()
         #expect(uploader.profileRequests == 1)
-        #expect(notifications.count == (hasExistingTitle ? 0 : 1))
+        #expect(notifications.count == (hasExistingRank ? 0 : 1))
         #expect(profile.summary?.rankings.first?.number == 1)
     }
 }

@@ -19,7 +19,7 @@ final class ProfileViewModel {
     private(set) var ownedHexCount: Int?
     private(set) var coins: Int?
     private(set) var powerUpCount: Int?
-    private(set) var titleCount: Int?
+    private(set) var territoryCount: Int?
     private(set) var userName: String?
 
     @Resolvable<Resolver>
@@ -49,7 +49,7 @@ final class ProfileViewModel {
         visitedHexCount = summary.visited
         ownedHexCount = summary.owned
         powerUpCount = summary.powerups.values.reduce(0, +)
-        titleCount = Set(summary.rankings.map { "\($0.type):\($0.id)" }).count
+        territoryCount = Set(summary.rankings.map { "\($0.type):\($0.id)" }).count
         dailyReward.update(availableAt: summary.dailyRewardAvailableAt)
         stipend.update(availableAt: summary.stipendAvailableAt, amount: summary.stipend)
         coins = summary.coins

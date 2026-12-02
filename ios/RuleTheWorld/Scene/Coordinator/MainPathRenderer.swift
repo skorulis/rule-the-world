@@ -29,8 +29,8 @@ struct MainPathRenderer: CoordinatorPathRenderer {
         case .deleteAccount: .deleteAccount
         case .bannerEditor: .bannerEditor
         case .powerUpInventory: .inventory
-        case .titles: .titles
-        case .regionTitles: .regionTitles
+        case .territories: .territories
+        case .territoryRanks: .territoryRanks
         case .dailyQuests: .dailyQuests
         case .shop: .shop
         case .notificationSettings: .notificationSettings
@@ -74,10 +74,10 @@ struct MainPathRenderer: CoordinatorPathRenderer {
                         Button("Done") { coordinator.dismiss() }
                     }
                 }
-        case .titles:
-            TitlesView(model: TitlesViewModel.make(resolver: resolver))
-        case let .regionTitles(item):
-            RegionTitlesView(item: item)
+        case .territories:
+            TerritoriesView(model: TerritoriesViewModel.make(resolver: resolver))
+        case let .territoryRanks(item):
+            TerritoryRanksView(item: item)
         case .dailyQuests:
             DailyQuestsView(model: DailyQuestsViewModel.make(resolver: resolver))
         case .shop:

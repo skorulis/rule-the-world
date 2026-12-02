@@ -24,8 +24,9 @@ struct AnalyticsConfiguration: Equatable {
 
 enum AnalyticsScreen: String {
     case onboarding, login, bannerSetup = "banner_setup", locationPermission = "location_permission"
-    case notificationPermission = "notification_permission", map, profile, stats, shop, inventory, titles
-    case regionTitles = "region_titles", dailyQuests = "daily_quests", visitLog = "visit_log"
+    case notificationPermission = "notification_permission", map, profile, stats, shop, inventory
+    case territories = "titles", territoryRanks = "region_titles"
+    case dailyQuests = "daily_quests", visitLog = "visit_log"
     case bannerEditor = "banner_editor", deleteAccount = "delete_account"
     case notificationSettings = "notification_settings", privacyPolicy = "privacy_policy"
 }

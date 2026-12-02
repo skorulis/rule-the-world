@@ -56,11 +56,11 @@ struct SquareCell: View {
     VStack(spacing: 24) {
         HStack(spacing: 12) {
             SquareCell(title: "Shop", icon: "Shop", value: 1_086)
-            SquareCell(title: "Titles", icon: "HexOwned", value: 5)
+            SquareCell(title: "Territories", icon: "HexOwned", value: 5)
         }
         HStack(spacing: 12) {
             SquareCell(title: "Shop", icon: "Shop", value: 12_345_678)
-            SquareCell(title: "Titles", icon: "HexOwned", value: 0)
+            SquareCell(title: "Territories", icon: "HexOwned", value: 0)
         }
     }
     .padding(20)

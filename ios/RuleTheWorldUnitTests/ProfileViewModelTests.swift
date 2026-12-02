@@ -77,7 +77,7 @@ struct ProfileViewModelTests {
         #expect(model.ownedHexCount == nil)
     }
 
-    @Test func countsUniqueTitlesMatchingTheTitlesScreen() async throws {
+    @Test func countsUniqueTerritoriesMatchingTheTerritoriesScreen() async throws {
         let (model, _) = try makeModel { request in
             (Data("""
                 {"rankings":[
@@ -89,18 +89,18 @@ struct ProfileViewModelTests {
                 {"id":2,"type":"country","number":0}]}
                 """.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
-        #expect(model.titleCount == nil)
+        #expect(model.territoryCount == nil)
         await model.load()
-        #expect(model.titleCount == 3)
+        #expect(model.territoryCount == 3)
     }
 
-    @Test func loadsZeroTitlesWhenRankingsAreEmpty() async throws {
+    @Test func loadsZeroTerritoriesWhenRankingsAreEmpty() async throws {
         let (model, _) = try makeModel { request in
             (Data(#"{"rankings":[]}"#.utf8),
              HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         await model.load()
-        #expect(model.titleCount == 0)
+        #expect(model.territoryCount == 0)
     }
 
     @Test func forwardsDailyRewardAvailabilityToTheDailyRewardModel() async throws {

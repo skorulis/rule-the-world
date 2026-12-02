@@ -5,7 +5,7 @@ import Observation
 
 @Observable
 @MainActor
-final class TitlesViewModel {
+final class TerritoriesViewModel {
     struct Item: Identifiable {
         let id: String
         let number: Int
@@ -52,7 +52,7 @@ final class TitlesViewModel {
             message = nil
         } catch {
             guard !Task.isCancelled else { return }
-            message = "Couldn't load your titles. Please try again."
+            message = "Couldn't load your territories. Please try again."
         }
     }
 
@@ -69,7 +69,7 @@ final class TitlesViewModel {
                 type: ranking.type,
                 ranks: catalog.definitions(for: ranking.type),
                 name: definition.map { "\(qualifier(for: ranking, regionName: regionName)) \($0.name)" }
-                    ?? "Title #\(ranking.number)",
+                    ?? "Rank #\(ranking.number)",
                 icon: definition?.icon,
                 rarity: definition?.rarity,
                 regionName: regionName,

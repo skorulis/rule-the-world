@@ -1,6 +1,6 @@
 import Foundation
 
-struct TitleNotificationBuilder {
+struct RankNotificationBuilder {
     let catalog: RankCatalog
     let regionNames: RegionNameCatalog
 
@@ -20,11 +20,11 @@ struct TitleNotificationBuilder {
                   seen.insert(key).inserted,
                   previousRanks[key].map({ ranking.number < $0 }) ?? true else { return nil }
             let definition = catalog.definition(for: ranking.number, type: ranking.type)
-            let name = definition?.name ?? "Title #\(ranking.number)"
+            let name = definition?.name ?? "Rank #\(ranking.number)"
             let region = ranking.type == "global" ? "World" : regionNames.name(for: ranking.id) ?? "Region #\(ranking.id)"
             return AppNotification(
-                title: "New title!",
-                message: "You have gained the title of \(name) in \(region)",
+                title: "New rank!",
+                message: "You have gained the rank of \(name) in \(region)",
                 icon: definition?.icon,
                 rarity: definition?.rarity
             )

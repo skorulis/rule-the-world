@@ -9,7 +9,7 @@ struct DeleteAccountView: View {
                 TitledParchmentPanel("Permanent deletion") {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Deleting your account removes every trace of you from the server: "
-                             + "your profile, tiles, territory, titles, and coins. This cannot be undone.")
+                             + "your profile, tiles, territories, ranks, and coins. This cannot be undone.")
                             .font(.callout)
                         Text("You can sign up again with the same email, but you will start from nothing.")
                             .font(.callout)

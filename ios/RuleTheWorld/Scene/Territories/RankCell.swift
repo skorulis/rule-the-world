@@ -30,7 +30,7 @@ struct RankCell: View {
         Image(systemName: "checkmark.circle.fill")
             .font(.title3)
             .foregroundStyle(.white, Color(red: 0.2, green: 0.6, blue: 0.3))
-            .accessibilityLabel("Your current title")
+            .accessibilityLabel("Your current rank")
     }
 
     @ViewBuilder
@@ -51,9 +51,9 @@ struct RankCell: View {
                 .foregroundStyle(.secondary)
         }
         if let quantity = rank.maxQuantity {
-            Text("Maximum title holders: \(quantity.formatted())")
+            Text("Maximum rank holders: \(quantity.formatted())")
         } else if let percentage = rank.maxPercentage {
-            Text("Title holders limited to \(percentage.formatted())% of regional visitors (minimum 1 holder).")
+            Text("Rank holders limited to \(percentage.formatted())% of regional visitors (minimum 1 holder).")
         }
     }
 
@@ -76,7 +76,7 @@ struct RankCell: View {
     }
 }
 
-#Preview("Rank rarities and current title") {
+#Preview("Rank rarities and current rank") {
     ScrollView {
         VStack(spacing: 16) {
             ForEach(Rarity.allCases, id: \.self) { rarity in
@@ -84,7 +84,7 @@ struct RankCell: View {
                     RankCell(
                         rank: RankDefinition(
                             number: 1, name: "\(rarity.displayName) Keeper of the Northern Territories",
-                            rarity: rarity, description: "A distinguished regional title.",
+                            rarity: rarity, description: "A distinguished regional rank.",
                             icon: "RankCouncillor", minOwnership: 17, minVisits: 23,
                             maxQuantity: nil, maxPercentage: 5, stipend: 9
                         ),

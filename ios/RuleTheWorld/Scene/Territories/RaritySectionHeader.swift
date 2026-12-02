@@ -16,7 +16,7 @@ struct RaritySectionHeader: View {
             rule
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(rarity.displayName) titles")
+        .accessibilityLabel("\(rarity.displayName) ranks")
     }
 
     private var rule: some View {
@@ -36,7 +36,7 @@ struct RaritySectionHeader: View {
     List {
         ForEach(Rarity.allCases.reversed(), id: \.self) { rarity in
             Section {
-                Text("A title")
+                Text("A rank")
             } header: {
                 RaritySectionHeader(rarity: rarity)
                     .textCase(nil)

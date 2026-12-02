@@ -161,7 +161,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
                 tokenStore: $0.authTokenStore(),
                 profileStore: $0.profileSummaryStore(),
                 notificationService: $0.notificationService(),
-                titleNotifications: TitleNotificationBuilder(
+                rankNotifications: RankNotificationBuilder(
                     catalog: $0.rankCatalog(), regionNames: $0.regionNameCatalog()
                 )
             )
@@ -247,7 +247,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         container.register(BannerEditorViewModel.self) { (resolver: Resolver, userID: String) in
             BannerEditorViewModel.make(resolver: resolver, userID: userID)
         }
-        container.register(TitlesViewModel.self) { TitlesViewModel.make(resolver: $0) }
+        container.register(TerritoriesViewModel.self) { TerritoriesViewModel.make(resolver: $0) }
         container.register(DailyQuestsViewModel.self) { DailyQuestsViewModel.make(resolver: $0) }
         container.register(ShopViewModel.self) { ShopViewModel.make(resolver: $0) }
         container.register(PowerUpInventoryViewModel.self) { PowerUpInventoryViewModel.make(resolver: $0) }

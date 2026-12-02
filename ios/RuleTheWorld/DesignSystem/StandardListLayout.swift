@@ -188,7 +188,7 @@ private struct StandardListPreviewRenderer: CoordinatorPathRenderer {
             Section {
                 HStack(spacing: 12) {
                     SquareCell(title: "Shop", icon: "Shop", value: 1_086)
-                    SquareCell(title: "Titles", icon: "HexOwned", value: 5)
+                    SquareCell(title: "Territories", icon: "HexOwned", value: 5)
                 }
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)

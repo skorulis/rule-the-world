@@ -34,7 +34,7 @@ describe("POST /api/stipend", () => {
     expect(db.execute).not.toHaveBeenCalled();
   });
 
-  it("reads normalized rankings and returns the same title-inclusive stipend", async () => {
+  it("reads normalized rankings and returns the same rank-inclusive stipend", async () => {
     const rankings: RegionRanking[] = [
       { id: 1, type: "global", number: 1, visited: 12000, owned: 11000 },
       { id: 1, type: "country", number: 1, visited: 6000, owned: 5500 },
