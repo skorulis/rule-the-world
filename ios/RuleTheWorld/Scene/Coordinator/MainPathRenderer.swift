@@ -9,11 +9,33 @@ struct MainPathRenderer: CoordinatorPathRenderer {
 
     @MainActor @ViewBuilder
     func render(path: MainPath, in coordinator: Coordinator) -> some View {
+        Group {
+            switch path {
+            case .signedOut, .hexMap, .visitLog, .profile, .stats, .deleteAccount, .bannerEditor:
+                renderMain(path: path)
+            default:
+                renderSecondary(path: path, in: coordinator)
+            }
+        }
+        .analyticsScreen(screen(for: path), analytics: resolver.analyticsService())
+    }
+
+    private func screen(for path: MainPath) -> AnalyticsScreen? {
         switch path {
-        case .signedOut, .hexMap, .visitLog, .profile, .stats, .deleteAccount, .bannerEditor:
-            renderMain(path: path)
-        default:
-            renderSecondary(path: path, in: coordinator)
+        case .hexMap: .map
+        case .visitLog: .visitLog
+        case .profile: .profile
+        case .stats: .stats
+        case .deleteAccount: .deleteAccount
+        case .bannerEditor: .bannerEditor
+        case .powerUpInventory: .inventory
+        case .titles: .titles
+        case .regionTitles: .regionTitles
+        case .dailyQuests: .dailyQuests
+        case .shop: .shop
+        case .notificationSettings: .notificationSettings
+        case .privacyPolicy: .privacyPolicy
+        default: nil
         }
     }
 
@@ -21,7 +43,7 @@ struct MainPathRenderer: CoordinatorPathRenderer {
     private func renderMain(path: MainPath) -> some View {
         switch path {
         case .signedOut:
-            SignedOutView(loginModel: LoginViewModel.make(resolver: resolver))
+            SignedOutView(loginModel: LoginViewModel.make(resolver: resolver), analytics: resolver.analyticsService())
         case .hexMap:
             HexMapView(
                 model: HexMapViewModel.make(resolver: resolver),

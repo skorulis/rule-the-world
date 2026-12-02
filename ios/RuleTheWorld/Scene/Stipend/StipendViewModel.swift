@@ -10,13 +10,16 @@ final class StipendViewModel {
     private let service: AuthenticatedService
     private let profileService: ProfileService
     private let now: () -> Date
+    private let analytics: AnalyticsService
     private(set) var availableAt: Date?
     private(set) var amount: Int?
     private(set) var isCollecting = false
     private(set) var errorMessage: String?
     var collected: Int?
 
-    init(service: AuthenticatedService, profileService: ProfileService, now: @escaping () -> Date = { Date() }) {
+    init(service: AuthenticatedService, profileService: ProfileService,
+         now: @escaping () -> Date = { Date() }, analytics: AnalyticsService? = nil) {
+        self.analytics = analytics ?? AnalyticsService()
         self.service = service
         self.profileService = profileService
         self.now = now
@@ -45,20 +48,31 @@ final class StipendViewModel {
 
     @discardableResult
     func collect() async -> StipendResponse? {
-        guard !isCollecting else { return nil }
+        let accountID = profileService.accountID
+        guard profileService.isCurrent(accountID), !isCollecting else { return nil }
+        let generation = analytics.generation
+        analytics.capture(.action(.stipend, .attempted))
         isCollecting = true
         errorMessage = nil
         defer { isCollecting = false }
         do {
             let response = try await service.collectStipend()
+            guard profileService.isCurrent(accountID), !Task.isCancelled else { return nil }
             availableAt = DailyRewardViewModel.nextReset(after: now())
             collected = response.stipend
+            analytics.capture(.action(.stipend, .succeeded, count: response.stipend), generation: generation)
             return response
         } catch {
+            guard profileService.isCurrent(accountID), !Task.isCancelled, !(error is CancellationError) else {
+                return nil
+            }
+            analytics.capture(.action(.stipend, .failed, failure: AnalyticsFailure(error: error)),
+                              generation: generation)
             // The server rejects repeat collections with a status ASKCore surfaces as a generic
             // error, so resync from the profile to tell "already collected" from a real failure.
-            if let summary = try? await profileService.fetchProfile(),
-               let serverAvailableAt = summary.stipendAvailableAt,
+            let summary = try? await profileService.fetchProfile()
+            guard profileService.isCurrent(accountID), !Task.isCancelled else { return nil }
+            if let serverAvailableAt = summary?.stipendAvailableAt,
                serverAvailableAt > now() {
                 availableAt = serverAvailableAt
             } else {

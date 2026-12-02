@@ -25,6 +25,7 @@ final class ShopViewModel {
 
     private let service: AuthenticatedService
     private let profileService: ProfileService
+    private let analytics: AnalyticsService
     let boxes: [LootBoxDefinition]
     private(set) var coins: Int?
     private(set) var isPurchasing = false
@@ -32,7 +33,9 @@ final class ShopViewModel {
     var openedBox: OpenedBox?
 
     @Resolvable<Resolver>
-    init(service: AuthenticatedService, profileService: ProfileService, lootBoxes: LootBoxCatalog) {
+    init(service: AuthenticatedService, profileService: ProfileService, lootBoxes: LootBoxCatalog,
+         analytics: AnalyticsService? = nil) {
+        self.analytics = analytics ?? AnalyticsService()
         self.service = service
         self.profileService = profileService
         self.boxes = lootBoxes.all
@@ -49,18 +52,33 @@ final class ShopViewModel {
     }
 
     func purchase(box: LootBoxDefinition, count: Int) async {
-        guard !isPurchasing, count > 0 else { return }
+        let accountID = profileService.accountID
+        guard profileService.isCurrent(accountID), !isPurchasing, count > 0 else { return }
+        let generation = analytics.generation
+        let totalCost = box.cost.multipliedReportingOverflow(by: count)
+        func track(_ outcome: AnalyticsOutcome, failure: AnalyticsFailure? = nil) {
+            guard profileService.isCurrent(accountID), !Task.isCancelled else { return }
+            analytics.capture(.action(.lootBoxPurchase, outcome, itemID: box.id, count: count,
+                                      coinCost: totalCost.overflow ? nil : totalCost.partialValue,
+                                      failure: failure, rarity: box.rarity), generation: generation)
+        }
+        track(.attempted)
         isPurchasing = true
         errorMessage = nil
         defer { isPurchasing = false }
         do {
             let response = try await service.purchaseLootBox(id: box.id, count: count)
-            guard !Task.isCancelled else { return }
+            guard profileService.isCurrent(accountID), !Task.isCancelled else { return }
             coins = response.coins
             openedBox = OpenedBox(box: box, rewards: response.rewards)
+            track(.succeeded)
         } catch let error as LootBoxPurchaseFailure {
+            guard profileService.isCurrent(accountID), !Task.isCancelled else { return }
+            track(.failed, failure: .rejected)
             errorMessage = error.error
         } catch {
+            guard profileService.isCurrent(accountID), !Task.isCancelled, !(error is CancellationError) else { return }
+            track(.failed, failure: AnalyticsFailure(error: error))
             errorMessage = "Couldn't buy \(box.name)."
         }
     }

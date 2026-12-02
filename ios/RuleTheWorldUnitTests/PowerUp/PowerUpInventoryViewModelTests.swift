@@ -48,6 +48,7 @@ struct PowerUpInventoryViewModelTests {
         consumeStatus: Int = 200,
         consumeBody: String = #"{"powerups":{},"visits":[]}"#,
         store: HexInfoStore? = nil,
+        analytics: AnalyticsService? = nil,
         onConsumeRequest: @escaping (URLRequest) -> Void = { _ in }
     ) throws -> PowerUpInventoryViewModel {
         let tokenStore = AuthTokenStore(keyValueStore: InMemoryKeyValueStore())
@@ -72,7 +73,7 @@ struct PowerUpInventoryViewModelTests {
             service: service,
             profileService: ProfileService(service: service, store: summaryStore, session: store.session),
             catalog: PowerUpCatalog(data: catalogData),
-            store: store
+            store: store, analytics: analytics
         )
         model.mapWindowProvider = { self.window }
         model.mapIsAtHexResolution = true
@@ -85,7 +86,40 @@ struct PowerUpInventoryViewModelTests {
         return try #require(body?["cells"] as? [String])
     }
 
+    @Test func powerUpAnalyticsContainsCountsNotTileIdentifiers() async throws {
+        let recorder = RecordingAnalyticsTransport()
+        let store = try makeStore()
+        try await seedStore(store)
+        let model = try makeModel(body: #"{"powerups":{"1":1}}"#, store: store,
+                                  analytics: AnalyticsService(transport: recorder))
+        await model.load()
+        await model.consume(item: try #require(model.items.first))
+        #expect(recorder.eventNames == ["power_up_attempted", "power_up_succeeded"])
+        #expect(Set(try #require(recorder.events.last).properties.keys)
+                == ["item_id", "tile_count", "item_type", "rarity"])
+        #expect(recorder.events.last?.properties["item_type"] as? String == "attack")
+        #expect(recorder.events.last?.properties["tile_count"] as? Int == 2)
+    }
+
+    @Test func powerUpAnalyticsIgnoresGuardPathsAndReportsRejection() async throws {
+        let recorder = RecordingAnalyticsTransport()
+        let store = try makeStore()
+        try await seedStore(store)
+        let model = try makeModel(body: #"{"powerups":{"1":1}}"#, consumeStatus: 400,
+                                  consumeBody: #"{"error":"rejected"}"#, store: store,
+                                  analytics: AnalyticsService(transport: recorder))
+        await model.load()
+        let item = try #require(model.items.first)
+        model.mapIsAtHexResolution = false
+        await model.consume(item: item)
+        #expect(recorder.events.isEmpty)
+        model.mapIsAtHexResolution = true
+        await model.consume(item: item)
+        #expect(recorder.eventNames == ["power_up_attempted", "power_up_failed"])
+    }
+
     @Test func stalePowerUpFailureDoesNotRollBackIntoNextAccount() async throws {
+        let recorder = RecordingAnalyticsTransport()
         let database = try AppDatabase.inMemory()
         let store = HexInfoStore(database: database)
         try await seedStore(store)
@@ -106,7 +140,8 @@ struct PowerUpInventoryViewModelTests {
                 service: service, store: ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore()),
                 session: database.session
             ),
-            catalog: PowerUpCatalog(data: catalogData), store: store
+            catalog: PowerUpCatalog(data: catalogData), store: store,
+            analytics: AnalyticsService(transport: recorder)
         )
         model.mapWindowProvider = { self.window }
         model.mapIsAtHexResolution = true
@@ -126,6 +161,7 @@ struct PowerUpInventoryViewModelTests {
         await gate.release()
         await consume.value
         #expect(try await store.visit(for: rivalOwnedCell)?.score == 42)
+        #expect(recorder.eventNames == ["power_up_attempted"])
     }
 
     @Test func sortsByRarityThenNameAndResolvesDefinitions() async throws {
@@ -271,8 +307,12 @@ struct PowerUpInventoryViewModelTests {
         try await seedStore(store)
         let model = try makeModel(
             body: #"{"powerups":{"1":1}}"#,
-            store: store,
-            consumeBody: #"{"powerups":{},"visits":[{"totals":{"totalVisits":3,"rivalScore":4},"userVisit":{"cell":"8a2830828767fff","lastVisit":"2026-11-20T10:00:00Z","score":10,"lastScore":0.5,"total":2}}]}"#
+            consumeBody: #"""
+                {"powerups":{},"visits":[{"totals":{"totalVisits":3,"rivalScore":4},
+                "userVisit":{"cell":"8a2830828767fff","lastVisit":"2026-11-20T10:00:00Z",
+                "score":10,"lastScore":0.5,"total":2}}]}
+                """#,
+            store: store
         )
         await model.load()
         await model.consume(item: try #require(model.items.first))

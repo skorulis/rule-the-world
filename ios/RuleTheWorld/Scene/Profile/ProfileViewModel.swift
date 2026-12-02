@@ -25,14 +25,15 @@ final class ProfileViewModel {
     @Resolvable<Resolver>
     init(
         authManager: AuthManager, service: AuthenticatedService,
-        profileService: ProfileService, bannerStore: BannerStore
+        profileService: ProfileService, bannerStore: BannerStore,
+        analytics: AnalyticsService? = nil
     ) {
         self.authManager = authManager
         self.service = service
         self.profileService = profileService
         self.bannerStore = bannerStore
-        self.dailyReward = DailyRewardViewModel(service: service, profileService: profileService)
-        self.stipend = StipendViewModel(service: service, profileService: profileService)
+        self.dailyReward = DailyRewardViewModel(service: service, profileService: profileService, analytics: analytics)
+        self.stipend = StipendViewModel(service: service, profileService: profileService, analytics: analytics)
     }
 
     func load() async {
@@ -78,6 +79,6 @@ final class ProfileViewModel {
     var isSigningOut: Bool { authManager.isTransitioning }
 
     func signOut() async {
-        await authManager.signOut()
+        await authManager.signOut(userInitiated: true)
     }
 }

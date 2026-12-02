@@ -20,6 +20,7 @@ final class PowerUpInventoryViewModel {
     private let profileService: ProfileService
     private let catalog: PowerUpCatalog
     private let store: HexInfoStore
+    private let analytics: AnalyticsService
     private(set) var items: [Item] = []
     private(set) var isConsuming = false
     private(set) var message: String?
@@ -80,8 +81,10 @@ final class PowerUpInventoryViewModel {
         service: AuthenticatedService,
         profileService: ProfileService,
         catalog: PowerUpCatalog,
-        store: HexInfoStore
+        store: HexInfoStore,
+        analytics: AnalyticsService? = nil
     ) {
+        self.analytics = analytics ?? AnalyticsService()
         self.service = service
         self.profileService = profileService
         self.catalog = catalog
@@ -144,6 +147,14 @@ final class PowerUpInventoryViewModel {
             message = "Zoom in until tiles appear to use power-ups."
             return
         }
+        let generation = analytics.generation
+        var tileCount: Int?
+        func track(_ outcome: AnalyticsOutcome, failure: AnalyticsFailure? = nil) {
+            guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
+            analytics.capture(.action(.powerUp, outcome, itemID: item.id, tileCount: tileCount,
+                                      failure: failure, itemType: item.definition.type, rarity: item.rarity),
+                              generation: generation)
+        }
         isConsuming = true
         defer {
             isConsuming = false
@@ -162,6 +173,8 @@ final class PowerUpInventoryViewModel {
                 return
             }
             try Task.checkCancellation()
+            tileCount = targets.count
+            track(.attempted)
             let effect = PowerUpEffect(
                 id: UUID(), type: item.definition.type, rarity: item.rarity,
                 bonus: item.definition.bonus, cells: targets, startedAt: .now
@@ -180,14 +193,19 @@ final class PowerUpInventoryViewModel {
                 }
                 activatedItemID = item.id
                 activationID = UUID()
+                track(.succeeded)
             } catch {
                 guard store.session.isCurrent(accountID) else { return }
                 try? await store.undoPowerUp(previous: previous, for: targets)
                 throw error
             }
         } catch let error as ConsumePowerUpFailure {
+            guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
+            if tileCount != nil { track(.failed, failure: .rejected) }
             message = error.error
         } catch {
+            guard store.session.isCurrent(accountID), !Task.isCancelled, !(error is CancellationError) else { return }
+            if tileCount != nil { track(.failed, failure: AnalyticsFailure(error: error)) }
             message = "Couldn't use \(item.name)."
         }
     }

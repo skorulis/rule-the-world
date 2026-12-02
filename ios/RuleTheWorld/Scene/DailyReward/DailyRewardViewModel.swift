@@ -9,13 +9,16 @@ final class DailyRewardViewModel {
     private let service: AuthenticatedService
     private let profileService: ProfileService
     private let now: () -> Date
+    private let analytics: AnalyticsService
     private(set) var availableAt: Date?
     private(set) var isClaiming = false
     private(set) var errorMessage: String?
     private(set) var revealPhase: RewardRevealPhase?
     var reward: PowerUpDefinition?
 
-    init(service: AuthenticatedService, profileService: ProfileService, now: @escaping () -> Date = { Date() }) {
+    init(service: AuthenticatedService, profileService: ProfileService,
+         now: @escaping () -> Date = { Date() }, analytics: AnalyticsService? = nil) {
+        self.analytics = analytics ?? AnalyticsService()
         self.service = service
         self.profileService = profileService
         self.now = now
@@ -66,20 +69,33 @@ final class DailyRewardViewModel {
 
     @discardableResult
     func claim() async -> DailyRewardResponse? {
-        guard !isClaiming else { return nil }
+        let accountID = profileService.accountID
+        guard profileService.isCurrent(accountID), !isClaiming else { return nil }
+        let generation = analytics.generation
+        analytics.capture(.action(.dailyReward, .attempted))
         isClaiming = true
         errorMessage = nil
         defer { isClaiming = false }
         do {
             let response = try await service.claimDailyReward()
+            guard profileService.isCurrent(accountID), !Task.isCancelled else { return nil }
             availableAt = Self.nextReset(after: now())
             reward = response.powerup
+            analytics.capture(.action(.dailyReward, .succeeded, itemID: response.powerup.id,
+                                      itemType: response.powerup.type, rarity: response.powerup.rarity),
+                              generation: generation)
             return response
         } catch {
+            guard profileService.isCurrent(accountID), !Task.isCancelled, !(error is CancellationError) else {
+                return nil
+            }
+            analytics.capture(.action(.dailyReward, .failed, failure: AnalyticsFailure(error: error)),
+                              generation: generation)
             // The server rejects repeat claims with a status ASKCore surfaces as a generic error,
             // so resync from the profile to tell "already claimed" apart from a real failure.
-            if let summary = try? await profileService.fetchProfile(),
-               let serverAvailableAt = summary.dailyRewardAvailableAt,
+            let summary = try? await profileService.fetchProfile()
+            guard profileService.isCurrent(accountID), !Task.isCancelled else { return nil }
+            if let serverAvailableAt = summary?.dailyRewardAvailableAt,
                serverAvailableAt > now() {
                 availableAt = serverAvailableAt
             } else {

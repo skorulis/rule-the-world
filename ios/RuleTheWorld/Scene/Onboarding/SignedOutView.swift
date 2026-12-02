@@ -7,15 +7,18 @@ import UIKit
 struct SignedOutView: View {
     @State private var showOnboarding = true
     let loginModel: LoginViewModel
+    var analytics = AnalyticsService()
 
     var body: some View {
         Group {
             if showOnboarding {
-                OnboardingView(model: OnboardingViewModel()) {
+                OnboardingView(model: OnboardingViewModel(analytics: analytics)) {
                     withAnimation { showOnboarding = false }
                 }
+                .analyticsScreen(.onboarding, analytics: analytics)
             } else {
                 LoginView(model: loginModel)
+                    .analyticsScreen(.login, analytics: analytics)
             }
         }
     }

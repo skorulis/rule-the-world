@@ -12,6 +12,7 @@ struct ShopViewModelTests {
 
     private func makeModel(
         seededBody: String? = nil,
+        analytics: AnalyticsService? = nil,
         handler: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse)
     ) -> ShopViewModel {
         let tokens = AuthTokenStore(keyValueStore: InMemoryKeyValueStore())
@@ -24,11 +25,36 @@ struct ShopViewModelTests {
         }
         let profileService = ProfileService(service: service, store: store, session: AccountSession())
         return ShopViewModel(
-            service: service, profileService: profileService, lootBoxes: LootBoxCatalog(data: boxData))
+            service: service, profileService: profileService, lootBoxes: LootBoxCatalog(data: boxData),
+            analytics: analytics)
     }
 
     private func ok(_ request: URLRequest, body: String) -> (Data, URLResponse) {
         (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+
+    @Test func purchaseAnalyticsReportsConfirmedOutcomeAndCoinCost() async throws {
+        let recorder = RecordingAnalyticsTransport()
+        let model = makeModel(analytics: AnalyticsService(transport: recorder)) { request in
+            ok(request, body: #"{"rewards":[],"powerups":{},"coins":80}"#)
+        }
+        let box = try #require(model.boxes.first)
+        await model.purchase(box: box, count: 2)
+        #expect(recorder.eventNames == ["loot_box_purchase_attempted", "loot_box_purchase_succeeded"])
+        #expect(recorder.events.last?.properties["coin_cost"] as? Int == 20)
+        #expect(recorder.events.last?.properties["count"] as? Int == 2)
+    }
+
+    @Test func purchaseAnalyticsDoesNotReportSuccessForFailuresOrInvalidCounts() async throws {
+        let recorder = RecordingAnalyticsTransport()
+        let model = makeModel(analytics: AnalyticsService(transport: recorder)) { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        let box = try #require(model.boxes.first)
+        await model.purchase(box: box, count: 0)
+        #expect(recorder.events.isEmpty)
+        await model.purchase(box: box, count: 1)
+        #expect(recorder.eventNames == ["loot_box_purchase_attempted", "loot_box_purchase_failed"])
     }
 
     @Test func exposesCatalogBoxes() {

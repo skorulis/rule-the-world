@@ -26,7 +26,10 @@ struct OnboardingView: View {
             VStack {
                 HStack {
                     Spacer()
-                    Button("Skip", action: onFinish)
+                    Button("Skip") {
+                        model.finish(skipped: true)
+                        onFinish()
+                    }
                         .font(.headline)
                         .foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
@@ -37,6 +40,7 @@ struct OnboardingView: View {
 
                 Button {
                     if model.isLastPage {
+                        model.finish(skipped: false)
                         onFinish()
                     } else {
                         model.advance()
@@ -53,6 +57,7 @@ struct OnboardingView: View {
             .padding(.top, 8)
             .padding(.bottom, 12)
         }
+        .onAppear { model.appeared() }
     }
 
     private var scrolledPage: Binding<Int?> {

@@ -34,13 +34,90 @@ struct AuthManagerTests {
 
     private func makeManager(
         service: FakeURLSession, tokenStore: AuthTokenStore, database: AppDatabase,
-        visitStore: HexInfoStore? = nil
+        visitStore: HexInfoStore? = nil,
+        analytics: AnalyticsService? = nil
     ) -> AuthManager {
         AuthManager(
             service: AuthService(urlSession: service),
             authenticatedService: AuthenticatedService(tokenStore: tokenStore, urlSession: service),
-            tokenStore: tokenStore, database: database, visitStore: visitStore
+            tokenStore: tokenStore, database: database, visitStore: visitStore, analytics: analytics
         )
+    }
+
+    @Test func analyticsRecordsAuthAndUserInitiatedLogoutBeforeReset() async throws {
+        let recorder = RecordingAnalyticsTransport()
+        let analytics = AnalyticsService(transport: recorder)
+        let manager = makeManager(service: makeService(), tokenStore: makeStore(),
+                                  database: try AppDatabase.inMemory(), analytics: analytics)
+        #expect(recorder.calls.isEmpty)
+        try await manager.signIn(email: "private@example.com", password: "private-password")
+        await manager.signOut(userInitiated: true)
+        #expect(recorder.calls == ["sign_in_attempted", "sign_in_succeeded", "signed_out", "reset"])
+        #expect(recorder.events.first?.properties["provider"] as? String == "email")
+        #expect(recorder.events.allSatisfy { !$0.properties.keys.contains("email") })
+    }
+
+    @Test func failedAuthEmitsNoSuccessOrCredentials() async throws {
+        let recorder = RecordingAnalyticsTransport()
+        let manager = makeManager(service: makeService(status: 401), tokenStore: makeStore(),
+                                  database: try AppDatabase.inMemory(),
+                                  analytics: AnalyticsService(transport: recorder))
+        await #expect(throws: AuthError.self) {
+            try await manager.signIn(email: "private@example.com", password: "private-password")
+        }
+        #expect(recorder.eventNames == ["sign_in_attempted", "sign_in_failed"])
+        #expect(recorder.events.last?.properties["failure_category"] as? String == "authentication")
+    }
+
+    @Test func signedOutLaunchOnlyResetsPersistedIdentifiedSession() throws {
+        let recorder = RecordingAnalyticsTransport()
+        recorder.identifiedUserID = "previous-account"
+        let analytics = AnalyticsService(transport: recorder)
+        _ = makeManager(service: makeService(), tokenStore: makeStore(),
+                        database: try AppDatabase.inMemory(), analytics: analytics)
+        _ = makeManager(service: makeService(), tokenStore: makeStore(),
+                        database: try AppDatabase.inMemory(), analytics: analytics)
+        #expect(recorder.calls == ["reset"])
+    }
+
+    @Test func failedLogoutCleanupStillResetsAnalytics() async throws {
+        let recorder = RecordingAnalyticsTransport()
+        let tokens = makeStore(token: "existing")
+        let session = makeService()
+        let manager = AuthManager(
+            service: AuthService(urlSession: session),
+            authenticatedService: AuthenticatedService(tokenStore: tokens, urlSession: session),
+            tokenStore: tokens, database: try AppDatabase.inMemory(),
+            eraseDatabase: { throw URLError(.cannotWriteToFile) }, analytics: AnalyticsService(transport: recorder))
+        await manager.signOut(userInitiated: true)
+        #expect(manager.cleanupError != nil)
+        #expect(recorder.calls == ["signed_out", "reset"])
+    }
+
+    @Test func continuingSessionIdentifiesCachedAccountWithoutReset() throws {
+        let recorder = RecordingAnalyticsTransport()
+        let tokens = makeStore(token: "existing")
+        let session = makeService()
+        let profiles = ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore())
+        profiles.save(try JSONDecoder().decode(ProfileSummary.self, from: Data(#"{"user":{"id":"account-a"}}"#.utf8)))
+        let manager = AuthManager(
+            service: AuthService(urlSession: session),
+            authenticatedService: AuthenticatedService(tokenStore: tokens, urlSession: session),
+            tokenStore: tokens, database: try AppDatabase.inMemory(), profileStore: profiles,
+            analytics: AnalyticsService(transport: recorder))
+        #expect(manager.isSignedIn)
+        #expect(recorder.calls == ["identify:account-a"])
+    }
+
+    @Test func bannerSetupCompletionIsNotDuplicated() async throws {
+        let recorder = RecordingAnalyticsTransport()
+        let manager = makeManager(service: makeService(), tokenStore: makeStore(),
+                                  database: try AppDatabase.inMemory(),
+                                  analytics: AnalyticsService(transport: recorder))
+        try await manager.signUp(name: "Private Name", email: "private@example.com", password: "private")
+        manager.completeBannerSetup()
+        manager.completeBannerSetup()
+        #expect(recorder.eventNames == ["sign_up_attempted", "sign_up_succeeded", "banner_setup_completed"])
     }
 
     @Test func startsSignedOutWithoutStoredToken() throws {

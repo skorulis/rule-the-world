@@ -8,6 +8,10 @@
 - Invalidate the session before logout cleanup. Do not restart capture, sync, or account login while cleanup is incomplete. Location streams, in-memory snapshots, queued notifications, unkeyed profile caches and temporary banner setup must not survive an account boundary.
 - A normal relaunch of the same authenticated session must preserve local account data. Logout intentionally discards pending unsynced progress.
 
+## Actor-isolated dependencies
+
+- Do not construct `@MainActor` services in default-argument expressions, including in main-actor initializers and test helpers. Use an optional parameter defaulting to `nil` and construct the fallback inside the initializer body so evaluation stays on the main actor. Knit strips optional markers when generating resolver names, so an optional `AnalyticsService` parameter still receives the registered shared service through `@Resolvable`.
+
 ## Player-facing terminology
 
 - Use **tile/tiles** for individual map units and **territory** for collectively controlled land. Follow the repository README's terminology convention, including accessibility labels, permission prompts, descriptions, and errors. Internal H3 identifiers and API/data keys may retain their existing names.

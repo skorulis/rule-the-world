@@ -4,6 +4,7 @@ import Observation
 @Observable
 @MainActor
 final class AuthManager {
+    private let analytics: AnalyticsService
     private let service: AuthService
     private let authenticatedService: AuthenticatedService
     private let tokenStore: AuthTokenStore
@@ -31,8 +32,10 @@ final class AuthManager {
         defaults: UserDefaults? = nil,
         stopAccountWork: @escaping () -> Void = {},
         startAccountWork: @escaping () -> Void = {},
-        eraseDatabase: (@Sendable () throws -> Void)? = nil
+        eraseDatabase: (@Sendable () throws -> Void)? = nil,
+        analytics: AnalyticsService? = nil
     ) {
+        self.analytics = analytics ?? AnalyticsService()
         self.service = service
         self.authenticatedService = authenticatedService
         self.tokenStore = tokenStore
@@ -52,34 +55,39 @@ final class AuthManager {
             } catch {
                 finishCleanup(error: error)
             }
+        } else {
+            self.analytics.identify(profileStore?.summary?.userID)
         }
     }
 
     func signIn(email: String, password: String) async throws {
-        try await login { (try await self.service.signIn(email: email, password: password), false) }
+        try await login(provider: .email, action: .signIn) {
+            (try await self.service.signIn(email: email, password: password), false)
+        }
     }
 
     func signUp(name: String, email: String, password: String) async throws {
-        try await login {
+        try await login(provider: .email, action: .signUp) {
             (try await self.service.signUp(name: name, email: email, password: password), true)
         }
     }
 
     func signInWithApple(credentials: SocialSignInCredentials) async throws {
-        try await login {
+        try await login(provider: .apple, action: .signIn) {
             let result = try await self.service.signInWithApple(credentials: credentials)
             return (result.token, result.isNewUser)
         }
     }
 
     func signInWithGoogle(idToken: String, accessToken: String?) async throws {
-        try await login {
+        try await login(provider: .google, action: .signIn) {
             let result = try await self.service.signInWithGoogle(idToken: idToken, accessToken: accessToken)
             return (result.token, result.isNewUser)
         }
     }
 
-    private func login(authenticate: () async throws -> (token: String, needsBanner: Bool)) async throws {
+    private func login(provider: AnalyticsProvider, action: AnalyticsAction,
+                       authenticate: () async throws -> (token: String, needsBanner: Bool)) async throws {
         guard !isTransitioning, !isSignedIn else { throw CancellationError() }
         if cleanupError != nil { await signOut() }
         guard cleanupError == nil else { throw URLError(.cannotWriteToFile) }
@@ -89,6 +97,8 @@ final class AuthManager {
         isTransitioning = true
         defer { if transitionID == id { isTransitioning = false } }
         var didBeginRestoration = false
+        let analyticsGeneration = analytics.generation
+        analytics.capture(.action(action, .attempted, provider: provider))
         do {
             let auth = try await authenticate()
             try Task.checkCancellation()
@@ -109,18 +119,26 @@ final class AuthManager {
             sessionID = UUID()
             isSignedIn = true
             startAccountWork()
+            analytics.capture(.action(action, .succeeded, provider: provider), generation: analyticsGeneration)
         } catch {
+            if transitionID == id, !(error is CancellationError) {
+                analytics.capture(.action(action, .failed, provider: provider, failure: AnalyticsFailure(error: error)),
+                                  generation: analyticsGeneration)
+            }
             if transitionID == id, didBeginRestoration { await signOut() }
             throw error
         }
     }
 
     func completeBannerSetup() {
+        guard needsBannerSetup else { return }
+        analytics.capture(.bannerSetupCompleted)
         needsBannerSetup = false
     }
 
-    func signOut() async {
+    func signOut(userInitiated: Bool = false) async {
         guard !isCleaningUp else { return }
+        if userInitiated, isSignedIn { analytics.capture(.signedOut) }
         beginLogout()
         let erase = eraseDatabase
         do {
@@ -132,6 +150,10 @@ final class AuthManager {
     }
 
     private func beginLogout() {
+        if tokenStore.token != nil || defaults?.bool(forKey: Self.cleanupRequiredKey) == true
+            || analytics.identifiedUserID != nil {
+            analytics.reset()
+        }
         isCleaningUp = true
         transitionID = UUID()
         isTransitioning = true

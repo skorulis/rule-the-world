@@ -28,7 +28,7 @@ struct HexOwnershipSnapshot: Sendable, nonisolated Equatable {
                     visit.score, rivalScore: info.totals?.rivalScore, hasVisited: visit.total > 0
                 )
                 visitLevels[info.cell] = HexElevationPolicy.level(forVisitDays: visit.total)
-            } else if (info.totals?.rivalScore ?? 0) > 0 {
+            } else if (info.totals?.rivalScore ?? 0) >= HexVisit.maxDailyScore {
                 states[info.cell] = .rivalOwned
             } else {
                 continue

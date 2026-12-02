@@ -19,7 +19,8 @@ struct DailyRewardViewModelTests {
         claimStatus: Int = 200,
         claimBody: String? = nil,
         profileBody: String = "{}",
-        profileFails: Bool = false
+        profileFails: Bool = false,
+        analytics: AnalyticsService? = nil
     ) -> DailyRewardViewModel {
         let tokenStore = AuthTokenStore(keyValueStore: InMemoryKeyValueStore())
         tokenStore.save("session-token")
@@ -38,8 +39,25 @@ struct DailyRewardViewModelTests {
             profileService: ProfileService(
                 service: service, store: ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore()),
                 session: AccountSession()),
-            now: { fixedNow }
+            now: { fixedNow }, analytics: analytics
         )
+    }
+
+    @Test func claimAnalyticsEmitsConfirmedRewardOnce() async {
+        let recorder = RecordingAnalyticsTransport()
+        let model = makeModel(analytics: AnalyticsService(transport: recorder))
+        _ = await model.claim()
+        #expect(recorder.eventNames == ["daily_reward_attempted", "daily_reward_succeeded"])
+        #expect(recorder.events.last?.properties["item_id"] as? Int == 1)
+    }
+
+    @Test func claimAnalyticsReportsFailureWithoutRawServerError() async {
+        let recorder = RecordingAnalyticsTransport()
+        let model = makeModel(claimStatus: 500, claimBody: "{}",
+                              analytics: AnalyticsService(transport: recorder))
+        _ = await model.claim()
+        #expect(recorder.eventNames == ["daily_reward_attempted", "daily_reward_failed"])
+        #expect(recorder.events.last?.properties["failure_category"] as? String == "rejected")
     }
 
     @Test func nextResetIsTheFollowingUTCMidnight() {

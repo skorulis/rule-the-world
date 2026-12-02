@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AB1000000000000000000001 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = AB1000000000000000000002 /* PostHog */; };
 		BB000000000000000000BB01 /* SwiftyH3 in Frameworks */ = {isa = PBXBuildFile; productRef = BB000000000000000000BB02 /* SwiftyH3 */; };
 		CC000000000000000000CC01 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = CC000000000000000000CC02 /* SwiftProtobuf */; };
 		DD000000000000000000DD01 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = DD000000000000000000DD02 /* GoogleSignIn */; };
@@ -51,6 +52,7 @@
 				CC000000000000000000CC01 /* SwiftProtobuf in Frameworks */,
 				DD000000000000000000DD01 /* GoogleSignIn in Frameworks */,
 				EE000000000000000000EE01 /* IOSSecuritySuite in Frameworks */,
+				AB1000000000000000000001 /* PostHog in Frameworks */,
 				FAFA325C30AA4E7C0020E36D /* Knit in Frameworks */,
 				FAFA325E30AA4E7C0020E36D /* KnitMacros in Frameworks */,
 			);
@@ -116,6 +118,7 @@
 				CC000000000000000000CC02 /* SwiftProtobuf */,
 				DD000000000000000000DD02 /* GoogleSignIn */,
 				EE000000000000000000EE02 /* IOSSecuritySuite */,
+				AB1000000000000000000002 /* PostHog */,
 			);
 			productName = RuleTheWorld;
 			productReference = 000000000000000000000120 /* RuleTheWorld.app */;
@@ -188,6 +191,7 @@
 				CC000000000000000000CC03 /* XCRemoteSwiftPackageReference "swift-protobuf" */,
 				DD000000000000000000DD03 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				EE000000000000000000EE03 /* XCRemoteSwiftPackageReference "IOSSecuritySuite" */,
+				AB1000000000000000000003 /* XCRemoteSwiftPackageReference "posthog-ios" */,
 			);
 			productRefGroup = 000000000000000000000020 /* Products */;
 			projectDirPath = "";
@@ -539,6 +543,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		AB1000000000000000000003 /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/PostHog/posthog-ios.git";
+			requirement = {
+				kind = exactVersion;
+				version = 4.0.0;
+			};
+		};
 		BB000000000000000000BB03 /* XCRemoteSwiftPackageReference "SwiftyH3" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/pawelmajcher/SwiftyH3.git";
@@ -614,6 +626,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		AB1000000000000000000002 /* PostHog */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB1000000000000000000003 /* XCRemoteSwiftPackageReference "posthog-ios" */;
+			productName = PostHog;
+		};
 		BB000000000000000000BB02 /* SwiftyH3 */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = BB000000000000000000BB03 /* XCRemoteSwiftPackageReference "SwiftyH3" */;

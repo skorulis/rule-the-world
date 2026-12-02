@@ -33,6 +33,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         container.register(EndpointService.self) { _ in EndpointService() }
             .inObjectScope(.container)
 
+        registerAnalytics(container: container)
         registerSupportServices(container: container)
         registerVisitSyncServices(container: container)
         registerAccountSession(container: container)
@@ -69,12 +70,36 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         .inObjectScope(.container)
         container.register(ProfileService.self) {
             ProfileService(
-                service: $0.authenticatedService(), store: $0.profileSummaryStore(), session: $0.accountSession()
+                service: $0.authenticatedService(), store: $0.profileSummaryStore(), session: $0.accountSession(),
+                analytics: $0.analyticsService()
             )
         }
         .inObjectScope(.container)
         container.register(AuthTokenStore.self) {
             AuthTokenStore(keyValueStore: $0.secureKeyValueStore())
+        }
+        .inObjectScope(.container)
+    }
+
+    @MainActor
+    private func registerAnalytics(container: Container<TargetResolver>) {
+        container.register(AnalyticsService.self) { resolver in
+            #if DEBUG
+            return AnalyticsService()
+            #else
+            let environment = ProcessInfo.processInfo.environment
+            let endpoint = resolver.endpointService()
+            guard AnalyticsConfiguration.allowsCollection(
+                isDebug: false, isTesting: self.purpose == .testing,
+                isPreview: environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1",
+                endpoint: endpoint.endpoint
+            ), environment["XCTestConfigurationFilePath"] == nil,
+               let config = AnalyticsConfiguration(values: Bundle.main.infoDictionary ?? [:]) else {
+                return AnalyticsService()
+            }
+            return AnalyticsService(transport: PostHogAnalyticsTransport(configuration: config),
+                                    isEnabled: { endpoint.endpoint == .production })
+            #endif
         }
         .inObjectScope(.container)
     }
@@ -109,7 +134,8 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
                     location.enableTracking()
                     resolver.locationCaptureService().start(samples: location.samples)
                     resolver.pushNotificationService().accountDidSignIn()
-                }
+                },
+                analytics: resolver.analyticsService()
             )
         }
         .inObjectScope(.container)

@@ -25,6 +25,7 @@ struct RuleTheWorldApp: App {
     private let visitSyncService: HexVisitSyncService?
     private let backgroundSyncScheduler: BackgroundVisitSyncScheduler?
     private let pushService: PushNotificationService?
+    private let analytics: AnalyticsService?
 
     private var shouldSyncVisits: Bool {
         scenePhase == .active && authManager?.isSignedIn == true
@@ -39,8 +40,10 @@ struct RuleTheWorldApp: App {
             visitSyncService = nil
             backgroundSyncScheduler = nil
             pushService = nil
+            analytics = nil
             return
         }
+        self.analytics = assembler.resolver.analyticsService()
         let integrityService = assembler.resolver.deviceIntegrityService()
         integrityService.check()
         let locationService = assembler.resolver.locationService()
@@ -77,11 +80,14 @@ struct RuleTheWorldApp: App {
                 } else if let authManager, authManager.isSignedIn {
                     if authManager.needsBannerSetup {
                         BannerSetupView { authManager.completeBannerSetup() }
+                            .analyticsScreen(.bannerSetup, analytics: analytics)
                             .environment(\.resolver, assembler.resolver)
                     } else if let locationService, !locationService.hasLocationAccess {
                         LocationPermissionView(locationService: locationService)
+                            .analyticsScreen(.locationPermission, analytics: analytics)
                     } else if let pushService, pushService.shouldAsk {
                         NotificationPermissionView(pushService: pushService)
+                            .analyticsScreen(.notificationPermission, analytics: analytics)
                     } else {
                         ContentView(model: ContentViewModel.make(resolver: assembler.resolver))
                             .environment(\.resolver, assembler.resolver)
@@ -102,7 +108,13 @@ struct RuleTheWorldApp: App {
                 guard shouldSyncVisits else { return }
                 await visitSyncService?.run()
             }
-            .onChange(of: scenePhase) { _, phase in
+            .task(id: authManager?.sessionID) {
+                guard authManager?.isSignedIn == true else { return }
+                await assembler.resolver.profileService().restoreAnalyticsIdentity()
+            }
+            .onChange(of: scenePhase, initial: true) { previous, phase in
+                if phase == .active { analytics?.capture(.foreground) }
+                if phase == .background, previous != .background { analytics?.capture(.background) }
                 guard phase == .background else { return }
                 Task { await backgroundSyncScheduler?.appDidEnterBackground() }
             }

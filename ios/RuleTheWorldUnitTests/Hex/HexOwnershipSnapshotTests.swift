@@ -45,6 +45,13 @@ struct HexOwnershipSnapshotTests {
         #expect(snapshot.visitedToday.isEmpty)
     }
 
+    @Test func rivalOnlyCellBelowOnePointIsUnclaimed() {
+        let snapshot = HexOwnershipSnapshot(infos: [
+            HexInfo(cell: sydneyCell, totals: HexTotals(totalVisits: 2, rivalScore: 0.7), userVisit: nil)
+        ])
+        #expect(snapshot.states.isEmpty)
+    }
+
     @Test func totalsWithoutRivalScoreHasNoState() {
         let snapshot = HexOwnershipSnapshot(infos: [
             HexInfo(cell: sydneyCell, totals: HexTotals(totalVisits: 0, rivalScore: 0), userVisit: nil)
@@ -87,11 +94,23 @@ struct HexOwnershipSnapshotTests {
         #expect(HexState.forScore(0, rivalScore: nil) == .partialVisit)
     }
 
+    @Test func scoresBelowOneNeverOwn() {
+        // A player under 1 point is a partial visit, never owner — even when
+        // their score beats the rival's.
+        #expect(HexState.forScore(0.5, rivalScore: 0.8) == .partialVisit)
+        // A rival under 1 point doesn't own the tile either; it stays unclaimed.
+        #expect(HexState.forScore(3.5, rivalScore: 0.5) == .visited)
+        #expect(HexState.forScore(0, rivalScore: 0.9) == .partialVisit)
+    }
+
     @Test func unvisitedScoreIsExploredUnlessOwned() {
         #expect(HexState.forScore(1, rivalScore: nil, hasVisited: false) == .explored)
         #expect(HexState.forScore(1, rivalScore: 3.5, hasVisited: false) == .rivalOwned)
         #expect(HexState.forScore(2, rivalScore: 2, hasVisited: false) == .explored)
         #expect(HexState.forScore(3.5, rivalScore: 1, hasVisited: false) == .owned)
+        // Sub-1 scores can't own or be rival-owned when unexplored.
+        #expect(HexState.forScore(0.5, rivalScore: 0.8, hasVisited: false) == .explored)
+        #expect(HexState.forScore(3.5, rivalScore: 0.5, hasVisited: false) == .explored)
     }
 
     @Test func visitWithNoOrganicVisitsMapsToExplored() {
