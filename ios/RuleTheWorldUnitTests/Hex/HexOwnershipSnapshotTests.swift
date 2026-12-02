@@ -106,21 +106,21 @@ struct HexOwnershipSnapshotTests {
     @Test func unvisitedScoreIsExploredUnlessOwned() {
         #expect(HexState.forScore(1, rivalScore: nil, hasVisited: false) == .explored)
         #expect(HexState.forScore(1, rivalScore: 3.5, hasVisited: false) == .rivalOwned)
-        #expect(HexState.forScore(2, rivalScore: 2, hasVisited: false) == .explored)
+        #expect(HexState.forScore(2, rivalScore: 2, hasVisited: false) == .contested)
         #expect(HexState.forScore(3.5, rivalScore: 1, hasVisited: false) == .owned)
         // Sub-1 scores can't own or be rival-owned when unexplored.
         #expect(HexState.forScore(0.5, rivalScore: 0.8, hasVisited: false) == .explored)
         #expect(HexState.forScore(3.5, rivalScore: 0.5, hasVisited: false) == .explored)
     }
 
-    @Test func visitWithNoOrganicVisitsMapsToExplored() {
+    @Test func tiedVisitWithNoOrganicVisitsMapsToContested() {
         let info = HexInfo(
             cell: sydneyCell,
             totals: HexTotals(totalVisits: 0, rivalScore: 1),
             userVisit: HexVisit(lastVisit: .distantPast, score: 1, lastScore: 0, total: 0)
         )
         let snapshot = HexOwnershipSnapshot(infos: [info])
-        #expect(snapshot.states[sydneyCell] == .explored)
+        #expect(snapshot.states[sydneyCell] == .contested)
         #expect(snapshot.visitedToday.isEmpty)
     }
 

@@ -15,7 +15,7 @@ enum HexState: String, Codable, CaseIterable, Comparable {
         if let rivalScore, rivalScore > score { return .rivalOwned }
         guard hasVisited else {
             guard let rivalScore else { return .explored }
-            return score >= HexVisit.maxDailyScore && score > rivalScore ? .owned : .explored
+            return score >= HexVisit.maxDailyScore && score > rivalScore ? .owned : .contested
         }
         guard score >= HexVisit.maxDailyScore else { return .partialVisit }
         guard let rivalScore else { return .visited }
@@ -35,9 +35,7 @@ enum HexState: String, Codable, CaseIterable, Comparable {
             return .red
         case .partialVisit:
             return .cyan
-        case .explored:
-            return .mint
-        case .visited, .owned:
+        case .visited, .owned, .explored:
             return .blue
         case .contested:
             return .purple

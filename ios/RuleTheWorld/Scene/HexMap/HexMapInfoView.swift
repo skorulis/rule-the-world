@@ -88,10 +88,6 @@ private extension HexMapMode {
                     color: .cyan, title: "Partially visited",
                     description: "You've been here, but not enough to claim it. Visit again to score."
                 ),
-                LegendEntry(
-                    color: .mint, title: "Explored",
-                    description: "You hold score here from power-ups without a physical visit."
-                ),
             ]
         case .exploration:
             return [
