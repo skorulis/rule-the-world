@@ -6,6 +6,7 @@ struct HexMapView: View {
     @State var model: HexMapViewModel
     @State var powerUpInventory: PowerUpInventoryViewModel
     @State private var isPowerUpDockExpanded = false
+    @State private var isLegendPresented = false
     @State private var topControlsHeight: CGFloat = 0
     @State private var regionControlsHeight: CGFloat = 0
     @State private var bottomControlsHeight: CGFloat = 0
@@ -142,6 +143,17 @@ struct HexMapView: View {
         .sheet(item: $model.selectedCell) { cell in
             HexCellDetailView(model: model.makeCellDetailViewModel(for: cell))
         }
+        .sheet(isPresented: $isLegendPresented) {
+            NavigationStack {
+                HexMapInfoView(initialMode: model.mapMode)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { isLegendPresented = false }
+                        }
+                    }
+            }
+            .presentationDetents([.medium, .large])
+        }
         .sheet(item: $model.regionDetail) { region in
             NavigationStack {
                 RegionDetailView(model: model.makeRegionDetailViewModel(for: region))
@@ -155,20 +167,29 @@ struct HexMapView: View {
     }
 
     private var mapModeControls: some View {
-        HStack(spacing: 8) {
-            ForEach(HexMapMode.allCases) { mode in
-                Button {
-                    model.mapMode = mode
-                } label: {
-                    HexSymbol(
-                        mode.systemImage,
-                        color: model.mapMode == mode ? mode.badgeColor : .gray,
-                        size: .small
-                    )
+        VStack(spacing: -8) {
+            Button {
+                isLegendPresented = true
+            } label: {
+                HexSymbol("questionmark", color: BannerColor.gold.color, size: .small)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Map legend")
+            HStack(spacing: 8) {
+                ForEach(HexMapMode.allCases) { mode in
+                    Button {
+                        model.mapMode = mode
+                    } label: {
+                        HexSymbol(
+                            mode.systemImage,
+                            color: model.mapMode == mode ? mode.badgeColor : .gray,
+                            size: .small
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(mode.title)
+                    .accessibilityAddTraits(model.mapMode == mode ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(mode.title)
-                .accessibilityAddTraits(model.mapMode == mode ? .isSelected : [])
             }
         }
         .padding()
