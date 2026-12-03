@@ -1,6 +1,6 @@
 // App-specific tables go here. Auth tables live in auth-schema.ts.
 import { sql } from "drizzle-orm";
-import { boolean, bigint, check, date, foreignKey, integer, numeric, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, bigint, check, date, foreignKey, index, integer, numeric, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 
 export const hexVisit = pgTable("hex_visit", {
@@ -64,6 +64,16 @@ export const questClaim = pgTable("quest_claim", {
   primaryKey({ columns: [table.userId, table.day, table.rarity] }),
   foreignKey({ columns: [table.day, table.rarity], foreignColumns: [dailyQuest.day, dailyQuest.rarity] }),
   check("quest_claim_reward_positive", sql`${table.coinReward} > 0`),
+]);
+
+export const playerEvent = pgTable("player_event", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  message: text("message").notNull(),
+}, (table) => [
+  index("player_event_user_created").on(table.userId, table.createdAt),
+  check("player_event_message_nonempty", sql`length(${table.message}) > 0`),
 ]);
 
 export const noRegion = BigInt(0);

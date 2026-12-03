@@ -1,0 +1,73 @@
+import Foundation
+import Knit
+import KnitMacros
+import Observation
+
+@Observable
+@MainActor
+final class EventLogViewModel {
+    struct Item: Identifiable {
+        let id: Int
+        let timestamp: Date?
+        let text: String
+        let icon: String?
+        let rarity: Rarity?
+    }
+
+    private let service: AuthenticatedService
+    private let session: AccountSession
+    private let accountID: UUID?
+    private let catalog: RankCatalog
+    private let regionNames: RegionNameCatalog
+    private(set) var items: [Item] = []
+    private(set) var isLoading = false
+    private(set) var hasLoaded = false
+    private(set) var message: String?
+
+    @Resolvable<Resolver>
+    init(service: AuthenticatedService, session: AccountSession,
+         catalog: RankCatalog, regionNames: RegionNameCatalog) {
+        self.service = service
+        self.session = session
+        self.accountID = session.id
+        self.catalog = catalog
+        self.regionNames = regionNames
+    }
+
+    func load() async {
+        guard !isLoading, session.isActive, session.isCurrent(accountID) else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let events = try await service.fetchEvents()
+            guard session.isActive, session.isCurrent(accountID), !Task.isCancelled else { return }
+            items = events.map(describe)
+            hasLoaded = true
+            message = nil
+        } catch {
+            guard session.isActive, session.isCurrent(accountID), !Task.isCancelled else { return }
+            hasLoaded = true
+            message = "Couldn't load your activity. Please try again."
+        }
+    }
+
+    private func describe(_ event: PlayerEvent) -> Item {
+        guard case let .rankChange(direction, rank, regionType, regionId) = event.payload else {
+            return Item(id: event.id, timestamp: event.createdAt, text: event.message,
+                        icon: nil, rarity: nil)
+        }
+        let definition = catalog.definition(for: rank, type: regionType)
+        let name = definition?.name ?? "Rank #\(rank)"
+        let region = regionType == "global"
+            ? "the World"
+            : regionNames.name(for: regionId) ?? "a \(regionType)"
+        let verb = direction == .gained ? "gained" : "lost"
+        return Item(
+            id: event.id,
+            timestamp: event.createdAt,
+            text: "You have \(verb) the rank of \(name) in \(region)",
+            icon: definition?.icon,
+            rarity: definition?.rarity
+        )
+    }
+}

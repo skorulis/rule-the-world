@@ -10,7 +10,9 @@ vi.mock("@/lib/db", () => ({
 import { calculateRankings } from "./calculate-rankings";
 
 const queries = () => execute.mock.calls.map(([statement]) => new PgDialect().sqlToQuery((statement as SQLWrapper).getSQL()));
-const payload = () => JSON.parse(queries()[3].params[0] as string);
+const payload = () => JSON.parse(queries()[4].params[0] as string);
+const eventQuery = () => queries().find(({ sql }) => sql.includes('insert into "player_event"'));
+const events = () => JSON.parse(eventQuery()?.params[0] as string ?? "[]");
 const ranking = (user_id: string, region_id: number, region_type: string, rank_number: number, visit_count: number, owned_count: number) =>
   ({ user_id, region_id, region_type, rank_number, visit_count, owned_count });
 
@@ -33,7 +35,7 @@ describe("calculateRankings", () => {
     const summary = await calculateRankings();
     expect(summary).toMatchObject({ regions: 2, players: 3, assignments: 3 });
 
-    const [lock, aggregate, reset, write] = queries();
+    const [lock, aggregate, existing, reset, write] = queries();
     expect(lock.sql).toBe("select pg_advisory_xact_lock(hashtext('calculate_rankings'))");
     expect(aggregate.sql).toContain('rank() over (partition by "hex_visit"."cell"');
     expect(aggregate.sql).toContain("('country', \"hex_details\".\"region_country\")");
@@ -41,6 +43,7 @@ describe("calculateRankings", () => {
     expect(aggregate.sql).toContain("where regions.id is not null");
     expect(aggregate.sql).toContain("group by cells.user_id, regions.type, regions.id");
     expect(aggregate.sql).toContain("count(*) filter (where cells.position = 1 and cells.tied = 1 and cells.score > 0)");
+    expect(existing.sql).toContain('from "player_ranking"');
     expect(reset.sql).toBe('delete from "player_ranking"');
     expect(write.sql).toContain('insert into "player_ranking" (user_id, region_id, region_type, visit_count, owned_count, rank_number)');
     expect(write.sql).toContain("jsonb_to_recordset");
@@ -101,8 +104,9 @@ describe("calculateRankings", () => {
 
   it("only deletes rankings when nobody has visited a region", async () => {
     expect(await calculateRankings()).toMatchObject({ regions: 0, players: 0, assignments: 0 });
-    expect(execute).toHaveBeenCalledTimes(3);
-    expect(queries()[2].sql).toBe('delete from "player_ranking"');
+    expect(execute).toHaveBeenCalledTimes(5);
+    expect(queries()[3].sql).toBe('delete from "player_ranking"');
+    expect(queries()[4].sql).toContain('delete from "player_event"');
   });
 
   it("deletes stale rankings when players no longer qualify for assignments", async () => {
@@ -110,15 +114,62 @@ describe("calculateRankings", () => {
       { user_id: "a", type: "country", region: "100", visited: 0, owned: 1, score: 1 },
     ]);
     expect(await calculateRankings()).toMatchObject({ regions: 1, players: 1, assignments: 0 });
-    expect(execute).toHaveBeenCalledTimes(3);
-    expect(queries()[2].sql).toBe('delete from "player_ranking"');
+    expect(execute).toHaveBeenCalledTimes(5);
+    expect(queries()[3].sql).toBe('delete from "player_ranking"');
+  });
+
+  it("logs gained events for new and improved ranks", async () => {
+    execute
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { user_id: "a", type: "country", region: "100", visited: 1500, owned: 1200, score: 1500 },
+        { user_id: "b", type: "country", region: "100", visited: 3, owned: 0, score: 2 },
+      ])
+      .mockResolvedValueOnce([
+        { user_id: "b", region_id: "100", region_type: "country", rank_number: 17 },
+      ]);
+    await calculateRankings();
+    expect(events()).toEqual([
+      { user_id: "a", message: '{"type":"rank_change","direction":"gained","rank":1,"regionType":"country","region":100}' },
+      { user_id: "b", message: '{"type":"rank_change","direction":"gained","rank":15,"regionType":"country","region":100}' },
+    ]);
+  });
+
+  it("logs lost events for worsened and dropped ranks", async () => {
+    execute
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { user_id: "a", type: "country", region: "100", visited: 3, owned: 0, score: 2 },
+      ])
+      .mockResolvedValueOnce([
+        { user_id: "a", region_id: "100", region_type: "country", rank_number: 3 },
+        { user_id: "a", region_id: "200", region_type: "country", rank_number: 1 },
+      ]);
+    await calculateRankings();
+    expect(events()).toEqual([
+      { user_id: "a", message: '{"type":"rank_change","direction":"lost","rank":15,"regionType":"country","region":100}' },
+      { user_id: "a", message: '{"type":"rank_change","direction":"lost","rank":1,"regionType":"country","region":200}' },
+    ]);
+  });
+
+  it("logs no events when ranks are unchanged", async () => {
+    execute
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { user_id: "a", type: "country", region: "100", visited: 1500, owned: 1200, score: 1500 },
+      ])
+      .mockResolvedValueOnce([
+        { user_id: "a", region_id: "100", region_type: "country", rank_number: 1 },
+      ]);
+    await calculateRankings();
+    expect(eventQuery()).toBeUndefined();
   });
 
   it("propagates insert failures out of the transaction", async () => {
     execute.mockResolvedValueOnce([]).mockResolvedValueOnce([
       { user_id: "a", type: "country", region: "100", visited: 1, owned: 0, score: 1 },
-    ]).mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("write failed"));
+    ]).mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("write failed"));
     await expect(calculateRankings()).rejects.toThrow("write failed");
-    expect(queries()[2].sql).toBe('delete from "player_ranking"');
+    expect(queries()[3].sql).toBe('delete from "player_ranking"');
   });
 });

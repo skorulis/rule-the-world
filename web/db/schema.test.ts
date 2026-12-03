@@ -1,7 +1,7 @@
 import { getTableName } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { dailyQuest, questActivity, questClaim, hexDetails, hexVisit, hexVisitDay, playerRanking, userSnapshot } from "./schema";
+import { dailyQuest, questActivity, questClaim, hexDetails, hexVisit, hexVisitDay, playerEvent, playerRanking, userSnapshot } from "./schema";
 import { user } from "./auth-schema";
 
 describe("daily quest schema", () => {
@@ -38,6 +38,21 @@ describe("player ranking schema", () => {
       "player_ranking_visit_count_nonnegative", "player_ranking_owned_count_nonnegative",
       "player_ranking_rank_number_positive",
     ]);
+  });
+});
+
+describe("player event schema", () => {
+  it("keys events by identity id and cascades player deletion", () => {
+    expect(getTableName(playerEvent)).toBe("player_event");
+    const config = getTableConfig(playerEvent);
+    expect(config.columns.map((column) => [column.name, column.getSQLType(), column.notNull])).toEqual([
+      ["id", "bigint", true], ["user_id", "text", true],
+      ["created_at", "timestamp with time zone", true], ["message", "text", true],
+    ]);
+    expect(config.foreignKeys[0].onDelete).toBe("cascade");
+    expect(config.foreignKeys[0].reference().foreignTable).toBe(user);
+    expect(config.indexes.map((index) => index.config.name)).toEqual(["player_event_user_created"]);
+    expect(config.checks.map(({ name }) => name)).toEqual(["player_event_message_nonempty"]);
   });
 });
 

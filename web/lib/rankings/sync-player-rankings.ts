@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { RegionRanking } from "@/db/auth-schema";
 import { playerRanking } from "@/db/schema";
 import type { db } from "@/lib/db";
+import { recordRankChanges, type RankChangeEvent } from "../events/player-events";
 import { loadRegionAggregates, type RankingRegionType } from "./aggregates";
 import { countryRanks, globalRanks, stateRanks, suburbRanks, type RankDefinition } from "./ranks";
 
@@ -50,6 +51,7 @@ export async function syncPlayerRankings(
   );
 
   const changed: RegionRanking[] = [];
+  const events: RankChangeEvent[] = [];
   const writes: {
     user_id: string;
     region_id: number;
@@ -81,8 +83,12 @@ export async function syncPlayerRankings(
       rank_number: rank,
     });
     changed.push({ id: regionId, type: aggregate.type, number: rank, visited, owned: Number(aggregate.owned) });
+    if (!prior || rank < prior.rank_number) {
+      events.push({ userId, direction: "gained", rank, regionType: aggregate.type, region: regionId });
+    }
   }
 
+  await recordRankChanges(executor, events);
   if (writes.length) {
     await executor.execute(sql`
       insert into ${playerRanking} (user_id, region_id, region_type, visit_count, owned_count, rank_number)

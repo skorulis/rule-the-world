@@ -55,7 +55,13 @@ describe("syncPlayerRankings", () => {
       { id: 1, type: "global", number: 18, visited: 5, owned: 30 },
       { id: 42, type: "country", number: 13, visited: 2, owned: 5 },
     ]);
-    const upsert = queries()[3];
+    const events = queries()[3];
+    expect(events.sql).toContain('insert into "player_event"');
+    expect(JSON.parse(events.params[0] as string)).toEqual([
+      { user_id: "u1", message: '{"type":"rank_change","direction":"gained","rank":18,"regionType":"global","region":1}' },
+      { user_id: "u1", message: '{"type":"rank_change","direction":"gained","rank":13,"regionType":"country","region":42}' },
+    ]);
+    const upsert = queries()[4];
     expect(upsert.sql).toContain('insert into "player_ranking"');
     expect(upsert.sql).toContain("jsonb_to_recordset");
     expect(upsert.sql).toContain("on conflict (user_id, region_type, region_id) do update");
@@ -63,6 +69,29 @@ describe("syncPlayerRankings", () => {
       { user_id: "u1", region_id: 1, region_type: "global", visit_count: 5, owned_count: 30, rank_number: 18 },
       { user_id: "u1", region_id: 42, region_type: "country", visit_count: 2, owned_count: 5, rank_number: 13 },
     ]);
+  });
+
+  it("logs a gained event when an existing region's rank improves", async () => {
+    execute
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([aggregate("global", "1", 5, 30)])
+      .mockResolvedValueOnce([ranking("global", "1", 20, 4, 30)]);
+    await syncPlayerRankings("u1", executor);
+    const events = queries()[3];
+    expect(events.sql).toContain('insert into "player_event"');
+    expect(JSON.parse(events.params[0] as string)).toEqual([
+      { user_id: "u1", message: '{"type":"rank_change","direction":"gained","rank":18,"regionType":"global","region":1}' },
+    ]);
+  });
+
+  it("logs no event when only the counts change", async () => {
+    execute
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([aggregate("global", "1", 5, 30)])
+      .mockResolvedValueOnce([ranking("global", "1", 18, 4, 20)]);
+    await syncPlayerRankings("u1", executor);
+    expect(queries().every(({ sql }) => !sql.includes('insert into "player_event"'))).toBe(true);
+    expect(execute).toHaveBeenCalledTimes(4);
   });
 
   it("upgrades an existing row to a better unlimited rank with fresh counts", async () => {

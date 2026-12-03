@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { playerRanking } from "@/db/schema";
+import { prunePlayerEvents, recordRankChanges, type RankChangeEvent } from "../events/player-events";
 import { db } from "@/lib/db";
 import { loadRegionAggregates } from "./aggregates";
 import { allocateRanks, type RegionPlayer } from "./allocate";
@@ -53,6 +54,41 @@ export async function calculateRankings(): Promise<RankingsSummary> {
       }
     }
 
+    const existing = await tx.execute<{
+      user_id: string;
+      region_id: string;
+      region_type: "global" | "country" | "state" | "suburb";
+      rank_number: number;
+    }>(sql`
+      select ${playerRanking.userId} as user_id, ${playerRanking.regionId} as region_id,
+        ${playerRanking.regionType} as region_type, ${playerRanking.rankNumber} as rank_number
+      from ${playerRanking}
+    `);
+    const previous = new Map(
+      existing.map((row) => [`${row.user_id}:${row.region_type}:${row.region_id}`, row.rank_number]),
+    );
+
+    const events: RankChangeEvent[] = [];
+    const assigned = new Set<string>();
+    for (const row of rankings) {
+      const key = `${row.user_id}:${row.region_type}:${row.region_id}`;
+      assigned.add(key);
+      const prior = previous.get(key);
+      if (prior === undefined || row.rank_number < prior) {
+        events.push({ userId: row.user_id, direction: "gained", rank: row.rank_number,
+          regionType: row.region_type, region: row.region_id });
+      } else if (row.rank_number > prior) {
+        events.push({ userId: row.user_id, direction: "lost", rank: row.rank_number,
+          regionType: row.region_type, region: row.region_id });
+      }
+    }
+    for (const [key, rank] of previous) {
+      if (assigned.has(key)) continue;
+      const [userId, regionType, regionId] = key.split(":");
+      events.push({ userId, direction: "lost", rank,
+        regionType: regionType as RankChangeEvent["regionType"], region: Number(regionId) });
+    }
+
     await tx.execute(sql`delete from ${playerRanking}`);
     if (rankings.length) {
       await tx.execute(sql`
@@ -63,6 +99,9 @@ export async function calculateRankings(): Promise<RankingsSummary> {
         )
       `);
     }
+
+    await recordRankChanges(tx, events);
+    await prunePlayerEvents(tx);
 
     return {
       regions: regions.size,
