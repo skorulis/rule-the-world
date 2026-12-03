@@ -6,6 +6,12 @@ import Observation
 @Observable
 @MainActor
 final class DailyQuestsViewModel {
+    let dailyReward: DailyRewardViewModel
+    let stipend: StipendViewModel
+    private let profileService: ProfileService
+    private var rewardsRevision = UUID()
+    private var hasLoadedRewards = false
+    private(set) var rewardsErrorMessage: String?
     private let questsService: DailyQuestService
     private let session: AccountSession
     private let syncService: HexVisitSyncService
@@ -31,11 +37,56 @@ final class DailyQuestsViewModel {
     var hasExpired: Bool { questsService.hasExpired }
 
     @Resolvable<Resolver>
-    init(questsService: DailyQuestService, session: AccountSession, syncService: HexVisitSyncService) {
+    init(
+        questsService: DailyQuestService, session: AccountSession, syncService: HexVisitSyncService,
+        service: AuthenticatedService, profileService: ProfileService, analytics: AnalyticsService? = nil
+    ) {
+        self.profileService = profileService
+        self.dailyReward = DailyRewardViewModel(service: service, profileService: profileService, analytics: analytics)
+        self.stipend = StipendViewModel(service: service, profileService: profileService, analytics: analytics)
         self.questsService = questsService
         self.session = session
         self.syncService = syncService
         self.accountID = session.id
+    }
+
+    func loadRewards() async {
+        guard isCurrentAccount, !dailyReward.isClaiming, !stipend.isCollecting else { return }
+        let requestID = UUID()
+        rewardsRevision = requestID
+        rewardsErrorMessage = nil
+        if !hasLoadedRewards, let summary = profileService.cachedSummary {
+            applyRewards(summary)
+        }
+        hasLoadedRewards = true
+        let boxAvailability = dailyReward.availableAt
+        let stipendAvailability = stipend.availableAt
+        do {
+            let summary = try await profileService.fetchProfile()
+            guard isCurrentAccount, !Task.isCancelled, rewardsRevision == requestID,
+                  !dailyReward.isClaiming, !stipend.isCollecting,
+                  dailyReward.availableAt == boxAvailability, stipend.availableAt == stipendAvailability else { return }
+            applyRewards(summary)
+        } catch {
+            guard isCurrentAccount, !Task.isCancelled, rewardsRevision == requestID else { return }
+            rewardsErrorMessage = "Couldn't refresh daily rewards. Try again."
+        }
+    }
+
+    func rewardClaimed() async {
+        rewardsRevision = UUID()
+        await loadRewards()
+    }
+
+    func stipendCollected(_ response: StipendResponse) async {
+        guard isCurrentAccount else { return }
+        profileService.updateCoins(response.coins, accountID: accountID)
+        await rewardClaimed()
+    }
+
+    private func applyRewards(_ summary: ProfileSummary) {
+        dailyReward.update(availableAt: summary.dailyRewardAvailableAt)
+        stipend.update(availableAt: summary.stipendAvailableAt, amount: summary.stipend)
     }
 
     func setVisible(_ visible: Bool) {

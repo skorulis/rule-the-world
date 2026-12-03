@@ -67,7 +67,7 @@ struct HexMapView: View {
                             .countBadge(model.questBadgeCount)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Daily Quests")
+                    .accessibilityLabel("Daily Rewards")
                     .accessibilityValue(model.questBadgeAccessibilityValue)
                     Button {
                         coordinator?.push(MainPath.profile)

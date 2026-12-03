@@ -9,6 +9,8 @@ struct DailyQuestTestContext {
     let quests: DailyQuestService
     let sync: HexVisitSyncService
     let profile: ProfileSummaryStore
+    let service: AuthenticatedService
+    let profileService: ProfileService
 
     init(database: AppDatabase? = nil,
          handler: @escaping (URLRequest) async throws -> (String, Int) = { _ in
@@ -26,9 +28,12 @@ struct DailyQuestTestContext {
         let profile = ProfileSummaryStore(keyValueStore: InMemoryKeyValueStore())
         profile.save(try JSONDecoder().decode(ProfileSummary.self, from: Data(#"{"coins":10}"#.utf8)))
         self.profile = profile
+        self.service = service
+        let profileService = ProfileService(service: service, store: profile, session: database.session)
+        self.profileService = profileService
         quests = DailyQuestService(
             service: service,
-            profileService: ProfileService(service: service, store: profile, session: database.session),
+            profileService: profileService,
             session: database.session, seenStore: DailyQuestSeenStore(database: database)
         )
         quests.now = { Date(timeIntervalSince1970: 1_796_040_000) }
@@ -81,7 +86,8 @@ struct DailyQuestServiceTests {
         await context.quests.load()
         #expect(context.quests.badgeCount == 2)
         let screen = DailyQuestsViewModel(questsService: context.quests, session: context.database.session,
-                                         syncService: context.sync)
+                                         syncService: context.sync, service: context.service,
+                                         profileService: context.profileService)
         screen.setVisible(true)
         await screen.load(synchronize: false)
         #expect(screen.quests.count == 1)

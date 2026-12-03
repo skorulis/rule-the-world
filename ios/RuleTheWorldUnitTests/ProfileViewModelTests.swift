@@ -26,7 +26,7 @@ struct ProfileViewModelTests {
         let profileService = ProfileService(
             service: service, store: ProfileSummaryStore(keyValueStore: values), session: database.session)
         let model = ProfileViewModel(
-            authManager: manager, service: service, profileService: profileService,
+            authManager: manager, profileService: profileService,
             bannerStore: BannerStore(keyValueStore: values))
         return (model, manager)
     }
@@ -101,22 +101,6 @@ struct ProfileViewModelTests {
         }
         await model.load()
         #expect(model.territoryCount == 0)
-    }
-
-    @Test func forwardsDailyRewardAvailabilityToTheDailyRewardModel() async throws {
-        let (model, _) = try makeModel { request in
-            (Data(#"{"visited":1,"owned":0,"dailyRewardAvailableAt":"2026-11-24T00:00:00.000Z"}"#.utf8),
-             HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
-        }
-        #expect(model.dailyReward.availableAt == nil)
-        await model.load()
-        #expect(model.dailyReward.availableAt == Date(timeIntervalSince1970: 1_795_478_400))
-    }
-
-    @Test func applyInventoryRefreshesPowerUpCountIgnoringInvalidEntries() throws {
-        let (model, _) = try makeModel { _ in throw URLError(.notConnectedToInternet) }
-        model.applyInventory(["1": 2, "4": 1, "0": 5, "x": 3, "5": -1])
-        #expect(model.powerUpCount == 3)
     }
 
     @Test func signOutStillClearsAuthentication() async throws {

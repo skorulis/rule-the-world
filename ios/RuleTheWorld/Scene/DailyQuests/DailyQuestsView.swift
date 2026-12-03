@@ -7,7 +7,27 @@ struct DailyQuestsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        StandardListLayout("Daily Quests") {
+        StandardListLayout("Daily Rewards") {
+            Section {
+                TitledParchmentPanel("Daily rewards") {
+                    VStack(spacing: 16) {
+                        DailyRewardButton(model: model.dailyReward) { _ in
+                            Task { await model.rewardClaimed() }
+                        }
+                        StipendButton(model: model.stipend) { response in
+                            Task { await model.stipendCollected(response) }
+                        }
+                        if let error = model.rewardsErrorMessage {
+                            Text(error)
+                            Button("Retry") { Task { await model.loadRewards() } }
+                                .buttonStyle(GoldButtonStyle(size: .compact))
+                        }
+                    }
+                }
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
             Section {
                 TitledParchmentPanel("Today's adventure") {
                     VStack(alignment: .leading, spacing: 10) {
@@ -52,7 +72,36 @@ struct DailyQuestsView: View {
                 .listRowBackground(Color.clear)
             }
         }
-        .refreshable { await model.load() }
+        .refreshable {
+            async let quests: () = model.load()
+            async let rewards: () = model.loadRewards()
+            _ = await (quests, rewards)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await model.loadRewards()
+        }
+        .overlay {
+            if model.dailyReward.revealPhase != nil && model.isCurrentAccount {
+                RewardRevealView(
+                    phase: model.dailyReward.revealPhase ?? .opening,
+                    accent: model.dailyReward.reward?.rarity.color ?? .gray,
+                    box: Image("ChestCommon"),
+                    openBox: Image("ChestCommonOpen"),
+                    onDone: model.dailyReward.dismissReward,
+                    card: {
+                        if let reward = model.dailyReward.reward {
+                            PowerUpRewardFan(
+                                rewards: [reward],
+                                accent: reward.rarity.color,
+                                headline: "Daily reward unlocked!"
+                            )
+                        }
+                    }
+                )
+                .transition(.opacity)
+            }
+        }
         .onAppear {
             isVisible = true
             model.setVisible(scenePhase == .active)

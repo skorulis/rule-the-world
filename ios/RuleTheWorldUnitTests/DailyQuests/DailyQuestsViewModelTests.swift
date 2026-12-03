@@ -29,13 +29,14 @@ struct DailyQuestsViewModelTests {
             store: visits, hexInfoStore: HexInfoStore(database: database),
             uploader: service, tokenStore: tokens
         )
+        let profileService = ProfileService(service: service, store: profile, session: database.session)
         let model = DailyQuestsViewModel(
             questsService: DailyQuestService(
                 service: service,
-                profileService: ProfileService(service: service, store: profile, session: database.session),
+                profileService: profileService,
                 session: database.session, seenStore: DailyQuestSeenStore(database: database)
             ),
-            session: database.session, syncService: sync
+            session: database.session, syncService: sync, service: service, profileService: profileService
         )
         model.now = { Date(timeIntervalSince1970: 1_796_040_000) }
         return (model, Context(session: database.session, profile: profile, visits: visits))
@@ -46,6 +47,161 @@ struct DailyQuestsViewModelTests {
         {"credited":\(credited),"coins":35,"totalEarnings":45,
         "today":\(DailyQuestTests.todayBody(claimed: true))}
         """
+    }
+
+    private var rewardsBody: String {
+        """
+        {"coins":42,"dailyRewardAvailableAt":"2026-11-24T00:00:00.000Z",
+        "stipendAvailableAt":"2026-11-24T00:00:00.000Z","stipend":12}
+        """
+    }
+
+}
+
+extension DailyQuestsViewModelTests {
+    @Test func loadsDailyBoxAndStipendFromProfile() async throws {
+        let body = rewardsBody
+        let (model, _) = try makeModel { request in
+            #expect(request.url?.path == "/api/me")
+            return (body, 200)
+        }
+        await model.loadRewards()
+        #expect(model.dailyReward.availableAt == Date(timeIntervalSince1970: 1_795_478_400))
+        #expect(model.stipend.availableAt == model.dailyReward.availableAt)
+        #expect(model.stipend.amount == 12)
+        #expect(model.rewardsErrorMessage == nil)
+    }
+
+    @Test func cachedRewardsRemainAvailableOffline() async throws {
+        let (model, context) = try makeModel { _ in throw URLError(.notConnectedToInternet) }
+        context.profile.save(try JSONDecoder().decode(ProfileSummary.self, from: Data(rewardsBody.utf8)))
+        await model.loadRewards()
+        #expect(model.dailyReward.availableAt != nil)
+        #expect(model.stipend.amount == 12)
+        #expect(model.rewardsErrorMessage != nil)
+    }
+
+    @Test func failedProfileDoesNotHideQuestsAndCanRetry() async throws {
+        var fails = true
+        let body = rewardsBody
+        let (model, _) = try makeModel { request in
+            if request.url?.path == "/api/me" {
+                if fails { throw URLError(.notConnectedToInternet) }
+                return (body, 200)
+            }
+            return (DailyQuestTests.todayBody(), 200)
+        }
+        await model.loadRewards()
+        await model.load(synchronize: false)
+        #expect(model.rewardsErrorMessage != nil)
+        #expect(model.quests.count == 1)
+        #expect(model.errorMessage == nil)
+        fails = false
+        await model.loadRewards()
+        #expect(model.rewardsErrorMessage == nil)
+    }
+
+    @Test func failedQuestsDoNotHideRewards() async throws {
+        let body = rewardsBody
+        let (model, _) = try makeModel { request in
+            guard request.url?.path == "/api/me" else { throw URLError(.notConnectedToInternet) }
+            return (body, 200)
+        }
+        await model.load(synchronize: false)
+        await model.loadRewards()
+        #expect(model.errorMessage != nil)
+        #expect(model.rewardsErrorMessage == nil)
+        #expect(model.stipend.amount == 12)
+    }
+
+    @Test func oldAccountProfileCannotPublishRewards() async throws {
+        let gate = AccountRequestGate()
+        let body = rewardsBody
+        let (model, context) = try makeModel { _ in
+            await gate.suspend()
+            return (body, 200)
+        }
+        let task = Task { await model.loadRewards() }
+        await gate.waitUntilStarted()
+        context.session.invalidate()
+        context.session.activate()
+        await gate.release()
+        await task.value
+        #expect(model.dailyReward.availableAt == nil)
+        #expect(model.stipend.amount == nil)
+    }
+
+    @Test func newestRewardsRefreshWins() async throws {
+        let gate = AccountRequestGate()
+        var calls = 0
+        let body = rewardsBody
+        let (model, _) = try makeModel { _ in
+            calls += 1
+            if calls == 1 {
+                await gate.suspend()
+                return (#"{"stipend":1}"#, 200)
+            }
+            return (body, 200)
+        }
+        let first = Task { await model.loadRewards() }
+        await gate.waitUntilStarted()
+        await model.loadRewards()
+        await gate.release()
+        await first.value
+        #expect(model.stipend.amount == 12)
+    }
+
+    @Test func claimRefreshDoesNotReapplyStaleCachedAvailabilityOnFailure() async throws {
+        var fails = false
+        let body = rewardsBody
+        let (model, _) = try makeModel { _ in
+            if fails { throw URLError(.notConnectedToInternet) }
+            return (body, 200)
+        }
+        await model.loadRewards()
+        let nextReset = Date(timeIntervalSince1970: 1_795_564_800)
+        model.dailyReward.update(availableAt: nextReset)
+        fails = true
+        await model.rewardClaimed()
+        #expect(model.dailyReward.availableAt == nextReset)
+        #expect(model.rewardsErrorMessage != nil)
+    }
+
+    @Test func stipendCollectionUpdatesWalletEvenWhenRefreshFails() async throws {
+        let (model, context) = try makeModel { _ in throw URLError(.notConnectedToInternet) }
+        await model.stipendCollected(StipendResponse(stipend: 12, coins: 22))
+        #expect(context.profile.summary?.coins == 22)
+        #expect(model.rewardsErrorMessage != nil)
+    }
+
+    @Test func successfulClaimRefreshLoadsAuthoritativeAvailability() async throws {
+        var calls = 0
+        let body = rewardsBody
+        let (model, _) = try makeModel { _ in
+            calls += 1
+            return (calls == 1 ? body : #"{"stipend":20,"dailyRewardAvailableAt":"2026-11-25T00:00:00.000Z"}"#, 200)
+        }
+        await model.loadRewards()
+        await model.rewardClaimed()
+        #expect(calls == 2)
+        #expect(model.dailyReward.availableAt == Date(timeIntervalSince1970: 1_795_564_800))
+        #expect(model.stipend.amount == 20)
+    }
+
+    @Test func profileRefreshStartedBeforeClaimCannotRestoreOldAvailability() async throws {
+        let gate = AccountRequestGate()
+        let body = rewardsBody
+        let (model, _) = try makeModel { _ in
+            await gate.suspend()
+            return (body, 200)
+        }
+        let refresh = Task { await model.loadRewards() }
+        await gate.waitUntilStarted()
+        let nextReset = Date(timeIntervalSince1970: 1_795_564_800)
+        model.dailyReward.update(availableAt: nextReset)
+        await gate.release()
+        await refresh.value
+        #expect(model.dailyReward.availableAt == nextReset)
     }
 
     @Test func loadsServerConfirmedProgressAfterEmptySync() async throws {

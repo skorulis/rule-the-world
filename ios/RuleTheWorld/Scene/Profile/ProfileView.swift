@@ -30,19 +30,10 @@ struct ProfileView: View {
                 }
             }
             Section {
-                TitledParchmentPanel("Daily rewards") {
-                    VStack(spacing: 16) {
-                        RewardActionRow(systemName: "checklist", text: "Daily Quests", isEnabled: true) {
-                            coordinator?.push(MainPath.dailyQuests)
-                        }
-                        DailyRewardButton(model: model.dailyReward) { response in
-                            model.applyInventory(response.powerups)
-                        }
-                        StipendButton(model: model.stipend) { response in
-                            model.applyCoins(response.coins)
-                        }
-                    }
+                Button("Daily Rewards") {
+                    coordinator?.push(MainPath.dailyQuests)
                 }
+                .buttonStyle(SubtleButtonStyle(fillsWidth: true))
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -129,27 +120,6 @@ struct ProfileView: View {
         }
         .task { await model.load() }
         .onAppear { model.refreshBanner() }
-        .overlay {
-            if model.dailyReward.revealPhase != nil {
-                RewardRevealView(
-                    phase: model.dailyReward.revealPhase ?? .opening,
-                    accent: model.dailyReward.reward?.rarity.color ?? .gray,
-                    box: Image("ChestCommon"),
-                    openBox: Image("ChestCommonOpen"),
-                    onDone: model.dailyReward.dismissReward,
-                    card: {
-                        if let reward = model.dailyReward.reward {
-                            PowerUpRewardFan(
-                                rewards: [reward],
-                                accent: reward.rarity.color,
-                                headline: "Daily reward unlocked!"
-                            )
-                        }
-                    }
-                )
-                .transition(.opacity)
-            }
-        }
         .alert("Log out?", isPresented: $showSignOutConfirmation) {
             Button("Log out", role: .destructive) {
                 Task { await model.signOut() }

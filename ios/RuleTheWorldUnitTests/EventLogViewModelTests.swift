@@ -72,6 +72,26 @@ struct EventLogViewModelTests {
         #expect(model.items.first?.systemIcon != nil)
     }
 
+    @Test func groupsItemsIntoDaySections() async throws {
+        let (model, _) = try makeModel { request in
+            Self.ok(request, """
+                {"events":[
+                    {"id":3,"at":"2026-11-25T13:00:00.000Z","message":"third"},
+                    {"id":2,"at":"2026-11-25T12:00:00.000Z","message":"second"},
+                    {"id":1,"at":"2026-11-24T12:00:00.000Z","message":"first"}
+                ]}
+                """)
+        }
+        await model.load()
+        // 12:00 UTC on consecutive days is always a different local day
+        // regardless of the time zone the test runs in.
+        #expect(model.sections.count == 2)
+        #expect(model.sections[0].items.map(\.id) == [3, 2])
+        #expect(model.sections[1].items.map(\.id) == [1])
+        #expect(model.sections.allSatisfy { $0.date != nil })
+        #expect(model.sections[0].date! > model.sections[1].date!)
+    }
+
     @Test func fallsBackToRawMessageForUnknownPayloads() async throws {
         let (model, _) = try makeModel { request in
             Self.ok(request, #"{"events":[{"id":5,"at":"2026-11-25T12:00:00.000Z","message":"Something happened"}]}"#)

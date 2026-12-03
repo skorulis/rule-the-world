@@ -15,12 +15,20 @@ final class EventLogViewModel {
         let rarity: Rarity?
     }
 
+    struct Section: Identifiable {
+        let date: Date?
+        var items: [Item]
+
+        var id: Date { date ?? .distantPast }
+    }
+
     private let service: AuthenticatedService
     private let session: AccountSession
     private let accountID: UUID?
     private let catalog: RankCatalog
     private let regionNames: RegionNameCatalog
     private(set) var items: [Item] = []
+    private(set) var sections: [Section] = []
     private(set) var isLoading = false
     private(set) var hasLoaded = false
     private(set) var message: String?
@@ -43,6 +51,7 @@ final class EventLogViewModel {
             let events = try await service.fetchEvents()
             guard session.isActive, session.isCurrent(accountID), !Task.isCancelled else { return }
             items = events.map(describe)
+            sections = Self.groupByDay(items)
             hasLoaded = true
             message = nil
         } catch {
@@ -50,6 +59,19 @@ final class EventLogViewModel {
             hasLoaded = true
             message = "Couldn't load your activity. Please try again."
         }
+    }
+
+    private static func groupByDay(_ items: [Item]) -> [Section] {
+        var sections: [Section] = []
+        for item in items {
+            let day = item.timestamp.map { Calendar.current.startOfDay(for: $0) }
+            if let last = sections.indices.last, sections[last].date == day {
+                sections[last].items.append(item)
+            } else {
+                sections.append(Section(date: day, items: [item]))
+            }
+        }
+        return sections
     }
 
     private func describe(_ event: PlayerEvent) -> Item {
