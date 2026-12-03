@@ -498,8 +498,8 @@
       "rarity": "epic",
       "description": "The civic leader of a local community.",
       "icon": "RankMayor",
-      "minOwnership": 20,
-      "minVisits": 5,
+      "minOwnership": 35,
+      "minVisits": 10,
       "maxQuantity": 1,
       "stipend": 20
     },
@@ -509,8 +509,8 @@
       "rarity": "epic",
       "description": "A civic official who supports the mayor and acts in their place when needed.",
       "icon": "RankDeputyMayor",
-      "minOwnership": 15,
-      "minVisits": 4,
+      "minOwnership": 30,
+      "minVisits": 10,
       "maxQuantity": 1,
       "stipend": 15
     },
@@ -520,8 +520,8 @@
       "rarity": "rare",
       "description": "A member of a local council who represents the community.",
       "icon": "RankCouncillor",
-      "minOwnership": 10,
-      "minVisits": 3,
+      "minOwnership": 20,
+      "minVisits": 8,
       "maxQuantity": 3,
       "stipend": 9
     },
@@ -531,8 +531,8 @@
       "rarity": "common",
       "description": "A trusted caretaker who looks after the interests of a local community.",
       "icon": "RankSteward",
-      "minOwnership": 5,
-      "minVisits": 2,
+      "minOwnership": 15,
+      "minVisits": 6,
       "stipend": 4
     },
     {
@@ -541,8 +541,8 @@
       "rarity": "common",
       "description": "An established member of the local community.",
       "icon": "RankLocal",
-      "minOwnership": 2,
-      "minVisits": 1,
+      "minOwnership": 5,
+      "minVisits": 4,
       "stipend": 1
     },
     {
@@ -551,8 +551,8 @@
       "rarity": "common",
       "description": "A traveler exploring the local area.",
       "icon": "RankVisitor",
-      "minOwnership": 0,
-      "minVisits": 1,
+      "minOwnership": 2,
+      "minVisits": 3,
       "stipend": 0
     }
   ]

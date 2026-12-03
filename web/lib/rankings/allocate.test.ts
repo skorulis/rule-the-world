@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allocateRanks, type RegionPlayer } from "./allocate";
-import { countryRanks, type RankDefinition } from "./ranks";
+import { countryRanks, suburbRanks, type RankDefinition } from "./ranks";
 
 const rank = (number: number, overrides: Partial<RankDefinition> = {}): RankDefinition => ({
   number, name: `Rank ${number}`, rarity: "common", description: "", minOwnership: 0, minVisits: 1, ...overrides,
@@ -51,6 +51,32 @@ describe("allocateRanks", () => {
     expect(result.size).toBe(50);
     const lowest = countryRanks[countryRanks.length - 1].number;
     for (const value of result.values()) expect(value).toBeLessThanOrEqual(lowest);
+  });
+
+  it.each([1, 2])("does not award a suburb rank after visiting only %i tiles", (visited) => {
+    expect(allocateRanks([player("explorer", 100, visited)], suburbRanks).size).toBe(0);
+  });
+
+  it.each([
+    [6, 2, 3],
+    [5, 5, 4],
+    [4, 15, 6],
+    [3, 20, 8],
+    [2, 30, 10],
+    [1, 35, 10],
+  ])("awards suburb rank %i only when both tile requirements are met", (number, owned, visited) => {
+    expect(allocateRanks([player("explorer", owned, visited)], suburbRanks).get("explorer")).toBe(number);
+    expect(allocateRanks([player("explorer", owned, visited - 1)], suburbRanks).get("explorer")).not.toBe(number);
+    if (owned > 0) {
+      expect(allocateRanks([player("explorer", owned - 1, visited)], suburbRanks).get("explorer")).not.toBe(number);
+    }
+  });
+
+  it("preserves suburb leadership caps for qualifying players", () => {
+    const players = Array.from({ length: 6 }, (_, i) => player(`p${i}`, 100, 100));
+    expect(Object.fromEntries(allocateRanks(players, suburbRanks))).toEqual({
+      p0: 1, p1: 2, p2: 3, p3: 3, p4: 3, p5: 4,
+    });
   });
 
   it("assigns the top country rank to a single qualifying player", () => {

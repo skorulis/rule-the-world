@@ -69,16 +69,14 @@ describe("calculateRankings", () => {
         { user_id: "a", type: "suburb", region: "200", visited: 20, owned: 20, score: 40 },
       ]);
 
-    expect(await calculateRankings()).toMatchObject({ regions: 3, players: 7, assignments: 8 });
+    expect(await calculateRankings()).toMatchObject({ regions: 3, players: 7, assignments: 6 });
     expect(payload()).toEqual([
       ranking("a", 100, "country", 12, 20, 20),
-      ranking("a", 100, "suburb", 1, 20, 20),
-      ranking("b", 100, "suburb", 2, 20, 20),
-      ranking("c", 100, "suburb", 3, 10, 10),
-      ranking("d", 100, "suburb", 4, 5, 5),
-      ranking("e", 100, "suburb", 5, 2, 2),
-      ranking("f", 100, "suburb", 6, 1, 0),
-      ranking("a", 200, "suburb", 1, 20, 20),
+      ranking("a", 100, "suburb", 3, 20, 20),
+      ranking("b", 100, "suburb", 3, 20, 20),
+      ranking("c", 100, "suburb", 5, 10, 10),
+      ranking("d", 100, "suburb", 5, 5, 5),
+      ranking("a", 200, "suburb", 3, 20, 20),
     ]);
   });
 
