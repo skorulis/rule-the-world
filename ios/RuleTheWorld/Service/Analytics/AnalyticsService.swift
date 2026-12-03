@@ -29,6 +29,7 @@ enum AnalyticsScreen: String {
     case dailyQuests = "daily_quests", visitLog = "visit_log"
     case bannerEditor = "banner_editor", deleteAccount = "delete_account"
     case notificationSettings = "notification_settings", privacyPolicy = "privacy_policy"
+    case settings
     case eventLog = "event_log"
 }
 

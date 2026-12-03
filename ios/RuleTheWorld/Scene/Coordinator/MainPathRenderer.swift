@@ -11,7 +11,7 @@ struct MainPathRenderer: CoordinatorPathRenderer {
     func render(path: MainPath, in coordinator: Coordinator) -> some View {
         Group {
             switch path {
-            case .signedOut, .hexMap, .visitLog, .profile, .stats, .eventLog, .deleteAccount, .bannerEditor:
+            case .signedOut, .hexMap, .visitLog, .profile, .stats, .eventLog, .deleteAccount, .bannerEditor, .settings:
                 renderMain(path: path)
             default:
                 renderSecondary(path: path, in: coordinator)
@@ -36,6 +36,7 @@ struct MainPathRenderer: CoordinatorPathRenderer {
         case .shop: .shop
         case .notificationSettings: .notificationSettings
         case .privacyPolicy: .privacyPolicy
+        case .settings: .settings
         default: nil
         }
     }
@@ -62,6 +63,8 @@ struct MainPathRenderer: CoordinatorPathRenderer {
             DeleteAccountView(model: DeleteAccountViewModel.make(resolver: resolver))
         case let .bannerEditor(userID):
             BannerEditorView(model: BannerEditorViewModel.make(resolver: resolver, userID: userID))
+        case .settings:
+            SettingsView()
         default:
             EmptyView()
         }
