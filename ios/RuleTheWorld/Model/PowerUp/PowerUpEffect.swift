@@ -2,6 +2,7 @@ import Foundation
 
 nonisolated struct PowerUpEffect: Sendable, Equatable, Identifiable {
     enum Phase: Sendable, Equatable {
+        case preview
         case pending
         case confirmed
     }
@@ -27,6 +28,7 @@ nonisolated struct PowerUpEffect: Sendable, Equatable, Identifiable {
     }
 
     func isExpired(at date: Date, reduceMotion: Bool) -> Bool {
+        if phase == .preview { return false }
         if phase == .pending { return date.timeIntervalSince(startedAt) > 120 }
         return progress(for: max(cells.count - 1, 0), at: date, reduceMotion: reduceMotion) >= 1
     }
@@ -45,7 +47,9 @@ nonisolated struct PowerUpEffectPlayback: Sendable {
 
     mutating func update(_ effect: PowerUpEffect?, at date: Date, reduceMotion: Bool, enabled: Bool) {
         prune(at: date, reduceMotion: reduceMotion)
-        effects.removeAll { $0.phase == .pending && ($0.id != effect?.id || effect?.phase != .pending) }
+        effects.removeAll {
+            ($0.phase == .pending || $0.phase == .preview) && ($0.id != effect?.id || effect?.phase == .confirmed)
+        }
         if let effect, !receipts.contains(where: { $0.id == effect.id && $0.phase == effect.phase }) {
             receipts.append((effect.id, effect.phase))
             receipts = Array(receipts.suffix(16))

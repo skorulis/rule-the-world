@@ -14,6 +14,7 @@ struct HexMapViewRepresentable: UIViewRepresentable {
     let powerUpTopInset: CGFloat
     let powerUpBottomInset: CGFloat
     let onPowerUpWindowProvider: (@escaping () -> [HexCell]?) -> Void
+    let onPowerUpCenterProvider: (@escaping () -> CLLocationCoordinate2D?) -> Void
     let onCameraChange: (MKZoomScale, MKCoordinateRegion, Double) -> Void
     let onTap: (CLLocationCoordinate2D) -> Void
 
@@ -37,6 +38,10 @@ struct HexMapViewRepresentable: UIViewRepresentable {
         onPowerUpWindowProvider { [weak mapView, weak coordinator] in
             guard let mapView, let coordinator else { return nil }
             return coordinator.powerUpWindow(in: mapView)
+        }
+        onPowerUpCenterProvider { [weak mapView, weak coordinator] in
+            guard let mapView, let coordinator else { return nil }
+            return coordinator.powerUpCenter(in: mapView)
         }
         return mapView
     }
@@ -91,13 +96,24 @@ struct HexMapViewRepresentable: UIViewRepresentable {
         var powerUpTopInset: CGFloat = 0
         var powerUpBottomInset: CGFloat = 0
 
-        func powerUpWindow(in mapView: MKMapView) -> [HexCell]? {
+        private func unobscuredRect(in mapView: MKMapView) -> CGRect {
             let safeBounds = mapView.bounds.inset(by: mapView.safeAreaInsets)
-            let rect = CGRect(
+            return CGRect(
                 x: safeBounds.minX, y: safeBounds.minY + powerUpTopInset,
                 width: safeBounds.width,
                 height: max(0, safeBounds.height - powerUpTopInset - powerUpBottomInset)
             )
+        }
+
+        func powerUpCenter(in mapView: MKMapView) -> CLLocationCoordinate2D? {
+            let rect = unobscuredRect(in: mapView)
+            guard rect.width > 0, rect.height > 0 else { return nil }
+            let coordinate = mapView.convert(CGPoint(x: rect.midX, y: rect.midY), toCoordinateFrom: mapView)
+            return CLLocationCoordinate2DIsValid(coordinate) ? coordinate : nil
+        }
+
+        func powerUpWindow(in mapView: MKMapView) -> [HexCell]? {
+            let rect = unobscuredRect(in: mapView)
             guard rect.width > 0, rect.height > 0 else { return [] }
             let region = mapView.convert(rect, toRegionFrom: mapView)
             return grid.cells(in: region, resolution: HexGridService.baseResolution).filter { cell in

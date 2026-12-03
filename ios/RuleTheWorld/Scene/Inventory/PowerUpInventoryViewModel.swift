@@ -1,6 +1,7 @@
 import Foundation
 import Knit
 import KnitMacros
+import MapKit
 import Observation
 
 @Observable
@@ -20,11 +21,16 @@ final class PowerUpInventoryViewModel {
     private let profileService: ProfileService
     private let catalog: PowerUpCatalog
     private let store: HexInfoStore
+    private let grid: HexGridService
     private let analytics: AnalyticsService
     private(set) var items: [Item] = []
     private(set) var isConsuming = false
     private(set) var message: String?
-    var selectedItemID: Int?
+    var selectedItemID: Int? {
+        didSet {
+            if selectedItemID != oldValue { refreshPreview() }
+        }
+    }
     private(set) var activationID = UUID()
     private(set) var activatedItemID: Int?
     private(set) var mapEffect: PowerUpEffect?
@@ -72,9 +78,17 @@ final class PowerUpInventoryViewModel {
     /// nil when the map isn't showing individual hexes. Wired by the map view.
     var mapWindowProvider: () -> [HexCell]? = { nil }
 
+    /// Supplies the coordinate at the center of the map's visible window.
+    /// Wired by the map view; targets are chosen nearest this point.
+    var mapCenterProvider: () -> CLLocationCoordinate2D? = { nil }
+
     /// Whether the map is at base hex resolution, kept in sync by the map view
     /// so `canUse` stays observable while this sheet is presented.
-    var mapIsAtHexResolution = false
+    var mapIsAtHexResolution = false {
+        didSet {
+            if mapIsAtHexResolution != oldValue { refreshPreview() }
+        }
+    }
 
     @Resolvable<Resolver>
     init(
@@ -82,6 +96,7 @@ final class PowerUpInventoryViewModel {
         profileService: ProfileService,
         catalog: PowerUpCatalog,
         store: HexInfoStore,
+        grid: HexGridService = HexGridService(),
         analytics: AnalyticsService? = nil
     ) {
         self.analytics = analytics ?? AnalyticsService()
@@ -89,6 +104,7 @@ final class PowerUpInventoryViewModel {
         self.profileService = profileService
         self.catalog = catalog
         self.store = store
+        self.grid = grid
     }
 
     var totalCount: Int {
@@ -138,6 +154,64 @@ final class PowerUpInventoryViewModel {
         }
     }
 
+    /// The coordinate power-ups aim at: the center of the visible window, or
+    /// the centroid of the window's cells when no center provider is wired.
+    private func targetCenter(in window: [HexCell]) -> CLLocationCoordinate2D? {
+        if let center = mapCenterProvider() { return center }
+        let centers = window.compactMap { grid.center(of: $0) }
+        guard !centers.isEmpty else { return nil }
+        return CLLocationCoordinate2D(
+            latitude: centers.map(\.latitude).reduce(0, +) / Double(centers.count),
+            longitude: centers.map(\.longitude).reduce(0, +) / Double(centers.count)
+        )
+    }
+
+    /// Deterministically picks the viable cells nearest `center` so the
+    /// previewed highlight matches what activation will hit.
+    private func selectTargets(_ viable: [HexCell], near center: CLLocationCoordinate2D?, count: Int) -> [HexCell] {
+        guard let target = center.map(MKMapPoint.init) else { return [] }
+        let cellDistances: [(HexCell, CLLocationDistance)] = viable
+            .map { cell in
+                guard let point = grid.center(of: cell).map(MKMapPoint.init) else {
+                    return (cell, .greatestFiniteMagnitude)
+                }
+                let distance = point.distance(to: target) ?? .greatestFiniteMagnitude
+                return (cell, distance)
+            }
+
+        return cellDistances
+            .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.rawValue < $1.0.rawValue }
+            .prefix(count)
+            .map(\.0)
+    }
+
+    /// Called by the map view when the camera moves so the target highlight
+    /// tracks the tiles currently nearest the center of the screen.
+    func cameraMoved() {
+        refreshPreview()
+    }
+
+    /// Recomputes the dashed target highlight shown while a power-up is
+    /// selected. Preview targets are deterministic, so activation hits the
+    /// same tiles unless their scores changed in the meantime.
+    private func refreshPreview() {
+        guard !isConsuming, mapEffect?.phase != .pending else { return }
+        if let effect = mapEffect, effect.phase == .confirmed,
+           !effect.isExpired(at: .now, reduceMotion: false) { return }
+        guard let item = selectedItem, mapIsAtHexResolution,
+              let window = mapWindowProvider() else {
+            if mapEffect?.phase == .preview { mapEffect = nil }
+            return
+        }
+        let viable = viableCells(in: window, for: item.definition.type, infos: store.cachedInfos)
+        let targets = selectTargets(viable, near: targetCenter(in: window), count: item.definition.squares)
+        let preview = targets.isEmpty ? nil : PowerUpEffect(
+            id: UUID(), type: item.definition.type, rarity: item.rarity,
+            bonus: item.definition.bonus, cells: targets, phase: .preview, startedAt: .now
+        )
+        if mapEffect != preview { mapEffect = preview }
+    }
+
     func consume(item: Item) async {
         let accountID = store.session.id
         guard store.session.isCurrent(accountID), !isConsuming,
@@ -159,6 +233,7 @@ final class PowerUpInventoryViewModel {
         defer {
             isConsuming = false
             if mapEffect?.phase == .pending { mapEffect = nil }
+            refreshPreview()
         }
         do {
             let infos = try await store.infos(for: window)
@@ -167,7 +242,9 @@ final class PowerUpInventoryViewModel {
                 in: window, for: item.definition.type,
                 infos: Dictionary(infos.map { ($0.cell, $0) }, uniquingKeysWith: { first, _ in first })
             )
-            let targets = Array(viable.shuffled().prefix(item.definition.squares))
+            let targets = selectTargets(
+                viable, near: targetCenter(in: window), count: item.definition.squares
+            )
             guard !targets.isEmpty else {
                 message = "No viable tiles in view — \(item.name) was not used."
                 return

@@ -28,8 +28,10 @@ struct HexMapView: View {
             powerUpTopInset: max(topControlsHeight, regionControlsHeight),
             powerUpBottomInset: bottomControlsHeight,
             onPowerUpWindowProvider: { model.unobscuredPowerUpWindow = $0 },
+            onPowerUpCenterProvider: { model.unobscuredPowerUpCenter = $0 },
             onCameraChange: { zoomScale, region, visibleWidthMeters in
                 model.cameraChanged(zoomScale: zoomScale, region: region, visibleWidthMeters: visibleWidthMeters)
+                powerUpInventory.cameraMoved()
             },
             onTap: { coordinate in
                 model.tapped(coordinate: coordinate)
@@ -94,6 +96,7 @@ struct HexMapView: View {
             Group {
                 if isPowerUpDockExpanded {
                     PowerUpDockView(model: powerUpInventory) {
+                        powerUpInventory.selectedItemID = nil
                         isPowerUpDockExpanded = false
                     }
                     .padding()
@@ -107,6 +110,7 @@ struct HexMapView: View {
         .onAppear {
             powerUpInventory.setMapEffectsVisible(scenePhase == .active)
             powerUpInventory.mapWindowProvider = { model.powerUpWindow }
+            powerUpInventory.mapCenterProvider = { model.powerUpCenter }
             powerUpInventory.mapIsAtHexResolution = model.displayedResolution == HexGridService.baseResolution
         }
         .onChange(of: model.displayedResolution) {

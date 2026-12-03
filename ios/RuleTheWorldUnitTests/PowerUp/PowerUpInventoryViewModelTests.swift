@@ -1,5 +1,6 @@
 import ASKCore
 import Foundation
+import MapKit
 import Testing
 @testable import RuleTheWorld
 
@@ -21,7 +22,7 @@ struct PowerUpInventoryViewModelTests {
     private let unvisitedCell = HexCell(rawValue: 0x8a2830828712fff)
     private let window = [HexCell(rawValue: 0x8a2830828767fff),
                           HexCell(rawValue: 0x8a2830828760fff),
-                          HexCell(rawValue: 0x8a2830828712fff),]
+                          HexCell(rawValue: 0x8a2830828712fff), ]
 
     func makeStore() throws -> HexInfoStore {
         try HexInfoStore(database: AppDatabase.inMemory())
@@ -480,6 +481,93 @@ extension PowerUpInventoryViewModelTests {
         await second.value
         #expect(requests == 1)
         #expect(!model.isConsuming)
+    }
+
+    @Test func consumePicksCellsNearestTheWindowCenter() async throws {
+        let grid = HexGridService()
+        let origin = try #require(grid.center(of: rivalOwnedCell))
+        let window = grid.cells(
+            in: MKCoordinateRegion(
+                center: origin, span: MKCoordinateSpan(latitudeDelta: 0.004, longitudeDelta: 0.004)
+            ),
+            resolution: HexGridService.baseResolution
+        )
+        try #require(window.count >= 4)
+        let store = try makeStore()
+        try await store.restore(window.map {
+            HexInfo(cell: $0, totals: HexTotals(totalVisits: 3, rivalScore: 4), userVisit: nil)
+        })
+        var captured: URLRequest?
+        let model = try makeModel(
+            body: #"{"powerups":{"1":1}}"#, store: store,
+            onConsumeRequest: { captured = $0 }
+        )
+        model.mapWindowProvider = { window }
+        model.mapCenterProvider = { origin }
+        await model.load()
+        await model.consume(item: try #require(model.items.first))
+        let expected = window
+            .map { ($0, MKMapPoint(grid.center(of: $0) ?? origin).distance(to: MKMapPoint(origin))) }
+            .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.rawValue < $1.0.rawValue }
+            .prefix(3)
+            .map(\.0.description)
+        #expect(try sentCells(captured) == expected)
+    }
+
+    @Test func selectionPreviewsTargetsAndClearsOnDeselect() async throws {
+        let store = try makeStore()
+        try await seedStore(store)
+        let grid = HexGridService()
+        let model = try makeModel(body: #"{"powerups":{"1":1}}"#, store: store)
+        await model.load()
+        model.mapCenterProvider = { grid.center(of: self.rivalOwnedCell) }
+        model.selectedItemID = 1
+        let preview = try #require(model.mapEffect)
+        #expect(preview.phase == .preview)
+        #expect(preview.type == .attack)
+        // The cell at the provided center leads the deterministic ordering.
+        #expect(preview.cells.first == rivalOwnedCell)
+        #expect(Set(preview.cells) == [rivalOwnedCell, unvisitedCell])
+        model.selectedItemID = nil
+        #expect(model.mapEffect == nil)
+    }
+
+    @Test func previewTracksCameraMoves() async throws {
+        let store = try makeStore()
+        try await seedStore(store)
+        let grid = HexGridService()
+        var center = try #require(grid.center(of: rivalOwnedCell))
+        let model = try makeModel(body: #"{"powerups":{"1":1}}"#, store: store)
+        await model.load()
+        model.mapCenterProvider = { center }
+        model.selectedItemID = 1
+        let first = try #require(model.mapEffect)
+        #expect(first.cells.first == rivalOwnedCell)
+
+        center = try #require(grid.center(of: unvisitedCell))
+        model.cameraMoved()
+
+        let moved = try #require(model.mapEffect)
+        #expect(moved.phase == .preview)
+        #expect(moved.id != first.id)
+        #expect(moved.cells.first == unvisitedCell)
+    }
+
+    @Test func failedConsumeRestoresPreviewWhileSelected() async throws {
+        let store = try makeStore()
+        try await seedStore(store)
+        let model = try makeModel(
+            body: #"{"powerups":{"1":1}}"#, store: store,
+            consumeStatus: 500, consumeBody: #"{"error":"Rejected"}"#
+        )
+        await model.load()
+        model.mapCenterProvider = { HexGridService().center(of: self.rivalOwnedCell) }
+        model.selectedItemID = 1
+        try #require(model.mapEffect?.phase == .preview)
+        await model.consumeSelected()
+        #expect(model.message == "Rejected")
+        #expect(model.mapEffect?.phase == .preview)
+        #expect(model.mapEffect?.cells.first == rivalOwnedCell)
     }
 
     @Test func newAttemptReplacesOldMessageWithoutSuccessFeedbackOnFailure() async throws {

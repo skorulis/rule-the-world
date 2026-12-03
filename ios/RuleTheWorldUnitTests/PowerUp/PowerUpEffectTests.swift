@@ -101,4 +101,26 @@ struct PowerUpEffectTests {
         #expect(!pending.isExpired(at: now.addingTimeInterval(5), reduceMotion: false))
         #expect(pending.isExpired(at: now.addingTimeInterval(121), reduceMotion: false))
     }
+
+    @Test func previewNeverExpiresAndClearsLikePending() {
+        var preview = effect()
+        preview.phase = .preview
+        #expect(!preview.isExpired(at: now.addingTimeInterval(1_000), reduceMotion: false))
+        var playback = PowerUpEffectPlayback()
+        playback.update(preview, at: now, reduceMotion: false, enabled: true)
+        #expect(playback.effects == [preview])
+        #expect(!playback.needsAnimation)
+        playback.update(nil, at: now.addingTimeInterval(1_000), reduceMotion: false, enabled: true)
+        #expect(playback.effects.isEmpty)
+    }
+
+    @Test func pendingUseReplacesPreview() {
+        var playback = PowerUpEffectPlayback()
+        var preview = effect()
+        preview.phase = .preview
+        playback.update(preview, at: now, reduceMotion: false, enabled: true)
+        let pending = effect()
+        playback.update(pending, at: now, reduceMotion: false, enabled: true)
+        #expect(playback.effects == [pending])
+    }
 }

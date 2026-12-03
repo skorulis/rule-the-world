@@ -20,6 +20,10 @@ nonisolated final class HexGridService: Sendable {
         return (try? h3Cell.boundary)?.map { $0.coordinates } ?? []
     }
 
+    func center(of cell: HexCell) -> CLLocationCoordinate2D? {
+        try? H3Cell(cell.rawValue).center.coordinates
+    }
+
     func cells(in region: MKCoordinateRegion, resolution: Int) -> [HexCell] {
         let res = H3Cell.Resolution(rawValue: Int32(resolution)) ?? .res9
         let center = region.center

@@ -33,6 +33,17 @@ struct PowerUpRendererTests {
         #expect(renderer.state.withLock { $0.powerUps.effects.isEmpty })
     }
 
+    @Test func previewEffectRequestsRedrawWithoutAnimation() {
+        let renderer = HexGridOverlayRenderer(overlay: HexGridOverlay(), grid: HexGridService())
+        var preview = effect()
+        preview.phase = .preview
+        #expect(renderer.updatePresentation(effect: preview, reduceMotion: false, animationsEnabled: true))
+        #expect(renderer.state.withLock { $0.powerUps.effects == [preview] && !$0.powerUps.needsAnimation })
+        #expect(renderer.updatePresentation(effect: nil, reduceMotion: false, animationsEnabled: true))
+        #expect(renderer.state.withLock { $0.powerUps.effects.isEmpty })
+        renderer.stopAnimations()
+    }
+
     @Test func geometryReusesPathsAndInvalidatesForSnapshotAndMode() throws {
         let renderer = HexGridOverlayRenderer(overlay: HexGridOverlay(), grid: HexGridService())
         let cell = HexCell(rawValue: 0x8a2830828767fff)

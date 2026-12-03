@@ -18,6 +18,7 @@ final class HexMapViewModel {
     private(set) var selectedRegion: MapRegionSelection?
     private(set) var isLoadingRegions = false
     @ObservationIgnored var unobscuredPowerUpWindow: (() -> [HexCell]?)?
+    @ObservationIgnored var unobscuredPowerUpCenter: (() -> CLLocationCoordinate2D?)?
 
     let grid: HexGridService
     private let store: HexInfoStore
@@ -116,6 +117,14 @@ final class HexMapViewModel {
               let lastVisibleRegion else { return nil }
         if let unobscuredPowerUpWindow { return unobscuredPowerUpWindow() }
         return grid.cells(in: lastVisibleRegion, resolution: HexGridService.baseResolution)
+    }
+
+    /// The coordinate at the center of the unobscured power-up window —
+    /// targets are chosen nearest this point.
+    var powerUpCenter: CLLocationCoordinate2D? {
+        guard displayedResolution == HexGridService.baseResolution else { return nil }
+        if let unobscuredPowerUpCenter { return unobscuredPowerUpCenter() }
+        return lastVisibleRegion?.center
     }
 
     func cameraChanged(zoomScale: MKZoomScale, region: MKCoordinateRegion, visibleWidthMeters: Double) {

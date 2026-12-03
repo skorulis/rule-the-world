@@ -52,10 +52,10 @@ extension HexGridOverlayRenderer {
                 let radius = points.map { hypot($0.x - center.x, $0.y - center.y) }.max() ?? hexEdge
                 let emblem = min(max(radius * 0.6, 16 / zoomScale), 36 / zoomScale)
                 context.saveGState()
-                if effect.phase == .pending {
-                    context.setAlpha(0.55)
-                    context.setLineDash(phase: 0, lengths: [5 / zoomScale, 4 / zoomScale])
-                    powerUpStroke(path, color: PowerUpInk.tint(effect.type), width: 2 / zoomScale, in: context)
+                if effect.phase != .confirmed {
+                    drawPowerUpOutline(
+                        effect, path: path, zoomScale: zoomScale, context: context
+                    )
                 } else {
                     let progress = effect.progress(for: index, at: now, reduceMotion: presentation.1)
                     if (0..<1).contains(progress) {
@@ -70,6 +70,21 @@ extension HexGridOverlayRenderer {
                 context.restoreGState()
             }
         }
+    }
+
+    /// Dashed outline for unconfirmed effects; previews also get a soft fill
+    /// so the player can see which tiles will be hit.
+    private func drawPowerUpOutline(
+        _ effect: PowerUpEffect, path: CGPath, zoomScale: MKZoomScale, context: CGContext
+    ) {
+        context.setAlpha(0.55)
+        if effect.phase == .preview {
+            context.addPath(path)
+            context.setFillColor(PowerUpInk.tint(effect.type).withAlphaComponent(0.3).cgColor)
+            context.fillPath()
+        }
+        context.setLineDash(phase: 0, lengths: [5 / zoomScale, 4 / zoomScale])
+        powerUpStroke(path, color: PowerUpInk.tint(effect.type), width: 2 / zoomScale, in: context)
     }
 
     private func drawPowerUpImpact(
