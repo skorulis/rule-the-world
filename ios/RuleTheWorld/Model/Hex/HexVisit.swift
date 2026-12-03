@@ -1,6 +1,9 @@
 import Foundation
 
 extension HexVisit {
+    nonisolated private static let fractionalDateStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    nonisolated private static let dateStyle = Date.ISO8601FormatStyle()
+
     private enum CodingKeys: String, CodingKey {
         case lastVisit, score, lastScore, total
     }
@@ -8,9 +11,8 @@ extension HexVisit {
     nonisolated init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let dateString = try container.decode(String.self, forKey: .lastVisit)
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        guard let date = formatter.date(from: dateString) ?? ISO8601DateFormatter().date(from: dateString) else {
+        guard let date = (try? Date(dateString, strategy: Self.fractionalDateStyle))
+            ?? (try? Date(dateString, strategy: Self.dateStyle)) else {
             throw DecodingError.dataCorruptedError(
                 forKey: .lastVisit, in: container, debugDescription: "Invalid ISO 8601 date"
             )
@@ -29,9 +31,7 @@ extension HexVisit {
 
     nonisolated func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        try container.encode(formatter.string(from: lastVisit), forKey: .lastVisit)
+        try container.encode(lastVisit.formatted(Self.fractionalDateStyle), forKey: .lastVisit)
         try container.encode(score, forKey: .score)
         try container.encode(lastScore, forKey: .lastScore)
         try container.encode(total, forKey: .total)

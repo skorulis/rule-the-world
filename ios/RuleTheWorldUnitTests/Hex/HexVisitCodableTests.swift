@@ -15,6 +15,7 @@ struct HexVisitCodableTests {
     @Test func decodesISO8601DatesWithAndWithoutFractionalSeconds() throws {
         for (date, fraction) in [
             ("2026-11-20T10:00:00Z", 0.0),
+            ("2026-11-20T12:00:00+02:00", 0.0),
             ("2026-11-20T10:00:00.125Z", 0.125),
             ("2026-11-20T12:00:00.125+02:00", 0.125),
         ] {
@@ -35,6 +36,32 @@ struct HexVisitCodableTests {
         let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(json["lastVisit"] as? String == "2026-11-20T10:00:00.125Z")
         #expect(try JSONDecoder().decode(HexVisit.self, from: data) == original)
+    }
+
+    @Test func encodesWholeSecondsWithFractionalWireFormat() throws {
+        let visit = try JSONDecoder().decode(HexVisit.self, from: payload())
+        let data = try JSONEncoder().encode(visit)
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["lastVisit"] as? String == "2026-11-20T10:00:00.000Z")
+        #expect(try JSONDecoder().decode(HexVisit.self, from: data) == visit)
+    }
+
+    @Test func concurrentlyRoundTripsBothDateFormats() async throws {
+        let inputs = [payload(), payload(date: "2026-11-20T12:00:00.125+02:00")]
+        let expected = try inputs.map { try JSONDecoder().decode(HexVisit.self, from: $0) }
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for index in 0..<64 {
+                let input = inputs[index % inputs.count]
+                let original = expected[index % expected.count]
+                group.addTask {
+                    let visit = try JSONDecoder().decode(HexVisit.self, from: input)
+                    #expect(visit == original)
+                    let data = try JSONEncoder().encode(visit)
+                    #expect(try JSONDecoder().decode(HexVisit.self, from: data) == original)
+                }
+            }
+            try await group.waitForAll()
+        }
     }
 
     @Test func rejectsInvalidWireValues() {
