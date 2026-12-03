@@ -1,8 +1,8 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQLWrapper } from "drizzle-orm";
 import { playerEvent } from "@/db/schema";
-import type { db } from "@/lib/db";
 
-type Executor = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/** Satisfied by both `db` and a transaction handle. */
+type Executor = { execute: (query: SQLWrapper) => Promise<unknown> };
 
 export type RankChangeDirection = "gained" | "lost";
 
@@ -25,12 +25,18 @@ export function rankChangeMessage(event: Omit<RankChangeEvent, "userId">): strin
   });
 }
 
-export async function recordRankChanges(executor: Executor, events: RankChangeEvent[]): Promise<void> {
+export type AuthAction = "sign_up" | "sign_in";
+
+export function authMessage(action: AuthAction): string {
+  return JSON.stringify({ type: "auth", action });
+}
+
+export async function recordPlayerEvents(
+  executor: Executor,
+  events: { userId: string; message: string }[],
+): Promise<void> {
   if (!events.length) return;
-  const rows = events.map((event) => ({
-    user_id: event.userId,
-    message: rankChangeMessage(event),
-  }));
+  const rows = events.map((event) => ({ user_id: event.userId, message: event.message }));
   await executor.execute(sql`
     insert into ${playerEvent} (user_id, message)
     select user_id, message
@@ -38,6 +44,13 @@ export async function recordRankChanges(executor: Executor, events: RankChangeEv
       user_id text, message text
     )
   `);
+}
+
+export async function recordRankChanges(executor: Executor, events: RankChangeEvent[]): Promise<void> {
+  await recordPlayerEvents(executor, events.map((event) => ({
+    userId: event.userId,
+    message: rankChangeMessage(event),
+  })));
 }
 
 /** Events are retained for 7 days; the daily rankings cron calls this to prune. */

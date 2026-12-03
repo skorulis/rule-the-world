@@ -16,6 +16,11 @@ struct EventLogView: View {
                 HStack(spacing: 12) {
                     if let icon = item.icon {
                         RankIcon(name: icon, rarity: item.rarity, size: 36)
+                    } else if let systemIcon = item.systemIcon {
+                        Image(systemName: systemIcon)
+                            .font(.system(size: 28))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 36, height: 36)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.text)

@@ -11,6 +11,7 @@ final class EventLogViewModel {
         let timestamp: Date?
         let text: String
         let icon: String?
+        let systemIcon: String?
         let rarity: Rarity?
     }
 
@@ -52,22 +53,34 @@ final class EventLogViewModel {
     }
 
     private func describe(_ event: PlayerEvent) -> Item {
-        guard case let .rankChange(direction, rank, regionType, regionId) = event.payload else {
+        switch event.payload {
+        case let .rankChange(direction, rank, regionType, regionId):
+            let definition = catalog.definition(for: rank, type: regionType)
+            let name = definition?.name ?? "Rank #\(rank)"
+            let region = regionType == "global"
+                ? "the World"
+                : regionNames.name(for: regionId) ?? "a \(regionType)"
+            let verb = direction == .gained ? "gained" : "lost"
+            return Item(
+                id: event.id,
+                timestamp: event.createdAt,
+                text: "You have \(verb) the rank of \(name) in \(region)",
+                icon: definition?.icon,
+                systemIcon: nil,
+                rarity: definition?.rarity
+            )
+        case let .auth(action):
+            return Item(
+                id: event.id,
+                timestamp: event.createdAt,
+                text: action == .signUp ? "You signed up" : "You logged in",
+                icon: nil,
+                systemIcon: "person.crop.circle.badge.checkmark",
+                rarity: nil
+            )
+        case .unknown:
             return Item(id: event.id, timestamp: event.createdAt, text: event.message,
-                        icon: nil, rarity: nil)
+                        icon: nil, systemIcon: nil, rarity: nil)
         }
-        let definition = catalog.definition(for: rank, type: regionType)
-        let name = definition?.name ?? "Rank #\(rank)"
-        let region = regionType == "global"
-            ? "the World"
-            : regionNames.name(for: regionId) ?? "a \(regionType)"
-        let verb = direction == .gained ? "gained" : "lost"
-        return Item(
-            id: event.id,
-            timestamp: event.createdAt,
-            text: "You have \(verb) the rank of \(name) in \(region)",
-            icon: definition?.icon,
-            rarity: definition?.rarity
-        )
     }
 }

@@ -56,6 +56,22 @@ struct EventLogViewModelTests {
         #expect(model.items.last?.text == "You have lost the rank of Emperor in the World")
     }
 
+    @Test func formatsAuthEvents() async throws {
+        let (model, _) = try makeModel { request in
+            Self.ok(request, """
+                {"events":[
+                    {"id":2,"at":"2026-11-25T12:00:00.000Z",
+                    "message":"{\\"type\\":\\"auth\\",\\"action\\":\\"sign_in\\"}"},
+                    {"id":1,"at":"2026-11-24T12:00:00.000Z",
+                    "message":"{\\"type\\":\\"auth\\",\\"action\\":\\"sign_up\\"}"}
+                ]}
+                """)
+        }
+        await model.load()
+        #expect(model.items.map(\.text) == ["You logged in", "You signed up"])
+        #expect(model.items.first?.systemIcon != nil)
+    }
+
     @Test func fallsBackToRawMessageForUnknownPayloads() async throws {
         let (model, _) = try makeModel { request in
             Self.ok(request, #"{"events":[{"id":5,"at":"2026-11-25T12:00:00.000Z","message":"Something happened"}]}"#)

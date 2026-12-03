@@ -34,18 +34,35 @@ struct PlayerEventTests {
                                                      regionType: "global", region: 1))
     }
 
+    @Test func decodesAuthActions() throws {
+        let signUp = "{\"type\":\"auth\",\"action\":\"sign_up\"}"
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        let signIn = "{\"type\":\"auth\",\"action\":\"sign_in\"}"
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        let events = try decode("""
+            {"events":[
+                {"id":1,"at":"2026-11-25T00:00:00Z","message":"\(signIn)"},
+                {"id":2,"at":"2026-11-25T00:00:00Z","message":"\(signUp)"}
+            ]}
+            """)
+        #expect(events.map(\.payload) == [.auth(action: .signIn), .auth(action: .signUp)])
+    }
+
     @Test func fallsBackForUnknownOrInvalidMessages() throws {
         let sideways = "{\"type\":\"rank_change\",\"direction\":\"sideways\",\"rank\":1,"
             + "\"regionType\":\"state\",\"region\":2}"
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        let badAction = "{\"type\":\"auth\",\"action\":\"sign_out\"}"
             .replacingOccurrences(of: "\"", with: "\\\"")
         let events = try decode("""
             {"events":[
                 {"id":1,"at":"2026-11-25T00:00:00Z","message":"not json"},
                 {"id":2,"at":"2026-11-25T00:00:00Z","message":"{\\"type\\":\\"quest_done\\",\\"quest\\":4}"},
+                {"id":3,"at":"2026-11-25T00:00:00Z","message":"\(badAction)"},
                 {"id":4,"at":"2026-11-25T00:00:00Z","message":"\(sideways)"}
             ]}
             """)
-        #expect(events.map(\.payload) == [.unknown, .unknown, .unknown])
+        #expect(events.map(\.payload) == [.unknown, .unknown, .unknown, .unknown])
         #expect(events.first?.message == "not json")
     }
 }
