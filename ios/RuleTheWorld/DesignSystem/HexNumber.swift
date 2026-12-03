@@ -179,8 +179,8 @@ struct HexSymbol: View {
 extension Color {
     /// Green used for "hexes visited" stats (profile card, title rows).
     static let hexVisited = Color(red: 0.25, green: 0.65, blue: 0.3)
-    /// Red used for "hexes owned" stats (profile card, title rows).
-    static let hexOwned = Color(red: 0.84, green: 0.27, blue: 0.25)
+    /// Blue used for "hexes owned" stats (profile card, title rows), matching `HexState.owned` on the map.
+    static let hexOwned = Color.blue
 }
 
 private struct HexBadgeShape: Shape {
