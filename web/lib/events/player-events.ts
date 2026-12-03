@@ -31,6 +31,10 @@ export function authMessage(action: AuthAction): string {
   return JSON.stringify({ type: "auth", action });
 }
 
+export function stipendMessage(amount: number): string {
+  return JSON.stringify({ type: "stipend", amount });
+}
+
 export async function recordPlayerEvents(
   executor: Executor,
   events: { userId: string; message: string }[],

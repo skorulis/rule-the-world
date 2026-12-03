@@ -48,6 +48,15 @@ struct PlayerEventTests {
         #expect(events.map(\.payload) == [.auth(action: .signIn), .auth(action: .signUp)])
     }
 
+    @Test func decodesAStipendPayload() throws {
+        let message = "{\"type\":\"stipend\",\"amount\":250}"
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        let events = try decode("""
+            {"events":[{"id":9,"at":"2026-11-25T08:00:00Z","message":"\(message)"}]}
+            """)
+        #expect(events.first?.payload == .stipend(amount: 250))
+    }
+
     @Test func fallsBackForUnknownOrInvalidMessages() throws {
         let sideways = "{\"type\":\"rank_change\",\"direction\":\"sideways\",\"rank\":1,"
             + "\"regionType\":\"state\",\"region\":2}"

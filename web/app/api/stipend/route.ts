@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { type RegionRanking, user } from "@/db/auth-schema";
 import { jsonError, RequestTimer, requireSession, serverError } from "@/lib/api/route-helpers";
 import { db } from "@/lib/db";
+import { recordPlayerEvents, stipendMessage } from "@/lib/events/player-events";
 import { utcDay } from "@/lib/powerups/daily-reward";
 import { dailyStipend } from "@/lib/stipend";
 import { rankingsForUser } from "@/lib/rankings/query";
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
       returning ${user.coins} as coins
     `));
     if (!updated[0]) return jsonError("Stipend already collected", 409);
+    await recordPlayerEvents(db, [{ userId: session.user.id, message: stipendMessage(stipend) }]);
     return NextResponse.json({ stipend, coins: updated[0].coins }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return serverError("Stipend collection failed", error, "Unable to collect stipend");

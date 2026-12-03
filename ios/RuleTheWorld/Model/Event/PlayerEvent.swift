@@ -9,6 +9,7 @@ nonisolated struct PlayerEvent: Decodable, Identifiable, Sendable {
     enum Payload: Equatable, Sendable {
         case rankChange(direction: Direction, rank: Int, regionType: String, region: Int64)
         case auth(action: AuthAction)
+        case stipend(amount: Int)
         case unknown
     }
 
@@ -60,6 +61,10 @@ nonisolated struct PlayerEvent: Decodable, Identifiable, Sendable {
         let action: String
     }
 
+    private struct StipendMessage: Decodable {
+        let amount: Int
+    }
+
     private static func decodePayload(_ message: String) -> Payload {
         guard let data = message.data(using: .utf8),
               let envelope = try? JSONDecoder().decode(Envelope.self, from: data) else {
@@ -80,6 +85,10 @@ nonisolated struct PlayerEvent: Decodable, Identifiable, Sendable {
             guard let auth = try? JSONDecoder().decode(AuthMessage.self, from: data),
                   let action = AuthAction(rawValue: auth.action) else { return .unknown }
             return .auth(action: action)
+        case "stipend":
+            guard let stipend = try? JSONDecoder().decode(StipendMessage.self, from: data),
+                  stipend.amount > 0 else { return .unknown }
+            return .stipend(amount: stipend.amount)
         default:
             return .unknown
         }

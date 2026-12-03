@@ -78,6 +78,15 @@ final class EventLogViewModel {
                 systemIcon: "person.crop.circle.badge.checkmark",
                 rarity: nil
             )
+        case let .stipend(amount):
+            return Item(
+                id: event.id,
+                timestamp: event.createdAt,
+                text: "You collected your daily stipend of \(amount) coins",
+                icon: nil,
+                systemIcon: "dollarsign.circle.fill",
+                rarity: nil
+            )
         case .unknown:
             return Item(id: event.id, timestamp: event.createdAt, text: event.message,
                         icon: nil, systemIcon: nil, rarity: nil)
