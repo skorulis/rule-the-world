@@ -28,6 +28,8 @@ struct HexMapViewRepresentable: UIViewRepresentable {
         configurePresentation(context.coordinator)
         mapView.delegate = context.coordinator
         mapView.pointOfInterestFilter = .excludingAll
+        mapView.showsBuildings = false
+        mapView.isPitchEnabled = false
         mapView.showsUserLocation = true
         mapView.preferredConfiguration = config
         mapView.setRegion(initialRegion, animated: false)

@@ -175,7 +175,7 @@ final class PowerUpInventoryViewModel {
                 guard let point = grid.center(of: cell).map(MKMapPoint.init) else {
                     return (cell, .greatestFiniteMagnitude)
                 }
-                let distance = point.distance(to: target) ?? .greatestFiniteMagnitude
+                let distance = point.distance(to: target)
                 return (cell, distance)
             }
 
