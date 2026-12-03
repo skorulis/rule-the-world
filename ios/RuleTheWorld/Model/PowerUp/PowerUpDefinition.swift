@@ -1,10 +1,10 @@
 import Foundation
 
 nonisolated enum PowerUpType: String, Decodable, Sendable {
-    case attack
+    case infiltrate
     case defend
     case explore
-    case battle
+    case attack
 
     var displayName: String {
         rawValue.prefix(1).uppercased() + rawValue.dropFirst()

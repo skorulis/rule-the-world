@@ -15,9 +15,8 @@ struct PowerUpDockView: View {
                 status(message)
                     .accessibilityAddTraits(.updatesFrequently)
             }
-            if let chance = model.battleChanceText {
-                status(chance)
-                    .accessibilityLabel(chance)
+            if let battleStatus = model.battleStatusText {
+                status(battleStatus)
             }
             if model.selectedItem != nil {
                 Button {

@@ -28,7 +28,7 @@ extension PowerUpInventoryViewModelTests {
         #expect(preparing.id == confirmed.id)
         #expect(preparing.cells == confirmed.cells)
         #expect(Set(confirmed.cells.map(\.description)) == Set(requested))
-        #expect(confirmed.type == .attack)
+        #expect(confirmed.type == .infiltrate)
         #expect(confirmed.rarity == .common)
         #expect(confirmed.bonus == 1)
         #expect(model.items.isEmpty)

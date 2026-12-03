@@ -72,6 +72,7 @@ internal enum Asset {
     internal static let powerUpAttack = ImageAsset(name: "PowerUpAttack")
     internal static let powerUpExploration = ImageAsset(name: "PowerUpExploration")
     internal static let powerUpFortification = ImageAsset(name: "PowerUpFortification")
+    internal static let powerUpInfiltrate = ImageAsset(name: "PowerUpInfiltrate")
   }
   internal static let rankAmbassador = ImageAsset(name: "RankAmbassador")
   internal static let rankBaron = ImageAsset(name: "RankBaron")

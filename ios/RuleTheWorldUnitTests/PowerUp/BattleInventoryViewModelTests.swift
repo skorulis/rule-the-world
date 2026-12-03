@@ -8,7 +8,7 @@ struct BattleInventoryViewModelTests {
     private let cell = HexCell(rawValue: 0x8a2830828767fff)
     private let other = HexCell(rawValue: 0x8a2830828760fff)
     private let catalog = Data(#"""
-        [{"id":10,"type":"battle","rarity":"common","bonus":0,"squares":1,"battleStrength":6,"description":"Battle"}]
+        [{"id":10,"type":"attack","rarity":"common","bonus":0,"squares":1,"battleStrength":6,"description":"Battle"}]
         """#.utf8)
 
     private func preview(_ cell: HexCell, version: Int = 1) -> String {
@@ -70,7 +70,10 @@ struct BattleInventoryViewModelTests {
         }
         #expect(!model.canUse)
         try await waitForPreview(model)
-        #expect(model.battleChanceText == "86% chance to capture")
+        #expect(model.selectedItem?.name == "Common Attack")
+        #expect(model.mapEffect?.type == .attack)
+        #expect(model.activationButtonTitle == "Attack 86%")
+        #expect(model.battleStatusText == nil)
         let consume = Task { await model.consumeSelected() }
         await gate.waitUntilStarted()
         #expect(model.isConsuming)

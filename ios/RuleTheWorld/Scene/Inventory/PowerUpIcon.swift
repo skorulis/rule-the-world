@@ -24,10 +24,10 @@ struct PowerUpIcon: View {
 
     private var image: Image {
         switch type {
-        case .attack: Image("PowerUpAttack")
+        case .infiltrate: Image("PowerUpInfiltrate")
         case .defend: Image("PowerUpFortification")
         case .explore: Image("PowerUpExploration")
-        case .battle: Image(systemName: "swords")
+        case .attack: Image("PowerUpAttack")
         }
     }
 

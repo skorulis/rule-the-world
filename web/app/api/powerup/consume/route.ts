@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     }
     const cells = rawCells.map((cell) => BigInt(`0x${cell}`));
     let battle: BattleDiagnostics | undefined;
-    if (definition.type === "battle") {
+    if (definition.type === "attack") {
       const diagnostic = body.battle as Record<string, unknown> | undefined;
       if (cells.length !== 1 || !diagnostic ||
         !Number.isInteger(diagnostic.probabilityBasisPoints) ||

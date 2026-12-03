@@ -44,12 +44,14 @@ struct BattleProbabilityTests {
     }
 
     @Test func decodesBattleCatalogAndRejectsInvalidBattleEntries() {
-        let valid = Data(#"[{"id":10,"type":"battle","rarity":"common","bonus":0,"squares":1,"battleStrength":6,"description":"Battle"}]"#.utf8)
+        let valid = Data(#"[{"id":10,"type":"attack","rarity":"common","bonus":0,"squares":1,"battleStrength":6,"description":"Battle"}]"#.utf8)
         let definition = PowerUpCatalog(data: valid).definition(for: 10)
-        #expect(definition?.type == .battle)
+        #expect(definition?.type == .attack)
         #expect(definition?.battleStrength == 6)
-        #expect(definition?.displayName == "Common Battle")
-        let invalid = Data(#"[{"id":10,"type":"battle","rarity":"common","bonus":0,"squares":2,"description":"Battle"}]"#.utf8)
+        #expect(definition?.displayName == "Common Attack")
+        #expect(definition?.bonus == 0)
+        #expect(definition?.squares == 1)
+        let invalid = Data(#"[{"id":10,"type":"attack","rarity":"common","bonus":0,"squares":2,"description":"Battle"}]"#.utf8)
         #expect(PowerUpCatalog(data: invalid).all.isEmpty)
     }
 }

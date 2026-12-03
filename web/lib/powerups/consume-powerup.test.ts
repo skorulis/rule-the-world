@@ -16,7 +16,7 @@ import { resolveBattle } from "./resolve-battle";
 
 const cell = BigInt("0x8a2830828767fff");
 const otherCell = cell + BigInt(1);
-const attack = powerUpDefinition(1)!;
+const infiltrate = powerUpDefinition(1)!;
 const changed = { totals: { totalVisits: 1, rivalScore: 4 }, regions: null, userVisit: null };
 
 function transaction(powerups: Record<string, number> = { "1": 2 }) {
@@ -44,7 +44,7 @@ beforeEach(() => {
 describe("consumePowerUp", () => {
   it("upserts the bonus onto every supplied cell and decrements inventory", async () => {
     const { tx, set, values, onConflictDoUpdate } = transaction();
-    const result = await consumePowerUp("u1", attack, [cell, otherCell]);
+    const result = await consumePowerUp("u1", infiltrate, [cell, otherCell]);
     expect(recordQuestActivity).toHaveBeenCalledWith(tx, "u1", [
       { cell, timestamp: expect.any(Date) }, { cell: otherCell, timestamp: expect.any(Date) },
     ], new Set([otherCell]), expect.any(Date));
@@ -65,7 +65,7 @@ describe("consumePowerUp", () => {
     }] });
   });
 
-  it.each(["success", "failure"])("spends Battle on %s and returns a cell even without an attacker visit", async (outcome) => {
+  it.each(["success", "failure"])("spends Attack on %s and returns a cell even without an attacker visit", async (outcome) => {
     const { tx, set } = transaction({ "10": 1 });
     const battle = { cell: cell.toString(16), outcome, probabilityBasisPoints: 8571, formulaVersion: 1 };
     vi.mocked(resolveBattle).mockResolvedValueOnce(battle);
@@ -89,7 +89,7 @@ describe("consumePowerUp", () => {
 
   it("removes the inventory entry when the last unit is consumed", async () => {
     const { set } = transaction({ "1": 1 });
-    const result = await consumePowerUp("u1", attack, [cell]);
+    const result = await consumePowerUp("u1", infiltrate, [cell]);
     expect(set).toHaveBeenCalledWith({ powerups: {} });
     expect(result.powerups).toEqual({});
   });
@@ -97,14 +97,14 @@ describe("consumePowerUp", () => {
   it("dedupes cells and clamps to the definition's square count", async () => {
     const { values } = transaction({ "1": 1 });
     const extras = Array.from({ length: 5 }, (_, index) => cell + BigInt(index + 1));
-    await consumePowerUp("u1", attack, [cell, cell, ...extras]);
+    await consumePowerUp("u1", infiltrate, [cell, cell, ...extras]);
     const inserted = vi.mocked(values).mock.calls[0][0] as { cell: bigint }[];
     expect(inserted.map((row) => row.cell)).toEqual([cell, ...extras.slice(0, 2)]);
     expect(getHexInfos).toHaveBeenCalledWith("u1", [cell, ...extras.slice(0, 2)], expect.anything());
   });
 
   it("rejects an empty cell list before touching the database", async () => {
-    await expect(consumePowerUp("u1", attack, [])).rejects.toMatchObject({
+    await expect(consumePowerUp("u1", infiltrate, [])).rejects.toMatchObject({
       status: 400, message: "No target tiles supplied",
     });
     expect(db.transaction).not.toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe("consumePowerUp", () => {
 
   it("does not consume when the power-up is not in inventory", async () => {
     const { tx } = transaction({ "2": 3 });
-    await expect(consumePowerUp("u1", attack, [cell])).rejects.toMatchObject({
+    await expect(consumePowerUp("u1", infiltrate, [cell])).rejects.toMatchObject({
       status: 400, message: "Power-up not in inventory",
     });
     expect(recordQuestActivity).not.toHaveBeenCalled();

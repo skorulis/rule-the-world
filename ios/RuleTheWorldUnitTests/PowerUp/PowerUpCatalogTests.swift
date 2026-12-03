@@ -6,15 +6,15 @@ import Testing
 struct PowerUpCatalogTests {
     private let data = Data(#"""
         [
-          {"id":1,"type":"attack","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} squares"},
-          {"id":2,"type":"attack","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} squares"}
+          {"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} squares"},
+          {"id":2,"type":"infiltrate","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} squares"}
         ]
         """#.utf8)
 
     @Test func decodesDefinitionsAndLooksUpById() {
         let catalog = PowerUpCatalog(data: data)
         #expect(catalog.all.count == 2)
-        #expect(catalog.definition(for: 1)?.displayName == "Common Attack")
+        #expect(catalog.definition(for: 1)?.displayName == "Common Infiltrate")
         #expect(catalog.definition(for: 2)?.rarity == .rare)
         #expect(catalog.definition(for: 99) == nil)
     }
@@ -30,7 +30,7 @@ struct PowerUpCatalogTests {
     }
 
     @Test func decodesEachType() {
-        for (id, type, name) in [(1, PowerUpType.attack, "Attack"), (3, .defend, "Defend"), (5, .explore, "Explore")] {
+        for (id, type, name) in [(1, PowerUpType.infiltrate, "Infiltrate"), (3, .defend, "Defend"), (5, .explore, "Explore")] {
             let data = Data(#"[{"id":\#(id),"type":"\#(type.rawValue)","rarity":"common","bonus":1,"squares":3,"description":"+{bonus}"}]"#.utf8)
             let definition = PowerUpCatalog(data: data).definition(for: id)
             #expect(definition?.type == type)
@@ -49,7 +49,7 @@ struct PowerUpCatalogTests {
     }
 
     @Test func decodesEpicVariants() {
-        for (id, type) in [(7, PowerUpType.attack), (8, .defend), (9, .explore)] {
+        for (id, type) in [(7, PowerUpType.infiltrate), (8, .defend), (9, .explore)] {
             let data = Data(#"[{"id":\#(id),"type":"\#(type.rawValue)","rarity":"epic","bonus":3,"squares":7,"description":"+{bonus} score to up to {squares} visible tiles"}]"#.utf8)
             let definition = PowerUpCatalog(data: data).definition(for: id)
             #expect(definition?.type == type)

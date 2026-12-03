@@ -1,7 +1,7 @@
 [
   {
     "id": 1,
-    "type": "attack",
+    "type": "infiltrate",
     "rarity": "common",
     "bonus": 1,
     "squares": 3,
@@ -9,7 +9,7 @@
   },
   {
     "id": 2,
-    "type": "attack",
+    "type": "infiltrate",
     "rarity": "rare",
     "bonus": 2,
     "squares": 5,
@@ -49,7 +49,7 @@
   },
   {
     "id": 7,
-    "type": "attack",
+    "type": "infiltrate",
     "rarity": "epic",
     "bonus": 3,
     "squares": 7,
@@ -73,29 +73,29 @@
   },
   {
     "id": 10,
-    "type": "battle",
+    "type": "attack",
     "rarity": "common",
     "bonus": 0,
     "squares": 1,
     "battleStrength": 6,
-    "description": "Battle for one enemy tile. Win to capture it; a failed battle still spends this power-up."
+    "description": "Attack one enemy tile. Win to capture it; a failed battle still spends this power-up."
   },
   {
     "id": 11,
-    "type": "battle",
+    "type": "attack",
     "rarity": "rare",
     "bonus": 0,
     "squares": 1,
     "battleStrength": 15,
-    "description": "Battle for one enemy tile with improved odds. Win to capture it; a failed battle still spends this power-up."
+    "description": "Attack one enemy tile with improved odds. Win to capture it; a failed battle still spends this power-up."
   },
   {
     "id": 12,
-    "type": "battle",
+    "type": "attack",
     "rarity": "epic",
     "bonus": 0,
     "squares": 1,
     "battleStrength": 40,
-    "description": "Battle for one enemy tile with greatly improved odds. Win to capture it; a failed battle still spends this power-up."
+    "description": "Attack one enemy tile with greatly improved odds. Win to capture it; a failed battle still spends this power-up."
   }
 ]

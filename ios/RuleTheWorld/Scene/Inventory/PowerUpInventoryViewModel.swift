@@ -51,11 +51,11 @@ final class PowerUpInventoryViewModel {
     }
 
     var battleMapInfos: [HexCell: HexInfo] {
-        selectedItem?.definition.type == .battle ? store.cachedInfos : [:]
+        selectedItem?.definition.type == .attack ? store.cachedInfos : [:]
     }
 
     var battleProbabilityBasisPoints: Int? {
-        guard let item = selectedItem, item.definition.type == .battle,
+        guard let item = selectedItem, item.definition.type == .attack,
               let strength = item.definition.battleStrength,
               let preview = battlePreview, preview.eligible,
               preview.formulaVersion == BattleProbability.formulaVersion,
@@ -64,10 +64,9 @@ final class PowerUpInventoryViewModel {
         return BattleProbability.basisPoints(strength: strength, inputs: preview.inputs)
     }
 
-    var battleChanceText: String? {
-        guard selectedItem?.definition.type == .battle else { return nil }
-        guard let chance = battleProbabilityBasisPoints else { return battlePreviewStatus }
-        return "\(Int((Double(chance) / 100).rounded()))% chance to capture"
+    var battleStatusText: String? {
+        guard selectedItem?.definition.type == .attack else { return nil }
+        return battlePreviewStatus
     }
 
     func mapDataChanged() {
@@ -107,6 +106,10 @@ final class PowerUpInventoryViewModel {
 
     var activationButtonTitle: String {
         let type = selectedItem?.definition.type.displayName ?? "Use"
+        if selectedItem?.definition.type == .attack,
+           let chance = battleProbabilityBasisPoints {
+            return "\(type) \(Int((Double(chance) / 100).rounded()))%"
+        }
         let count = selectedAffectedCellCount
         return "\(type) \(count) \(count == 1 ? "tile" : "tiles")"
     }
@@ -169,7 +172,7 @@ final class PowerUpInventoryViewModel {
     /// the map shows base-resolution hexes.
     var canUse: Bool {
         mapIsAtHexResolution && mapWindowProvider() != nil &&
-            (selectedItem?.definition.type != .battle || battleProbabilityBasisPoints != nil)
+            (selectedItem?.definition.type != .attack || battleProbabilityBasisPoints != nil)
     }
 
     func load() async {
@@ -199,7 +202,7 @@ final class PowerUpInventoryViewModel {
             let userScore = info?.userVisit?.score ?? 0
             let rivalScore = info?.totals?.rivalScore ?? 0
             switch type {
-            case .attack, .battle:
+            case .infiltrate, .attack:
                 return rivalScore > 0 && rivalScore >= userScore
             case .defend:
                 return userScore > 0 && userScore > rivalScore
@@ -267,11 +270,11 @@ final class PowerUpInventoryViewModel {
             bonus: item.definition.bonus, cells: targets, phase: .preview, startedAt: .now
         )
         if mapEffect != preview { mapEffect = preview }
-        if item.definition.type == .battle, let cell = targets.first {
+        if item.definition.type == .attack, let cell = targets.first {
             requestBattlePreview(item: item, cell: cell)
         } else {
             clearBattlePreview()
-            if item.definition.type == .battle { battlePreviewStatus = "No viable battle tiles in view." }
+            if item.definition.type == .attack { battlePreviewStatus = "No viable battle tiles in view." }
         }
     }
 
@@ -322,7 +325,7 @@ extension PowerUpInventoryViewModel {
         func track(_ outcome: AnalyticsOutcome, failure: AnalyticsFailure? = nil) {
             guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
             analytics.capture(.action(.powerUp, outcome, itemID: item.id, tileCount: 1,
-                                      failure: failure, itemType: .battle, rarity: item.rarity), generation: generation)
+                                      failure: failure, itemType: .attack, rarity: item.rarity), generation: generation)
         }
         isConsuming = true
         message = nil
@@ -333,7 +336,7 @@ extension PowerUpInventoryViewModel {
             if mapEffect?.phase == .pending { mapEffect = nil }
             refreshPreview()
         }
-        let effect = PowerUpEffect(id: UUID(), type: .battle, rarity: item.rarity,
+        let effect = PowerUpEffect(id: UUID(), type: .attack, rarity: item.rarity,
                                    bonus: 0, cells: [preview.cell], startedAt: .now)
         if showsMapEffects { mapEffect = effect }
         track(.attempted)
@@ -385,7 +388,7 @@ extension PowerUpInventoryViewModel {
         let accountID = store.session.id
         guard store.session.isCurrent(accountID), !isConsuming,
               let item = items.first(where: { $0.id == item.id }), item.count > 0 else { return }
-        if item.definition.type == .battle {
+        if item.definition.type == .attack {
             await consumeBattle(item: item)
             return
         }

@@ -8,8 +8,8 @@ import Testing
 struct PowerUpInventoryViewModelTests {
     private let catalogData = Data(#"""
         [
-          {"id":1,"type":"attack","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} tiles"},
-          {"id":2,"type":"attack","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} tiles"},
+          {"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} tiles"},
+          {"id":2,"type":"infiltrate","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} tiles"},
           {"id":3,"type":"defend","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} tiles"},
           {"id":4,"type":"defend","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score to up to {squares} tiles"},
           {"id":5,"type":"explore","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score to up to {squares} tiles"},
@@ -103,7 +103,7 @@ struct PowerUpInventoryViewModelTests {
         #expect(recorder.eventNames == ["power_up_attempted", "power_up_succeeded"])
         #expect(Set(try #require(recorder.events.last).properties.keys)
                 == ["item_id", "tile_count", "item_type", "rarity"])
-        #expect(recorder.events.last?.properties["item_type"] as? String == "attack")
+        #expect(recorder.events.last?.properties["item_type"] as? String == "infiltrate")
         #expect(recorder.events.last?.properties["tile_count"] as? Int == 2)
     }
 
@@ -173,10 +173,11 @@ struct PowerUpInventoryViewModelTests {
     @Test func sortsByRarityThenNameAndResolvesDefinitions() async throws {
         let model = try makeModel(body: #"{"powerups":{"5":1,"1":4,"2":2}}"#)
         await model.load()
-        #expect(model.items.map(\.id) == [1, 5, 2])
-        #expect(model.items.map(\.count) == [4, 1, 2])
+        #expect(model.items.map(\.id) == [5, 1, 2])
+        #expect(model.items.map(\.count) == [1, 4, 2])
         #expect(model.totalCount == 7)
-        #expect(model.items.first?.name == "Common Attack")
+        #expect(model.items.first?.name == "Common Explore")
+        #expect(model.items[1].name == "Common Infiltrate")
         #expect(model.items.last?.detail == "+2 score to up to 5 tiles")
     }
 
@@ -358,7 +359,7 @@ extension PowerUpInventoryViewModelTests {
         await model.load()
 
         model.selectedItemID = 1
-        #expect(model.activationButtonTitle == "Attack 2 tiles")
+        #expect(model.activationButtonTitle == "Infiltrate 2 tiles")
         model.selectedItemID = 3
         #expect(model.activationButtonTitle == "Defend 1 tile")
         model.selectedItemID = 5
@@ -531,7 +532,7 @@ extension PowerUpInventoryViewModelTests {
         model.selectedItemID = 1
         let preview = try #require(model.mapEffect)
         #expect(preview.phase == .preview)
-        #expect(preview.type == .attack)
+        #expect(preview.type == .infiltrate)
         // The cell at the provided center leads the deterministic ordering.
         #expect(preview.cells.first == rivalOwnedCell)
         #expect(Set(preview.cells) == [rivalOwnedCell, unvisitedCell])

@@ -39,11 +39,11 @@ export async function consumePowerUp(
 ): Promise<ConsumePowerUpResult> {
   const targets = [...new Set(cells)].slice(0, definition.squares);
   if (!targets.length) throw new ConsumePowerUpError("No target tiles supplied");
-  if (definition.type === "battle" && (cells.length !== 1 || !clientBattle || !definition.battleStrength)) {
+  if (definition.type === "attack" && (cells.length !== 1 || !clientBattle || !definition.battleStrength)) {
     throw new ConsumePowerUpError("Invalid battle preview");
   }
   return db.transaction(async (tx) => {
-    await lockCells(tx, definition.type === "battle" ? battleCells(targets[0]) : targets);
+    await lockCells(tx, definition.type === "attack" ? battleCells(targets[0]) : targets);
     const [locked] = await tx.select({ id: user.id, powerups: user.powerups })
       .from(user).where(eq(user.id, userId)).for("update");
     if (!locked) throw new Error("Power-up owner no longer exists");
@@ -53,7 +53,7 @@ export async function consumePowerUp(
     const count = inventory[key] ?? 0;
     if (count < 1) throw new ConsumePowerUpError("Power-up not in inventory");
 
-    if (definition.type === "battle") {
+    if (definition.type === "attack") {
       const battle = await resolveBattle(tx, userId, targets[0], definition.battleStrength!, clientBattle!, roll);
       if (!battle) throw new ConsumePowerUpError("This tile is no longer a viable battle target", 409);
       const powerups = { ...inventory };

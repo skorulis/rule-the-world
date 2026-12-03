@@ -19,7 +19,7 @@ describe("powerup definitions", () => {
       expect(Number.isInteger(def.bonus)).toBe(true);
       expect(def.squares).toBeGreaterThan(0);
       expect(def.description.trim()).not.toBe("");
-      if (def.type === "battle") {
+      if (def.type === "attack") {
         expect(def.battleStrength).toBeGreaterThan(0);
         expect(def.squares).toBe(1);
         expect(def.bonus).toBe(0);
@@ -45,14 +45,14 @@ describe("powerup definitions", () => {
       epic: { bonus: 3, squares: 7 },
     };
     for (const rarity of ["common", "rare", "epic"] as const) {
-      for (const def of powerUpDefinitions.filter((def) => def.rarity === rarity && def.type !== "battle")) {
+      for (const def of powerUpDefinitions.filter((def) => def.rarity === rarity && def.type !== "attack")) {
         expect(def).toMatchObject(stats[rarity]);
       }
     }
   });
 
   it("looks up epic variants without changing existing ids", () => {
-    expect(powerUpDefinition(7)).toMatchObject({ type: "attack", rarity: "epic" });
+    expect(powerUpDefinition(7)).toMatchObject({ type: "infiltrate", rarity: "epic" });
     expect(powerUpDefinition(8)).toMatchObject({ type: "defend", rarity: "epic" });
     expect(powerUpDefinition(9)).toMatchObject({ type: "explore", rarity: "epic" });
   });
@@ -63,9 +63,23 @@ describe("powerup definitions", () => {
     }
   });
 
-  it("includes Common and Rare Attack", () => {
-    expect(powerUpDefinition(1)).toMatchObject({ type: "attack", rarity: "common", bonus: 1, squares: 3 });
-    expect(powerUpDefinition(2)).toMatchObject({ type: "attack", rarity: "rare", bonus: 2, squares: 5 });
+  it("includes Common and Rare Infiltrate", () => {
+    expect(powerUpDefinition(1)).toMatchObject({ type: "infiltrate", rarity: "common", bonus: 1, squares: 3 });
+    expect(powerUpDefinition(2)).toMatchObject({ type: "infiltrate", rarity: "rare", bonus: 2, squares: 5 });
+  });
+
+  it("separates Infiltrate score boosts from Attack capture attempts", () => {
+    expect(powerUpTypes).toEqual(["infiltrate", "defend", "explore", "attack"]);
+    for (const id of [1, 2, 7]) {
+      expect(powerUpDefinition(id)?.type).toBe("infiltrate");
+      expect(powerUpDefinition(id)?.bonus).toBeGreaterThan(0);
+      expect(powerUpDefinition(id)?.battleStrength).toBeUndefined();
+    }
+    for (const [index, id] of [10, 11, 12].entries()) {
+      expect(powerUpDefinition(id)).toMatchObject({
+        type: "attack", bonus: 0, squares: 1, battleStrength: [6, 15, 40][index],
+      });
+    }
   });
 
   it("looks up definitions by id", () => {
