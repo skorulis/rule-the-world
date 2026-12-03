@@ -8,13 +8,13 @@ struct HexMapViewRepresentable: UIViewRepresentable {
     let grid: HexGridService
     let userStatus: UserMapStatus?
     let selectedRegion: MapRegionSelection?
-    let powerUpEffect: PowerUpEffect?
+    let maneuverEffect: ManeuverEffect?
     let reduceMotion: Bool
     let animationsEnabled: Bool
-    let powerUpTopInset: CGFloat
-    let powerUpBottomInset: CGFloat
-    let onPowerUpWindowProvider: (@escaping () -> [HexCell]?) -> Void
-    let onPowerUpCenterProvider: (@escaping () -> CLLocationCoordinate2D?) -> Void
+    let maneuverTopInset: CGFloat
+    let maneuverBottomInset: CGFloat
+    let onManeuverWindowProvider: (@escaping () -> [HexCell]?) -> Void
+    let onManeuverCenterProvider: (@escaping () -> CLLocationCoordinate2D?) -> Void
     let onCameraChange: (MKZoomScale, MKCoordinateRegion, Double) -> Void
     let onTap: (CLLocationCoordinate2D) -> Void
 
@@ -37,13 +37,13 @@ struct HexMapViewRepresentable: UIViewRepresentable {
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
         mapView.addGestureRecognizer(tap)
         let coordinator = context.coordinator
-        onPowerUpWindowProvider { [weak mapView, weak coordinator] in
+        onManeuverWindowProvider { [weak mapView, weak coordinator] in
             guard let mapView, let coordinator else { return nil }
-            return coordinator.powerUpWindow(in: mapView)
+            return coordinator.maneuverWindow(in: mapView)
         }
-        onPowerUpCenterProvider { [weak mapView, weak coordinator] in
+        onManeuverCenterProvider { [weak mapView, weak coordinator] in
             guard let mapView, let coordinator else { return nil }
-            return coordinator.powerUpCenter(in: mapView)
+            return coordinator.maneuverCenter(in: mapView)
         }
         return mapView
     }
@@ -58,11 +58,11 @@ struct HexMapViewRepresentable: UIViewRepresentable {
     }
 
     private func configurePresentation(_ coordinator: Coordinator) {
-        coordinator.powerUpTopInset = powerUpTopInset
-        coordinator.powerUpBottomInset = powerUpBottomInset
+        coordinator.maneuverTopInset = maneuverTopInset
+        coordinator.maneuverBottomInset = maneuverBottomInset
         coordinator.snapshot = snapshot
         coordinator.mode = mode
-        coordinator.powerUpEffect = powerUpEffect
+        coordinator.maneuverEffect = maneuverEffect
         coordinator.reduceMotion = reduceMotion
         coordinator.animationsEnabled = animationsEnabled
     }
@@ -84,37 +84,37 @@ struct HexMapViewRepresentable: UIViewRepresentable {
 
         var snapshot = HexOwnershipSnapshot(states: [:])
         var mode: HexMapMode = .territory
-        var powerUpEffect: PowerUpEffect?
+        var maneuverEffect: ManeuverEffect?
         var reduceMotion = false
         var animationsEnabled = true
 
         func updateRenderer() {
             renderer?.updatePresentation(
-                effect: powerUpEffect, reduceMotion: reduceMotion, animationsEnabled: animationsEnabled
+                effect: maneuverEffect, reduceMotion: reduceMotion, animationsEnabled: animationsEnabled
             )
             renderer?.update(snapshot: snapshot, mode: mode)
         }
 
-        var powerUpTopInset: CGFloat = 0
-        var powerUpBottomInset: CGFloat = 0
+        var maneuverTopInset: CGFloat = 0
+        var maneuverBottomInset: CGFloat = 0
 
         private func unobscuredRect(in mapView: MKMapView) -> CGRect {
             let safeBounds = mapView.bounds.inset(by: mapView.safeAreaInsets)
             return CGRect(
-                x: safeBounds.minX, y: safeBounds.minY + powerUpTopInset,
+                x: safeBounds.minX, y: safeBounds.minY + maneuverTopInset,
                 width: safeBounds.width,
-                height: max(0, safeBounds.height - powerUpTopInset - powerUpBottomInset)
+                height: max(0, safeBounds.height - maneuverTopInset - maneuverBottomInset)
             )
         }
 
-        func powerUpCenter(in mapView: MKMapView) -> CLLocationCoordinate2D? {
+        func maneuverCenter(in mapView: MKMapView) -> CLLocationCoordinate2D? {
             let rect = unobscuredRect(in: mapView)
             guard rect.width > 0, rect.height > 0 else { return nil }
             let coordinate = mapView.convert(CGPoint(x: rect.midX, y: rect.midY), toCoordinateFrom: mapView)
             return CLLocationCoordinate2DIsValid(coordinate) ? coordinate : nil
         }
 
-        func powerUpWindow(in mapView: MKMapView) -> [HexCell]? {
+        func maneuverWindow(in mapView: MKMapView) -> [HexCell]? {
             let rect = unobscuredRect(in: mapView)
             guard rect.width > 0, rect.height > 0 else { return [] }
             let region = mapView.convert(rect, toRegionFrom: mapView)

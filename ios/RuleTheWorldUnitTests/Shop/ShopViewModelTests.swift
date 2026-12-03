@@ -83,7 +83,7 @@ struct ShopViewModelTests {
     @Test func purchaseUpdatesCoinsAndOpensRewards() async {
         let model = makeModel { request in
             ok(request, body: """
-                {"rewards":[{"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score"}],"powerups":{"1":1},"coins":80}
+                {"rewards":[{"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} troops"}],"powerups":{"1":1},"coins":80}
                 """)
         }
         let box = try #require(model.boxes.first)
@@ -99,8 +99,9 @@ struct ShopViewModelTests {
         let model = makeModel { request in
             ok(request, body: """
                 {"rewards":[
-                    {"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score"},
-                    {"id":2,"type":"defend","rarity":"epic","bonus":2,"squares":5,"description":"+{bonus} score"}
+                    {"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} troops"},
+                    {"id":2,"type":"defend","rarity":"epic","bonus":2,"squares":5,"description":"+{bonus} troops"
+                    }
                 ],"powerups":{"1":1,"2":1},"coins":0}
                 """)
         }
@@ -110,7 +111,7 @@ struct ShopViewModelTests {
     }
 
     @Test func purchaseAggregatesDuplicateRewards() async {
-        let reward = #"{"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score"}"#
+        let reward = #"{"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} troops"}"#
         let model = makeModel { request in
             ok(request, body: #"{"rewards":[\#(reward),\#(reward)],"powerups":{"1":2},"coins":0}"#)
         }

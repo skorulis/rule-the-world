@@ -19,7 +19,7 @@ export async function POST(request: Request) {
 
     const id = parsePositiveId(body.powerup);
     const definition = id === null ? undefined : powerUpDefinition(id);
-    if (!definition) return jsonError("Unknown power-up", 400);
+    if (!definition) return jsonError("Unknown maneuver", 400);
 
     const rawCells = body.cells;
     if (!Array.isArray(rawCells) || rawCells.length === 0 || rawCells.length > maxCells
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof ConsumePowerUpError) return jsonError(error.message, error.status);
-    return serverError("Power-up consume failed", error, "Unable to consume power-up");
+    return serverError("Power-up consume failed", error, "Unable to use maneuver");
   } finally {
     timer.log("POST /api/powerup/consume");
   }

@@ -4,8 +4,8 @@ import SwiftUI
 
 struct HexMapView: View {
     @State var model: HexMapViewModel
-    @State var powerUpInventory: PowerUpInventoryViewModel
-    @State private var isPowerUpDockExpanded = false
+    @State var maneuverInventory: ManeuverInventoryViewModel
+    @State private var isManeuverDockExpanded = false
     @State private var isLegendPresented = false
     @State private var topControlsHeight: CGFloat = 0
     @State private var regionControlsHeight: CGFloat = 0
@@ -22,16 +22,16 @@ struct HexMapView: View {
             grid: model.grid,
             userStatus: model.userStatus,
             selectedRegion: model.selectedRegion,
-            powerUpEffect: powerUpInventory.mapEffect,
+            maneuverEffect: maneuverInventory.mapEffect,
             reduceMotion: reduceMotion,
             animationsEnabled: scenePhase == .active,
-            powerUpTopInset: max(topControlsHeight, regionControlsHeight),
-            powerUpBottomInset: bottomControlsHeight,
-            onPowerUpWindowProvider: { model.unobscuredPowerUpWindow = $0 },
-            onPowerUpCenterProvider: { model.unobscuredPowerUpCenter = $0 },
+            maneuverTopInset: max(topControlsHeight, regionControlsHeight),
+            maneuverBottomInset: bottomControlsHeight,
+            onManeuverWindowProvider: { model.unobscuredManeuverWindow = $0 },
+            onManeuverCenterProvider: { model.unobscuredManeuverCenter = $0 },
             onCameraChange: { zoomScale, region, visibleWidthMeters in
                 model.cameraChanged(zoomScale: zoomScale, region: region, visibleWidthMeters: visibleWidthMeters)
-                powerUpInventory.cameraMoved()
+                maneuverInventory.cameraMoved()
             },
             onTap: { coordinate in
                 model.tapped(coordinate: coordinate)
@@ -78,24 +78,24 @@ struct HexMapView: View {
                     .accessibilityLabel("Profile")
                 }
                 Button {
-                    powerUpInventory.selectedItemID = nil
-                    isPowerUpDockExpanded.toggle()
+                    maneuverInventory.selectedItemID = nil
+                    isManeuverDockExpanded.toggle()
                 } label: {
                     HexSymbol("sparkles", color: BannerColor.gold.color, size: .small)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Power-ups")
-                .accessibilityValue(powerUpInventory.totalCount.formatted())
+                .accessibilityLabel("Maneuvers")
+                .accessibilityValue(maneuverInventory.totalCount.formatted())
             }
             .padding()
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topControlsHeight = $0 }
         }
         .overlay(alignment: .bottomTrailing) {
             Group {
-                if isPowerUpDockExpanded {
-                    PowerUpDockView(model: powerUpInventory) {
-                        powerUpInventory.selectedItemID = nil
-                        isPowerUpDockExpanded = false
+                if isManeuverDockExpanded {
+                    ManeuverDockView(model: maneuverInventory) {
+                        maneuverInventory.selectedItemID = nil
+                        isManeuverDockExpanded = false
                     }
                     .padding()
                 } else {
@@ -106,20 +106,20 @@ struct HexMapView: View {
         }
         .animation(.default, value: model.selectedRegion)
         .onAppear {
-            powerUpInventory.setMapEffectsVisible(scenePhase == .active)
-            powerUpInventory.mapWindowProvider = { model.powerUpWindow }
-            powerUpInventory.mapCenterProvider = { model.powerUpCenter }
-            powerUpInventory.mapIsAtHexResolution = model.displayedResolution == HexGridService.baseResolution
+            maneuverInventory.setMapEffectsVisible(scenePhase == .active)
+            maneuverInventory.mapWindowProvider = { model.maneuverWindow }
+            maneuverInventory.mapCenterProvider = { model.maneuverCenter }
+            maneuverInventory.mapIsAtHexResolution = model.displayedResolution == HexGridService.baseResolution
         }
-        .onChange(of: powerUpInventory.battleMapInfos) {
-            powerUpInventory.mapDataChanged()
+        .onChange(of: maneuverInventory.battleMapInfos) {
+            maneuverInventory.mapDataChanged()
         }
         .onChange(of: model.displayedResolution) {
-            powerUpInventory.mapIsAtHexResolution = model.displayedResolution == HexGridService.baseResolution
+            maneuverInventory.mapIsAtHexResolution = model.displayedResolution == HexGridService.baseResolution
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
-            await powerUpInventory.load()
+            await maneuverInventory.load()
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -134,15 +134,15 @@ struct HexMapView: View {
                 Task { await model.refreshQuests() }
             }
         }
-        .onChange(of: powerUpInventory.activationID) {
+        .onChange(of: maneuverInventory.activationID) {
             guard scenePhase == .active else { return }
             Task { await model.refreshQuests() }
         }
         .onChange(of: scenePhase) {
-            powerUpInventory.setMapEffectsVisible(scenePhase == .active)
+            maneuverInventory.setMapEffectsVisible(scenePhase == .active)
         }
         .onDisappear {
-            powerUpInventory.setMapEffectsVisible(false)
+            maneuverInventory.setMapEffectsVisible(false)
             model.cancelRegionSelection()
         }
         .sheet(item: $model.selectedCell) { cell in

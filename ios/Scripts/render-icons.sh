@@ -15,4 +15,4 @@ render() {
 
 render onboarding-explore.svg OnboardingExplore 1170 2532
 render onboarding-capture.svg OnboardingCapture 1170 2532
-render onboarding-powerup.svg OnboardingPowerUp 1170 2532
+render onboarding-maneuver.svg OnboardingManeuver 1170 2532

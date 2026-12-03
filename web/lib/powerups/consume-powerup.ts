@@ -51,7 +51,7 @@ export async function consumePowerUp(
     const key = String(definition.id);
     const inventory = locked.powerups ?? {};
     const count = inventory[key] ?? 0;
-    if (count < 1) throw new ConsumePowerUpError("Power-up not in inventory");
+    if (count < 1) throw new ConsumePowerUpError("Maneuver not in inventory");
 
     if (definition.type === "attack") {
       const battle = await resolveBattle(tx, userId, targets[0], definition.battleStrength!, clientBattle!, roll);

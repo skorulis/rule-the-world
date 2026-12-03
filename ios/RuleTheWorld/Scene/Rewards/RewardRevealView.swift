@@ -218,7 +218,7 @@ private struct ConfettiBurst: View {
                 .font(.system(size: 64))
             Text("Rare Revisit")
                 .font(.title2.bold())
-            Text("+2 score")
+            Text("+2 troops")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

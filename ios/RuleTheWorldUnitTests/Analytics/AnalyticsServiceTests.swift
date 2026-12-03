@@ -86,7 +86,7 @@ struct AnalyticsServiceTests {
         analytics.identify("account-a")
         analytics.reset()
         analytics.identify("account-b")
-        analytics.capture(.action(.powerUp, .succeeded), generation: generation)
+        analytics.capture(.action(.maneuver, .succeeded), generation: generation)
         analytics.capture(.action(.stipend, .succeeded), generation: analytics.generation)
         #expect(recorder.eventNames == ["stipend_succeeded"])
     }
@@ -106,7 +106,7 @@ struct AnalyticsServiceTests {
     }
 
     @Test func eventPropertiesContainOnlyAllowlistedValues() {
-        let event = AnalyticsEvent.action(.powerUp, .succeeded, itemID: 3, tileCount: 2)
+        let event = AnalyticsEvent.action(.maneuver, .succeeded, itemID: 3, tileCount: 2)
         #expect(event.name == "power_up_succeeded")
         #expect(Set(event.properties.keys) == ["item_id", "tile_count"])
         #expect(event.properties["item_id"] as? Int == 3)

@@ -78,7 +78,7 @@ struct ProfileRequestTests {
         }
     }
 
-    @Test func decodesPowerUpInventoryDroppingInvalidEntries() async throws {
+    @Test func decodesManeuverInventoryDroppingInvalidEntries() async throws {
         let summary = try await service(body: """
             {"visited":2,"owned":1,
             "powerups":{"1":2,"2":1}}

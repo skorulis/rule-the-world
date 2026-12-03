@@ -35,7 +35,7 @@ enum AnalyticsScreen: String {
 
 enum AnalyticsAction: String {
     case signIn = "sign_in", signUp = "sign_up", dailyReward = "daily_reward"
-    case stipend, lootBoxPurchase = "loot_box_purchase", powerUp = "power_up"
+    case stipend, lootBoxPurchase = "loot_box_purchase", maneuver = "power_up"
 }
 
 enum AnalyticsOutcome: String { case attempted, succeeded, failed }
@@ -59,7 +59,7 @@ enum AnalyticsEvent {
     case action(AnalyticsAction, AnalyticsOutcome, provider: AnalyticsProvider? = nil,
                 itemID: Int? = nil, count: Int? = nil, coinCost: Int? = nil,
                 tileCount: Int? = nil, failure: AnalyticsFailure? = nil,
-                itemType: PowerUpType? = nil, rarity: Rarity? = nil)
+                itemType: ManeuverType? = nil, rarity: Rarity? = nil)
 
     var name: String {
         switch self {

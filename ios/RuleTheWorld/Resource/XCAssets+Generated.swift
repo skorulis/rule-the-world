@@ -67,12 +67,12 @@ internal enum Asset {
   internal static let loginBackground = ImageAsset(name: "LoginBackground")
   internal static let onboardingCapture = ImageAsset(name: "OnboardingCapture")
   internal static let onboardingExplore = ImageAsset(name: "OnboardingExplore")
-  internal static let onboardingPowerUp = ImageAsset(name: "OnboardingPowerUp")
-  internal enum PowerUp {
-    internal static let powerUpAttack = ImageAsset(name: "PowerUpAttack")
-    internal static let powerUpExploration = ImageAsset(name: "PowerUpExploration")
-    internal static let powerUpFortification = ImageAsset(name: "PowerUpFortification")
-    internal static let powerUpInfiltrate = ImageAsset(name: "PowerUpInfiltrate")
+  internal static let onboardingManeuver = ImageAsset(name: "OnboardingManeuver")
+  internal enum Maneuver {
+    internal static let maneuverAttack = ImageAsset(name: "ManeuverAttack")
+    internal static let maneuverExploration = ImageAsset(name: "ManeuverExploration")
+    internal static let maneuverFortification = ImageAsset(name: "ManeuverFortification")
+    internal static let maneuverInfiltrate = ImageAsset(name: "ManeuverInfiltrate")
   }
   internal static let rankAmbassador = ImageAsset(name: "RankAmbassador")
   internal static let rankBaron = ImageAsset(name: "RankBaron")

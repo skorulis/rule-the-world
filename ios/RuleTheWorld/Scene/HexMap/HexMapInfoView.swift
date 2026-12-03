@@ -78,7 +78,7 @@ private extension HexMapMode {
                 ),
                 LegendEntry(
                     color: .purple, title: "Contested",
-                    description: "You claimed this tile, but a rival currently outscores you."
+                    description: "You claimed this tile, but a rival currently fields more troops."
                 ),
                 LegendEntry(
                     color: .red, title: "Rival territory",
@@ -86,7 +86,7 @@ private extension HexMapMode {
                 ),
                 LegendEntry(
                     color: .cyan, title: "Partially visited",
-                    description: "You've been here, but not enough to claim it. Visit again to score."
+                    description: "You've been here, but not enough to claim it. Visit again to add troops."
                 ),
             ]
         case .exploration:

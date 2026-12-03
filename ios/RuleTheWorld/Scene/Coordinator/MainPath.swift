@@ -10,7 +10,7 @@ enum MainPath: CoordinatorPath {
     case eventLog
     case deleteAccount
     case bannerEditor(String)
-    case powerUpInventory(PowerUpInventoryViewModel)
+    case maneuverInventory(ManeuverInventoryViewModel)
     case territories
     case territoryRanks(TerritoriesViewModel.Item)
     case shop
@@ -38,8 +38,8 @@ enum MainPath: CoordinatorPath {
             "deleteAccount"
         case let .bannerEditor(userID):
             "bannerEditor:\(userID)"
-        case .powerUpInventory:
-            "powerUpInventory"
+        case .maneuverInventory:
+            "maneuverInventory"
         case .territories:
             "territories"
         case let .territoryRanks(item):

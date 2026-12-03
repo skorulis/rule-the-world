@@ -31,7 +31,7 @@ struct PurchaseLootBoxRequestTests {
 
     @Test func decodesRewardsInventoryAndCoins() async throws {
         let response = try await service(body: """
-            {"rewards":[{"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} score"}],"powerups":{"1":3},"coins":80}
+            {"rewards":[{"id":1,"type":"infiltrate","rarity":"common","bonus":1,"squares":3,"description":"+{bonus} troops"}],"powerups":{"1":3},"coins":80}
             """).purchaseLootBox(id: 1, count: 1)
         #expect(response.rewards.count == 1)
         #expect(response.rewards.first?.displayName == "Common Infiltrate")

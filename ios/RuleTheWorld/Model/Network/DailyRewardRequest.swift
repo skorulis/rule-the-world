@@ -19,6 +19,6 @@ struct DailyRewardRequest: HTTPRequest {
 }
 
 nonisolated struct DailyRewardResponse: Decodable, Sendable {
-    let powerup: PowerUpDefinition
+    let powerup: ManeuverDefinition
     let powerups: [String: Int]
 }

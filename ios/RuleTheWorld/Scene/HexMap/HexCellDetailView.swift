@@ -9,7 +9,7 @@ struct HexCellDetailView: View {
                 .font(.headline)
             LabeledContent("Visits", value: "\(model.visitCount)")
             if let visit = model.visit {
-                LabeledContent("Score", value: visit.score.formatted())
+                LabeledContent("Troops", value: visit.score.formatted())
                 if visit.total > 0 {
                     LabeledContent(
                         "Last visit",
@@ -21,7 +21,7 @@ struct HexCellDetailView: View {
                 ProgressView()
             } else {
                 if let totals = model.info?.totals, totals.rivalScore > 0 {
-                    LabeledContent("Rival score", value: totals.rivalScore.formatted())
+                    LabeledContent("Rival troops", value: totals.rivalScore.formatted())
                 }
             }
             Spacer()

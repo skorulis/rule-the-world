@@ -37,7 +37,7 @@ nonisolated struct LootBoxPurchaseFailure: Decodable, LocalizedError, Sendable {
 }
 
 nonisolated struct LootBoxPurchaseResponse: Decodable, Sendable {
-    let rewards: [PowerUpDefinition]
+    let rewards: [ManeuverDefinition]
     let powerups: [String: Int]
     let coins: Int
 }

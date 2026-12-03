@@ -53,10 +53,10 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: BattlePreviewRequest(cell: cell))
     }
 
-    func consumePowerUp(
+    func consumeManeuver(
         id: Int, cells: [HexCell], battle: BattleDiagnostics? = nil
-    ) async throws -> ConsumePowerUpResponse {
-        try await execute(request: ConsumePowerUpRequest(powerup: id, cells: cells, battle: battle))
+    ) async throws -> ConsumeManeuverResponse {
+        try await execute(request: ConsumeManeuverRequest(maneuver: id, cells: cells, battle: battle))
     }
 
     func purchaseLootBox(id: Int, count: Int) async throws -> LootBoxPurchaseResponse {

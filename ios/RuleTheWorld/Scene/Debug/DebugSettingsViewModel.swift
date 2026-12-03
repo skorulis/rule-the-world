@@ -79,7 +79,7 @@ final class DebugSettingsViewModel {
         defer { isAddingVisits = false }
         do {
             try await captureService.addRandomNearbyVisits(near: sample.coordinate)
-            visitMessage = "Added 5 visits and updated tile scores."
+            visitMessage = "Added 5 visits and updated tile troops."
         } catch {
             visitMessage = error.localizedDescription
         }

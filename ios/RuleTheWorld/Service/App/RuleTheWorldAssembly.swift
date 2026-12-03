@@ -186,7 +186,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
             .inObjectScope(.container)
         container.register(RegionNameCatalog.self) { _ in RegionNameCatalog() }
             .inObjectScope(.container)
-        container.register(PowerUpCatalog.self) { _ in PowerUpCatalog() }
+        container.register(ManeuverCatalog.self) { _ in ManeuverCatalog() }
             .inObjectScope(.container)
         container.register(LootBoxCatalog.self) { _ in LootBoxCatalog() }
             .inObjectScope(.container)
@@ -251,7 +251,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         container.register(TerritoriesViewModel.self) { TerritoriesViewModel.make(resolver: $0) }
         container.register(DailyQuestsViewModel.self) { DailyQuestsViewModel.make(resolver: $0) }
         container.register(ShopViewModel.self) { ShopViewModel.make(resolver: $0) }
-        container.register(PowerUpInventoryViewModel.self) { PowerUpInventoryViewModel.make(resolver: $0) }
+        container.register(ManeuverInventoryViewModel.self) { ManeuverInventoryViewModel.make(resolver: $0) }
         container.register(DebugSettingsViewModel.self) { DebugSettingsViewModel.make(resolver: $0) }
     }
 }

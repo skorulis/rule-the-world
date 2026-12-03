@@ -5,7 +5,7 @@
     "rarity": "common",
     "bonus": 1,
     "squares": 3,
-    "description": "+{bonus} score to up to {squares} visible tiles someone else owns"
+    "description": "+{bonus} troops to up to {squares} visible tiles someone else owns"
   },
   {
     "id": 2,
@@ -13,7 +13,7 @@
     "rarity": "rare",
     "bonus": 2,
     "squares": 5,
-    "description": "+{bonus} score to up to {squares} visible tiles someone else owns"
+    "description": "+{bonus} troops to up to {squares} visible tiles someone else owns"
   },
   {
     "id": 3,
@@ -21,7 +21,7 @@
     "rarity": "common",
     "bonus": 1,
     "squares": 3,
-    "description": "+{bonus} score to up to {squares} visible tiles you own"
+    "description": "+{bonus} troops to up to {squares} visible tiles you own"
   },
   {
     "id": 4,
@@ -29,7 +29,7 @@
     "rarity": "rare",
     "bonus": 2,
     "squares": 5,
-    "description": "+{bonus} score to up to {squares} visible tiles you own"
+    "description": "+{bonus} troops to up to {squares} visible tiles you own"
   },
   {
     "id": 5,
@@ -37,7 +37,7 @@
     "rarity": "common",
     "bonus": 1,
     "squares": 3,
-    "description": "+{bonus} score to up to {squares} visible tiles nobody owns"
+    "description": "+{bonus} troops to up to {squares} visible tiles nobody owns"
   },
   {
     "id": 6,
@@ -45,7 +45,7 @@
     "rarity": "rare",
     "bonus": 2,
     "squares": 5,
-    "description": "+{bonus} score to up to {squares} visible tiles nobody owns"
+    "description": "+{bonus} troops to up to {squares} visible tiles nobody owns"
   },
   {
     "id": 7,
@@ -53,7 +53,7 @@
     "rarity": "epic",
     "bonus": 3,
     "squares": 7,
-    "description": "+{bonus} score to up to {squares} visible tiles someone else owns"
+    "description": "+{bonus} troops to up to {squares} visible tiles someone else owns"
   },
   {
     "id": 8,
@@ -61,7 +61,7 @@
     "rarity": "epic",
     "bonus": 3,
     "squares": 7,
-    "description": "+{bonus} score to up to {squares} visible tiles you own"
+    "description": "+{bonus} troops to up to {squares} visible tiles you own"
   },
   {
     "id": 9,
@@ -69,7 +69,7 @@
     "rarity": "epic",
     "bonus": 3,
     "squares": 7,
-    "description": "+{bonus} score to up to {squares} visible tiles nobody owns"
+    "description": "+{bonus} troops to up to {squares} visible tiles nobody owns"
   },
   {
     "id": 10,
@@ -78,7 +78,7 @@
     "bonus": 0,
     "squares": 1,
     "battleStrength": 6,
-    "description": "Attack one enemy tile. Win to capture it; a failed battle still spends this power-up."
+    "description": "Attack one enemy tile. Win to capture it; a failed battle still spends this maneuver."
   },
   {
     "id": 11,
@@ -87,7 +87,7 @@
     "bonus": 0,
     "squares": 1,
     "battleStrength": 15,
-    "description": "Attack one enemy tile with improved odds. Win to capture it; a failed battle still spends this power-up."
+    "description": "Attack one enemy tile with improved odds. Win to capture it; a failed battle still spends this maneuver."
   },
   {
     "id": 12,
@@ -96,6 +96,6 @@
     "bonus": 0,
     "squares": 1,
     "battleStrength": 40,
-    "description": "Attack one enemy tile with greatly improved odds. Win to capture it; a failed battle still spends this power-up."
+    "description": "Attack one enemy tile with greatly improved odds. Win to capture it; a failed battle still spends this maneuver."
   }
 ]

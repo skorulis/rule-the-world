@@ -31,7 +31,7 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
         var previousSnapshot = HexOwnershipSnapshot(states: [:])
         var hasReceivedSnapshot = false
         var animationStart: CFTimeInterval = 0
-        var powerUps = PowerUpEffectPlayback()
+        var maneuvers = ManeuverEffectPlayback()
         var reduceMotion = false
         var animationsEnabled = true
         var geometryRevision = 0
@@ -87,14 +87,14 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
     }
 
     @discardableResult
-    func updatePresentation(effect: PowerUpEffect?, reduceMotion: Bool, animationsEnabled: Bool) -> Bool {
+    func updatePresentation(effect: ManeuverEffect?, reduceMotion: Bool, animationsEnabled: Bool) -> Bool {
         let changed = state.withLock { state in
-            let previousEffects = state.powerUps.effects
+            let previousEffects = state.maneuvers.effects
             let settingsChanged = state.reduceMotion != reduceMotion || state.animationsEnabled != animationsEnabled
             state.reduceMotion = reduceMotion
             state.animationsEnabled = animationsEnabled
-            state.powerUps.update(effect, at: .now, reduceMotion: reduceMotion, enabled: animationsEnabled)
-            guard settingsChanged || previousEffects != state.powerUps.effects else { return false }
+            state.maneuvers.update(effect, at: .now, reduceMotion: reduceMotion, enabled: animationsEnabled)
+            guard settingsChanged || previousEffects != state.maneuvers.effects else { return false }
             state.animationRects = [:]
             if reduceMotion || !animationsEnabled {
                 state.animationStart = 0
@@ -114,7 +114,7 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
         displayLink?.invalidate()
         displayLink = nil
         state.withLock { state in
-            state.powerUps.stop()
+            state.maneuvers.stop()
             state.animationStart = 0
             state.previousSnapshot = state.snapshot
             state.changedCellsCache = [:]
@@ -136,9 +136,9 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
 
     fileprivate func animationTick() {
         let animate = state.withLock { state in
-            state.powerUps.prune(at: .now, reduceMotion: state.reduceMotion)
+            state.maneuvers.prune(at: .now, reduceMotion: state.reduceMotion)
             return state.animationsEnabled && (
-                state.powerUps.needsAnimation || CACurrentMediaTime() - state.animationStart < Self.flipDuration
+                state.maneuvers.needsAnimation || CACurrentMediaTime() - state.animationStart < Self.flipDuration
             )
         }
         if animate {
@@ -151,7 +151,7 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
     }
 
     private func invalidateAnimationRegions() {
-        let presentation = state.withLock { ($0.drawingScales, $0.powerUps.effects, $0.mode) }
+        let presentation = state.withLock { ($0.drawingScales, $0.maneuvers.effects, $0.mode) }
         for (resolution, zoomScale) in presentation.0 {
             let cached = state.withLock { $0.animationRects[resolution] }
             let damage: MKMapRect
@@ -233,7 +233,7 @@ final class HexGridOverlayRenderer: MKOverlayRenderer {
             drawCrossfade(cell: item, progress: progress, zoomScale: zoomScale, in: context)
         }
         if resolution == HexGridService.baseResolution {
-            drawPowerUps(in: mapRect, hexEdge: hexEdge, zoomScale: zoomScale, context: context)
+            drawManeuvers(in: mapRect, hexEdge: hexEdge, zoomScale: zoomScale, context: context)
         }
     }
 }

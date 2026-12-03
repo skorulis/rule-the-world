@@ -58,7 +58,7 @@ describe("POST /api/powerup/consume", () => {
     for (const powerup of [undefined, 0, -1, 99999, "abc"]) {
       const response = await POST(request({ powerup, cells: [cell] }));
       expect(response.status).toBe(400);
-      expect(await response.json()).toEqual({ error: "Unknown power-up" });
+      expect(await response.json()).toEqual({ error: "Unknown maneuver" });
     }
     expect(consumePowerUp).not.toHaveBeenCalled();
   });
@@ -111,7 +111,7 @@ describe("POST /api/powerup/consume", () => {
   });
 
   it("maps domain errors to responses without consuming", async () => {
-    vi.mocked(consumePowerUp).mockRejectedValueOnce(new ConsumePowerUpError("Power-up not in inventory"));
+    vi.mocked(consumePowerUp).mockRejectedValueOnce(new ConsumePowerUpError("Maneuver not in inventory"));
     expect((await POST(request())).status).toBe(400);
     vi.mocked(consumePowerUp).mockRejectedValueOnce(new ConsumePowerUpError("No visited tile in range", 404));
     expect((await POST(request())).status).toBe(404);
@@ -123,7 +123,7 @@ describe("POST /api/powerup/consume", () => {
       vi.mocked(consumePowerUp).mockRejectedValueOnce(new Error("private SQL"));
       const response = await POST(request());
       expect(response.status).toBe(500);
-      expect(await response.json()).toEqual({ error: "Unable to consume power-up" });
+      expect(await response.json()).toEqual({ error: "Unable to use maneuver" });
     } finally {
       logger.mockRestore();
     }

@@ -121,11 +121,11 @@ struct HexInfoStoreTests {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
         try await store.restore([HexInfo(cell: cell, totals: nil,
                                         userVisit: HexVisit(lastVisit: date, score: 10, lastScore: 0))])
-        let previous = try await store.applyPowerUp(bonus: 1, to: [cell])
+        let previous = try await store.applyManeuver(bonus: 1, to: [cell])
         try await store.restore([HexInfo(cell: cell, totals: nil, userVisit: HexVisit(
             lastVisit: date, score: 1, lastScore: 0, battlePenalty: 9
         ))])
-        try await store.undoPowerUp(previous: previous, for: [cell])
+        try await store.undoManeuver(previous: previous, for: [cell])
         #expect(try await store.visit(for: cell)?.score == 1)
         #expect(try await store.visit(for: cell)?.battlePenalty == 9)
     }
@@ -133,11 +133,11 @@ struct HexInfoStoreTests {
     @Test func rollbackKeepsPenaltyRecordsCreatedAfterAnOptimisticInsert() async throws {
         let store = try makeStore()
         let cell = HexCell(rawValue: 0x8a2830828767fff)
-        let previous = try await store.applyPowerUp(bonus: 1, to: [cell])
+        let previous = try await store.applyManeuver(bonus: 1, to: [cell])
         try await store.restore([HexInfo(cell: cell, totals: nil, userVisit: HexVisit(
             lastVisit: .distantPast, score: 0, lastScore: 0, battlePenalty: 1
         ))])
-        try await store.undoPowerUp(previous: previous, for: [cell])
+        try await store.undoManeuver(previous: previous, for: [cell])
         #expect(try await store.visit(for: cell)?.score == 0)
         #expect(try await store.visit(for: cell)?.battlePenalty == 1)
     }

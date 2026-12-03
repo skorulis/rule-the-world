@@ -34,7 +34,7 @@ struct ShopView: View {
                     },
                     card: {
                         if let openedBox = model.openedBox {
-                            PowerUpRewardFan(
+                            ManeuverRewardFan(
                                 rewards: openedBox.rewards,
                                 accent: openedBox.topRarity.color
                             )
@@ -90,7 +90,7 @@ struct ShopView: View {
                     Text(box.name)
                         .font(.system(.title3, design: .rounded, weight: .heavy))
                         .foregroundStyle(box.rarity.color)
-                    Text("Contains \(box.rewardCount) random power-up\(box.rewardCount == 1 ? "" : "s")")
+                    Text("Contains \(box.rewardCount) random maneuver\(box.rewardCount == 1 ? "" : "s")")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     buyButton(box: box)

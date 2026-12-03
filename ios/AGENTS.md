@@ -18,6 +18,8 @@
 
 - Use **tile/tiles** for individual map units and **territory** for collectively controlled land. Follow the repository README's terminology convention, including accessibility labels, permission prompts, descriptions, and errors. Internal H3 identifiers and API/data keys may retain their existing names.
 
+- Use **maneuver/maneuvers** for the collectible items (infiltrate/defend/explore/attack) and **troops** for the on-tile army strength shown instead of "score". API endpoints (`/api/powerup/*`), JSON keys (`powerups`, `score`, `rivalScore`), DB columns, analytics event names, and web code identifiers still use the old vocabulary — keep them unchanged.
+
 ## Verification
 
 - Do not build or launch the app, open Xcode, boot/drive a simulator, or run any tests unless explicitly requested by the user. This includes `xcodebuild`, `swift test`, `xcrun simctl`, and individual test files.

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Rounded "game card" chrome for list rows: tinted fill, accent border and
-/// a soft glow for prominent (epic+) cards — matching PowerUpCard's style.
+/// a soft glow for prominent (epic+) cards — matching ManeuverCard's style.
 struct GameCardStyle: ViewModifier {
     let accent: Color
     var prominent = false
@@ -39,7 +39,7 @@ extension View {
     }
 
     /// Wraps the view in game-card chrome using the rarity's color; epic and
-    /// above get the gradient border and glow like `PowerUpCard`.
+    /// above get the gradient border and glow like `ManeuverCard`.
     func gameCard(rarity: Rarity?, fallback: Color = .secondary) -> some View {
         gameCard(
             accent: rarity?.color ?? fallback,

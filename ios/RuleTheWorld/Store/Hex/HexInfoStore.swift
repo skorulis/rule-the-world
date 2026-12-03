@@ -77,7 +77,7 @@ final class HexInfoStore {
     /// updates instantly. Returns the previous infos so callers can roll back
     /// if the server rejects the consume.
     @discardableResult
-    func applyPowerUp(bonus: Double, to cells: [HexCell]) async throws -> [HexInfo] {
+    func applyManeuver(bonus: Double, to cells: [HexCell]) async throws -> [HexInfo] {
         let previous = try await database.write { db in
             let previous = try HexInfo.fetchAll(db, keys: cells)
             for cell in cells {
@@ -94,10 +94,10 @@ final class HexInfoStore {
         return previous
     }
 
-    /// Undoes an optimistic `applyPowerUp`: writes the previous records back
+    /// Undoes an optimistic `applyManeuver`: writes the previous records back
     /// verbatim (no max-merge) and deletes records created for cells that had
     /// none before.
-    func undoPowerUp(previous: [HexInfo], for cells: [HexCell]) async throws {
+    func undoManeuver(previous: [HexInfo], for cells: [HexCell]) async throws {
         try await database.write { db in
             let restored = Set(previous.map(\.cell))
             for var info in previous {

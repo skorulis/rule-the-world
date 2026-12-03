@@ -31,10 +31,10 @@ struct DailyQuestsView: View {
             Section {
                 TitledParchmentPanel("Today's adventure") {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Walk or use power-ups to complete your quests.")
+                        Text("Walk or use maneuvers to complete your quests.")
                             .font(.headline)
                         Text("Each tile counts once per day. "
-                             + "New tiles are tiles you've never visited or affected with a power-up.")
+                             + "New tiles are tiles you've never visited or affected with a maneuver.")
                         Text("Progress updates after sync. Claim your coins before the daily reset!")
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             if let remaining = model.remaining(at: context.date) {
@@ -91,7 +91,7 @@ struct DailyQuestsView: View {
                     onDone: model.dailyReward.dismissReward,
                     card: {
                         if let reward = model.dailyReward.reward {
-                            PowerUpRewardFan(
+                            ManeuverRewardFan(
                                 rewards: [reward],
                                 accent: reward.rarity.color,
                                 headline: "Daily reward unlocked!"

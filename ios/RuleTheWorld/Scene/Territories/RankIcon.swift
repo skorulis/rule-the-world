@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A generated badge icon for a rank, matching the power-up icon style.
+/// A generated badge icon for a rank, matching the maneuver icon style.
 /// Sources are hand-authored SVGs in ios/Icons, rasterized into the asset catalog.
 struct RankIcon: View {
     let name: String

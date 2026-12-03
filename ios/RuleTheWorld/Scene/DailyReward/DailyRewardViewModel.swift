@@ -14,7 +14,7 @@ final class DailyRewardViewModel {
     private(set) var isClaiming = false
     private(set) var errorMessage: String?
     private(set) var revealPhase: RewardRevealPhase?
-    var reward: PowerUpDefinition?
+    var reward: ManeuverDefinition?
 
     init(service: AuthenticatedService, profileService: ProfileService,
          now: @escaping () -> Date = { Date() }, analytics: AnalyticsService? = nil) {

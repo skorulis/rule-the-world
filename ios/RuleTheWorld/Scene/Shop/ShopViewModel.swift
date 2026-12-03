@@ -9,7 +9,7 @@ final class ShopViewModel {
     struct OpenedBox: Identifiable {
         let id = UUID()
         let box: LootBoxDefinition
-        let rewards: [PowerUpDefinition]
+        let rewards: [ManeuverDefinition]
 
         var topRarity: Rarity {
             rewards.map(\.rarity).max() ?? box.rarity

@@ -23,9 +23,9 @@ struct OnboardingPage: Identifiable {
         ),
         OnboardingPage(
             id: 2,
-            title: "Power-up",
-            subtitle: "Earn and deploy powerups to explore further, fortify your land, and outplay your rivals.",
-            imageName: "OnboardingPowerUp"
+            title: "Maneuver",
+            subtitle: "Earn and deploy maneuvers to move your troops — explore further, fortify your land, and outplay your rivals.",
+            imageName: "OnboardingManeuver"
         ),
     ]
 }

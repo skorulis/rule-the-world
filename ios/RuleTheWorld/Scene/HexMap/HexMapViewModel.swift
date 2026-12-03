@@ -17,8 +17,8 @@ final class HexMapViewModel {
 
     private(set) var selectedRegion: MapRegionSelection?
     private(set) var isLoadingRegions = false
-    @ObservationIgnored var unobscuredPowerUpWindow: (() -> [HexCell]?)?
-    @ObservationIgnored var unobscuredPowerUpCenter: (() -> CLLocationCoordinate2D?)?
+    @ObservationIgnored var unobscuredManeuverWindow: (() -> [HexCell]?)?
+    @ObservationIgnored var unobscuredManeuverCenter: (() -> CLLocationCoordinate2D?)?
 
     let grid: HexGridService
     private let store: HexInfoStore
@@ -111,19 +111,19 @@ final class HexMapViewModel {
     }
 
     /// Base-resolution cells covering the visible map window, or nil when the
-    /// map is zoomed out — power-ups may only be used at max hex resolution.
-    var powerUpWindow: [HexCell]? {
+    /// map is zoomed out — maneuvers may only be used at max hex resolution.
+    var maneuverWindow: [HexCell]? {
         guard displayedResolution == HexGridService.baseResolution,
               let lastVisibleRegion else { return nil }
-        if let unobscuredPowerUpWindow { return unobscuredPowerUpWindow() }
+        if let unobscuredManeuverWindow { return unobscuredManeuverWindow() }
         return grid.cells(in: lastVisibleRegion, resolution: HexGridService.baseResolution)
     }
 
-    /// The coordinate at the center of the unobscured power-up window —
+    /// The coordinate at the center of the unobscured maneuver window —
     /// targets are chosen nearest this point.
-    var powerUpCenter: CLLocationCoordinate2D? {
+    var maneuverCenter: CLLocationCoordinate2D? {
         guard displayedResolution == HexGridService.baseResolution else { return nil }
-        if let unobscuredPowerUpCenter { return unobscuredPowerUpCenter() }
+        if let unobscuredManeuverCenter { return unobscuredManeuverCenter() }
         return lastVisibleRegion?.center
     }
 

@@ -113,7 +113,7 @@ describe("consumePowerUp", () => {
   it("does not consume when the power-up is not in inventory", async () => {
     const { tx } = transaction({ "2": 3 });
     await expect(consumePowerUp("u1", infiltrate, [cell])).rejects.toMatchObject({
-      status: 400, message: "Power-up not in inventory",
+      status: 400, message: "Maneuver not in inventory",
     });
     expect(recordQuestActivity).not.toHaveBeenCalled();
     expect(tx.insert).not.toHaveBeenCalled();

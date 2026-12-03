@@ -29,7 +29,7 @@ struct MainPathRenderer: CoordinatorPathRenderer {
         case .eventLog: .eventLog
         case .deleteAccount: .deleteAccount
         case .bannerEditor: .bannerEditor
-        case .powerUpInventory: .inventory
+        case .maneuverInventory: .inventory
         case .territories: .territories
         case .territoryRanks: .territoryRanks
         case .dailyQuests: .dailyQuests
@@ -49,7 +49,7 @@ struct MainPathRenderer: CoordinatorPathRenderer {
         case .hexMap:
             HexMapView(
                 model: HexMapViewModel.make(resolver: resolver),
-                powerUpInventory: PowerUpInventoryViewModel.make(resolver: resolver)
+                maneuverInventory: ManeuverInventoryViewModel.make(resolver: resolver)
             )
         case .visitLog:
             HexVisitLogListView(model: HexVisitLogListViewModel.make(resolver: resolver))
@@ -73,8 +73,8 @@ struct MainPathRenderer: CoordinatorPathRenderer {
     @MainActor @ViewBuilder
     private func renderSecondary(path: MainPath, in coordinator: Coordinator) -> some View {
         switch path {
-        case let .powerUpInventory(model):
-            PowerUpInventoryView(model: model)
+        case let .maneuverInventory(model):
+            ManeuverInventoryView(model: model)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { coordinator.dismiss() }

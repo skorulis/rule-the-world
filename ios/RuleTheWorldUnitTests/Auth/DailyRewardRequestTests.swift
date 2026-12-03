@@ -17,9 +17,9 @@ struct DailyRewardRequestTests {
         })
     }
 
-    @Test func decodesGrantedPowerUpAndInventory() async throws {
+    @Test func decodesGrantedManeuverAndInventory() async throws {
         let response = try await service(body: """
-            {"powerup":{"id":4,"type":"defend","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} score"},
+            {"powerup":{"id":4,"type":"defend","rarity":"rare","bonus":2,"squares":5,"description":"+{bonus} troops"},
             "powerups":{"4":1,"1":3}}
             """).claimDailyReward()
         #expect(response.powerup.id == 4)
