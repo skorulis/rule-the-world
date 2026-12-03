@@ -20,9 +20,11 @@ struct PowerUpInventoryViewModelTests {
     private let rivalOwnedCell = HexCell(rawValue: 0x8a2830828767fff)
     private let ownedCell = HexCell(rawValue: 0x8a2830828760fff)
     private let unvisitedCell = HexCell(rawValue: 0x8a2830828712fff)
+    private let unclaimedCell = HexCell(rawValue: 0x8a2830828703fff)
     private let window = [HexCell(rawValue: 0x8a2830828767fff),
                           HexCell(rawValue: 0x8a2830828760fff),
-                          HexCell(rawValue: 0x8a2830828712fff), ]
+                          HexCell(rawValue: 0x8a2830828712fff),
+                          HexCell(rawValue: 0x8a2830828703fff), ]
 
     func makeStore() throws -> HexInfoStore {
         try HexInfoStore(database: AppDatabase.inMemory())
@@ -38,6 +40,9 @@ struct PowerUpInventoryViewModelTests {
                     userVisit: HexVisit(lastVisit: .distantPast, score: 5, lastScore: 0, total: 4)),
             HexInfo(cell: unvisitedCell,
                     totals: HexTotals(totalVisits: 2, rivalScore: 3),
+                    userVisit: nil),
+            HexInfo(cell: unclaimedCell,
+                    totals: HexTotals(totalVisits: 0, rivalScore: 0),
                     userVisit: nil),
         ])
     }
@@ -251,7 +256,9 @@ struct PowerUpInventoryViewModelTests {
         await model.consume(item: try #require(model.items.first { $0.id == 3 }))
         await model.consume(item: try #require(model.items.first { $0.id == 5 }))
         #expect(try sentCells(captured[0]) == [ownedCell.description])
-        #expect(try sentCells(captured[1]) == [unvisitedCell.description])
+        // Explore skips the unvisited-but-rival-scored hex; only the tile
+        // where both scores are below 1 qualifies.
+        #expect(try sentCells(captured[1]) == [unclaimedCell.description])
     }
 
     @Test func consumeRemovesExhaustedItems() async throws {

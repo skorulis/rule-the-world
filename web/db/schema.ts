@@ -8,10 +8,12 @@ export const hexVisit = pgTable("hex_visit", {
   cell: bigint("cell", { mode: "bigint" }).notNull(),
   lastVisit: timestamp("last_visit", { withTimezone: true }).notNull(),
   score: numeric("score").notNull().default("0"),
+  battlePenalty: numeric("battle_penalty").notNull().default("0"),
   total: integer("total").notNull().default(0),
   lastScore: numeric("last_score").notNull().default("0"),
 }, (table) => [
   primaryKey({ columns: [table.userId, table.cell] }),
+  check("hex_visit_battle_penalty_nonnegative", sql`${table.battlePenalty} >= 0 AND ${table.battlePenalty} < 'Infinity'::numeric`),
   check("hex_visit_total_nonnegative", sql`${table.total} >= 0`),
   check("hex_visit_score_nonnegative", sql`${table.score} >= 0 AND ${table.score} < 'Infinity'::numeric`),
   check("hex_visit_last_score_range", sql`${table.lastScore} BETWEEN 0 AND 1`),

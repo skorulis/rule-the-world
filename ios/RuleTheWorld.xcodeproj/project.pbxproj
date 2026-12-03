@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		EF0000000000000000000001 = {isa = PBXBuildFile; fileRef = EF0000000000000000000002; };
 		AB1000000000000000000001 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = AB1000000000000000000002 /* PostHog */; };
 		BB000000000000000000BB01 /* SwiftyH3 in Frameworks */ = {isa = PBXBuildFile; productRef = BB000000000000000000BB02 /* SwiftyH3 */; };
 		CC000000000000000000CC01 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = CC000000000000000000CC02 /* SwiftProtobuf */; };
@@ -30,6 +31,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		EF0000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = text.json; path = "../data/battle-probability-fixtures.json"; sourceTree = SOURCE_ROOT; };
 		000000000000000000000120 /* RuleTheWorld.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RuleTheWorld.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FAFA326C30AA4EAC0020E36D /* knitconfig.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = knitconfig.json; sourceTree = "<group>"; };
 		FAFA327230AA4EAC0020E36D /* RuleTheWorldUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RuleTheWorldUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -74,6 +76,7 @@
 				000000000000000000000010 /* RuleTheWorld */,
 				FAFA327130AA4EAC0020E36D /* RuleTheWorldUnitTests */,
 				FAFA326C30AA4EAC0020E36D /* knitconfig.json */,
+				EF0000000000000000000002,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -215,6 +218,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EF0000000000000000000001,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

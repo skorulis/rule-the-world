@@ -5,7 +5,7 @@ extension HexVisit {
     nonisolated private static let dateStyle = Date.ISO8601FormatStyle()
 
     private enum CodingKeys: String, CodingKey {
-        case lastVisit, score, lastScore, total
+        case lastVisit, score, lastScore, total, battlePenalty
     }
 
     nonisolated init(from decoder: any Decoder) throws {
@@ -21,7 +21,8 @@ extension HexVisit {
         score = try container.decode(Double.self, forKey: .score)
         lastScore = try container.decode(Double.self, forKey: .lastScore)
         total = try container.decode(Int.self, forKey: .total)
-        guard total >= 0, score.isFinite, score >= 0,
+        battlePenalty = try container.decodeIfPresent(Double.self, forKey: .battlePenalty) ?? 0
+        guard battlePenalty.isFinite, battlePenalty >= 0, total >= 0, score.isFinite, score >= 0,
               lastScore.isFinite, (0...Self.maxDailyScore).contains(lastScore) else {
             throw DecodingError.dataCorrupted(.init(
                 codingPath: decoder.codingPath, debugDescription: "Invalid visit totals or scores"
@@ -35,6 +36,7 @@ extension HexVisit {
         try container.encode(score, forKey: .score)
         try container.encode(lastScore, forKey: .lastScore)
         try container.encode(total, forKey: .total)
+        try container.encode(battlePenalty, forKey: .battlePenalty)
     }
 }
 
@@ -50,6 +52,7 @@ struct HexVisit: Hashable, Codable, Sendable {
     var score: Double
     var lastScore: Double
     var total: Int = 0
+    var battlePenalty: Double = 0
 
     nonisolated func recordingVisit(
         score visitScore: Double,
@@ -64,7 +67,8 @@ struct HexVisit: Hashable, Codable, Sendable {
             lastVisit: date,
             score: score + gain,
             lastScore: scoredToday + gain,
-            total: total + (sameDay ? 0 : 1)
+            total: total + (sameDay ? 0 : 1),
+            battlePenalty: battlePenalty
         )
     }
 }

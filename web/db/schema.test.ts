@@ -107,7 +107,8 @@ describe("visit score schema", () => {
     expect(hexVisit.score.getSQLType()).toBe("numeric");
     expect(hexVisit.lastVisit.getSQLType()).toBe("timestamp with time zone");
     expect(hexVisit.total.getSQLType()).toBe("integer");
-    expect(getTableConfig(hexVisit).checks).toHaveLength(3);
+    expect(hexVisit.battlePenalty.getSQLType()).toBe("numeric");
+    expect(getTableConfig(hexVisit).checks).toHaveLength(4);
     expect(getTableConfig(hexVisitDay).checks).toHaveLength(1);
   });
 });

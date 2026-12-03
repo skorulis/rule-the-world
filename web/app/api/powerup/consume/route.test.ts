@@ -89,6 +89,27 @@ describe("POST /api/powerup/consume", () => {
     expect(cells).toEqual([BigInt(`0x${cell}`)]);
   });
 
+  it.each([
+    undefined, null, {}, { probabilityBasisPoints: -1, formulaVersion: 1 },
+    { probabilityBasisPoints: 10001, formulaVersion: 1 }, { probabilityBasisPoints: 1.5, formulaVersion: 1 },
+    { probabilityBasisPoints: 8571, formulaVersion: 0 },
+  ])("rejects malformed Battle diagnostics %j", async (battle) => {
+    expect((await POST(request({ powerup: 10, cells: [cell], battle }))).status).toBe(400);
+    expect(consumePowerUp).not.toHaveBeenCalled();
+  });
+
+  it("passes diagnostic odds through without treating them as authoritative", async () => {
+    const battle = { probabilityBasisPoints: 10000, formulaVersion: 2 };
+    expect((await POST(request({ powerup: 10, cells: [cell], battle }))).status).toBe(200);
+    expect(consumePowerUp).toHaveBeenCalledWith("u1", expect.objectContaining({ type: "battle" }), [BigInt(`0x${cell}`)], battle);
+  });
+
+  it("requires exactly one submitted Battle tile", async () => {
+    expect((await POST(request({ powerup: 10, cells: [cell, cell],
+      battle: { probabilityBasisPoints: 8571, formulaVersion: 1 } }))).status).toBe(400);
+    expect(consumePowerUp).not.toHaveBeenCalled();
+  });
+
   it("maps domain errors to responses without consuming", async () => {
     vi.mocked(consumePowerUp).mockRejectedValueOnce(new ConsumePowerUpError("Power-up not in inventory"));
     expect((await POST(request())).status).toBe(400);

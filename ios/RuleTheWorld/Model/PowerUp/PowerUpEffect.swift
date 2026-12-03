@@ -13,6 +13,7 @@ nonisolated struct PowerUpEffect: Sendable, Equatable, Identifiable {
     let bonus: Int
     let cells: [HexCell]
     var phase: Phase = .pending
+    var battleOutcome: BattleResult.Outcome?
     var startedAt: Date
 
     static let duration: TimeInterval = 1.25
@@ -33,8 +34,9 @@ nonisolated struct PowerUpEffect: Sendable, Equatable, Identifiable {
         return progress(for: max(cells.count - 1, 0), at: date, reduceMotion: reduceMotion) >= 1
     }
 
-    func confirmed(at date: Date = .now) -> Self {
+    func confirmed(at date: Date = .now, battleOutcome: BattleResult.Outcome? = nil) -> Self {
         var result = self
+        result.battleOutcome = battleOutcome
         result.phase = .confirmed
         result.startedAt = date
         return result

@@ -120,6 +120,13 @@
       "when": 1796264966415,
       "tag": "0016_warm_mongu",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796336014398,
+      "tag": "0017_battle_penalty",
+      "breakpoints": true
     }
   ]
 }

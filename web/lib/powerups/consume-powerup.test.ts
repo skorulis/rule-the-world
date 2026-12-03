@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({ db: { transaction: vi.fn() } }));
 vi.mock("@/lib/visits/hex-info", () => ({ getHexInfos: vi.fn() }));
 vi.mock("@/lib/quests/progress", () => ({ recordQuestActivity: vi.fn() }));
+vi.mock("./resolve-battle", () => ({ resolveBattle: vi.fn() }));
 
 import { user } from "@/db/auth-schema";
 import { hexVisit } from "@/db/schema";
@@ -11,6 +12,7 @@ import { getHexInfos } from "@/lib/visits/hex-info";
 import { recordQuestActivity } from "@/lib/quests/progress";
 import { consumePowerUp } from "./consume-powerup";
 import { powerUpDefinition } from "./powerups";
+import { resolveBattle } from "./resolve-battle";
 
 const cell = BigInt("0x8a2830828767fff");
 const otherCell = cell + BigInt(1);
@@ -23,6 +25,7 @@ function transaction(powerups: Record<string, number> = { "1": 2 }) {
   const onConflictDoUpdate = vi.fn().mockResolvedValue(undefined);
   const values = vi.fn().mockReturnValue({ onConflictDoUpdate });
   const tx = {
+    execute: vi.fn().mockResolvedValue([]),
     select: vi.fn()
       .mockReturnValueOnce({ from: () => ({ where: () => ({ for: vi.fn().mockResolvedValue([{ id: "u1", powerups }]) }) }) })
       .mockReturnValue({ from: () => ({ where: vi.fn().mockResolvedValue([{ cell }]) }) }),
@@ -60,6 +63,28 @@ describe("consumePowerUp", () => {
     expect(result).toEqual({ powerups: { "1": 1 }, visits: [changed, {
       totals: null, regions: null, userVisit: null,
     }] });
+  });
+
+  it.each(["success", "failure"])("spends Battle on %s and returns a cell even without an attacker visit", async (outcome) => {
+    const { tx, set } = transaction({ "10": 1 });
+    const battle = { cell: cell.toString(16), outcome, probabilityBasisPoints: 8571, formulaVersion: 1 };
+    vi.mocked(resolveBattle).mockResolvedValueOnce(battle);
+    const diagnostics = { probabilityBasisPoints: 8571, formulaVersion: 1 };
+    const result = await consumePowerUp("u1", powerUpDefinition(10)!, [cell], diagnostics);
+    expect(result.battle).toEqual(battle);
+    expect(result.visits[0].cell).toBe(cell.toString(16));
+    expect(set).toHaveBeenCalledWith({ powerups: {} });
+    expect(tx.insert).not.toHaveBeenCalled();
+    expect(tx.execute.mock.invocationCallOrder[0]).toBeLessThan(tx.select.mock.invocationCallOrder[0]);
+    expect(resolveBattle).toHaveBeenCalledWith(tx, "u1", cell, 6, diagnostics, undefined);
+  });
+
+  it("does not spend inventory when Battle target becomes invalid", async () => {
+    const { set } = transaction({ "10": 1 });
+    vi.mocked(resolveBattle).mockResolvedValueOnce(null);
+    await expect(consumePowerUp("u1", powerUpDefinition(10)!, [cell],
+      { probabilityBasisPoints: 8571, formulaVersion: 1 })).rejects.toMatchObject({ status: 409 });
+    expect(set).not.toHaveBeenCalled();
   });
 
   it("removes the inventory entry when the last unit is consumed", async () => {

@@ -27,6 +27,7 @@ struct PowerUpIcon: View {
         case .attack: Image("PowerUpAttack")
         case .defend: Image("PowerUpFortification")
         case .explore: Image("PowerUpExploration")
+        case .battle: Image(systemName: "swords")
         }
     }
 

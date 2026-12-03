@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { jsonError, parsePositiveId, readJsonBody, RequestTimer, requireSession, serverError } from "@/lib/api/route-helpers";
 import { consumePowerUp, ConsumePowerUpError } from "@/lib/powerups/consume-powerup";
 import { powerUpDefinition } from "@/lib/powerups/powerups";
+import type { BattleDiagnostics } from "@/lib/powerups/battle";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +30,20 @@ export async function POST(request: Request) {
       return jsonError("Invalid tiles", 400);
     }
     const cells = rawCells.map((cell) => BigInt(`0x${cell}`));
+    let battle: BattleDiagnostics | undefined;
+    if (definition.type === "battle") {
+      const diagnostic = body.battle as Record<string, unknown> | undefined;
+      if (cells.length !== 1 || !diagnostic ||
+        !Number.isInteger(diagnostic.probabilityBasisPoints) ||
+        (diagnostic.probabilityBasisPoints as number) < 0 || (diagnostic.probabilityBasisPoints as number) > 10000 ||
+        !Number.isSafeInteger(diagnostic.formulaVersion) || (diagnostic.formulaVersion as number) < 1) {
+        return jsonError("Invalid battle preview", 400);
+      }
+      battle = { probabilityBasisPoints: diagnostic.probabilityBasisPoints as number,
+        formulaVersion: diagnostic.formulaVersion as number };
+    }
 
-    const result = await timer.time("consume", () => consumePowerUp(session.user.id, definition, cells));
+    const result = await timer.time("consume", () => consumePowerUp(session.user.id, definition, cells, battle));
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof ConsumePowerUpError) return jsonError(error.message, error.status);

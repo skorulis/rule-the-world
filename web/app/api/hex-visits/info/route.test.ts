@@ -24,6 +24,7 @@ const visitRow = {
   total: 42,
   score: "12.5",
   lastScore: "0.5",
+  battlePenalty: "9.75",
 };
 
 beforeEach(() => {
@@ -64,7 +65,8 @@ describe("GET /api/hex-visits/info", () => {
 
   it("returns totals and user visits for each requested cell", async () => {
     groupBy.mockResolvedValue([{ cell: cellId, totalVisits: "105", rivalScore: "30.25" }]);
-    where.mockImplementation(() => Object.assign(Promise.resolve([visitRow]), { groupBy }));
+    where.mockImplementationOnce(() => Object.assign(Promise.resolve([]), { groupBy }))
+      .mockResolvedValueOnce([visitRow]).mockResolvedValueOnce([]);
     const response = await GET(request(`${cell},${otherCell}`));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
@@ -73,15 +75,17 @@ describe("GET /api/hex-visits/info", () => {
         {
           cell,
           totals: { totalVisits: 105, rivalScore: 30.25 },
+          regions: null,
           userVisit: {
             cell,
             lastVisit: "2026-11-20T10:00:00.000Z",
             total: 42,
             score: 12.5,
             lastScore: 0.5,
+            battlePenalty: 9.75,
           },
         },
-        { cell: otherCell, totals: null, userVisit: null },
+        { cell: otherCell, totals: null, regions: null, userVisit: null },
       ],
     });
   });
@@ -101,7 +105,7 @@ describe("GET /api/hex-visits/info", () => {
   it("returns a null userVisit when only rivals have visited", async () => {
     groupBy.mockResolvedValue([{ cell: cellId, totalVisits: "7", rivalScore: "9" }]);
     expect(await (await GET(request())).json()).toEqual({
-      visits: [{ cell, totals: { totalVisits: 7, rivalScore: 9 }, userVisit: null }],
+      visits: [{ cell, totals: { totalVisits: 7, rivalScore: 9 }, regions: null, userVisit: null }],
     });
   });
 

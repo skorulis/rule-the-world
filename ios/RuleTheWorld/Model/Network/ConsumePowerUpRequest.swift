@@ -4,6 +4,7 @@ import Foundation
 nonisolated private struct ConsumePowerUpBody: Encodable {
     let powerup: Int
     let cells: [String]
+    let battle: BattleDiagnostics?
 }
 
 struct ConsumePowerUpRequest: HTTPRequest {
@@ -15,10 +16,11 @@ struct ConsumePowerUpRequest: HTTPRequest {
     let headers = ["Content-Type": "application/json"]
     let body: Data?
 
-    init(powerup id: Int, cells: [HexCell]) throws {
+    init(powerup id: Int, cells: [HexCell], battle: BattleDiagnostics? = nil) throws {
         body = try JSONEncoder().encode(ConsumePowerUpBody(
             powerup: id,
-            cells: cells.map(\.description)
+            cells: cells.map(\.description),
+            battle: battle
         ))
     }
 
@@ -42,4 +44,17 @@ nonisolated struct ConsumePowerUpFailure: Decodable, LocalizedError, Sendable {
 nonisolated struct ConsumePowerUpResponse: Decodable, Sendable {
     let powerups: [String: Int]
     let visits: [HexInfo]
+    var battle: BattleResult?
+}
+
+nonisolated struct BattleResult: Decodable, Sendable {
+    enum Outcome: String, Decodable, Equatable, Sendable {
+        case success
+        case failure
+    }
+
+    let outcome: Outcome
+    let cell: String
+    let probabilityBasisPoints: Int
+    let formulaVersion: Int
 }

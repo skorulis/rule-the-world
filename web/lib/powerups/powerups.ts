@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { rarities, type Rarity } from "../rarity";
 
-export const powerUpTypes = ["attack", "defend", "explore"] as const;
+export const powerUpTypes = ["attack", "defend", "explore", "battle"] as const;
 export type PowerUpType = (typeof powerUpTypes)[number];
 
 export interface PowerUpDefinition {
@@ -11,6 +11,7 @@ export interface PowerUpDefinition {
   type: PowerUpType;
   rarity: Rarity;
   bonus: number;
+  battleStrength?: number;
   squares: number;
   description: string;
 }
@@ -42,7 +43,9 @@ function parseDefinitions(raw: unknown): PowerUpDefinition[] {
       !rarities.includes(def.rarity as Rarity) ||
       !Number.isSafeInteger(def.bonus) ||
       !Number.isSafeInteger(def.squares) || (def.squares as number) <= 0 ||
-      typeof def.description !== "string"
+      typeof def.description !== "string" ||
+      (def.type === "battle" && (def.squares !== 1 || def.bonus !== 0 ||
+        !Number.isSafeInteger(def.battleStrength) || (def.battleStrength as number) <= 0))
     ) {
       throw new Error(`Invalid power-up definition: ${JSON.stringify(entry)}`);
     }

@@ -42,6 +42,22 @@ struct ConsumePowerUpRequestTests {
         #expect(info.userVisit?.score == 6)
     }
 
+    @Test func sendsBattleDiagnosticAndDecodesLossWithoutAttackerVisit() async throws {
+        var captured: URLRequest?
+        let response = try await service(body: #"""
+            {"powerups":{},"visits":[{"cell":"8a2830828767fff",
+            "totals":{"totalVisits":2,"rivalScore":1},"userVisit":null}],
+            "battle":{"outcome":"failure","cell":"8a2830828767fff","probabilityBasisPoints":8571,"formulaVersion":1}}
+            """#, onRequest: { captured = $0 })
+            .consumePowerUp(id: 10, cells: [cells[0]], battle: BattleDiagnostics(probabilityBasisPoints: 8571))
+        let body = try JSONSerialization.jsonObject(with: #require(captured?.httpBody)) as? [String: Any]
+        let battle = try #require(body?["battle"] as? [String: Int])
+        #expect(battle == ["probabilityBasisPoints": 8571, "formulaVersion": 1])
+        #expect(response.battle?.outcome == .failure)
+        #expect(response.visits.first?.cell == cells[0])
+        #expect(response.visits.first?.userVisit == nil)
+    }
+
     @Test func rejectsFailedResponses() async {
         await #expect(throws: (any Error).self) {
             _ = try await service(status: 500, body: "{}").consumePowerUp(id: 1, cells: cells)

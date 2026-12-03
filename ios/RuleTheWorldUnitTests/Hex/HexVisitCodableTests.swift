@@ -64,6 +64,23 @@ struct HexVisitCodableTests {
         }
     }
 
+    @Test func legacyScoresDefaultToZeroPenaltyAndNewScoresRoundTrip() throws {
+        var visit = try JSONDecoder().decode(HexVisit.self, from: payload())
+        #expect(visit.battlePenalty == 0)
+        visit.battlePenalty = 9.75
+        let encoded = try JSONEncoder().encode(visit)
+        #expect(try JSONDecoder().decode(HexVisit.self, from: encoded) == visit)
+        let nextVisit = visit.recordingVisit(score: 1, at: visit.lastVisit.addingTimeInterval(86_400))
+        #expect(nextVisit.battlePenalty == 9.75)
+    }
+
+    @Test func negativeBattlePenaltyFailsDecoding() {
+        let data = Data(#"{"lastVisit":"2026-11-20T10:00:00Z","score":1,"lastScore":0,"total":1,"battlePenalty":-1}"#.utf8)
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(HexVisit.self, from: data)
+        }
+    }
+
     @Test func rejectsInvalidWireValues() {
         for data in [
             payload(date: "invalid"),

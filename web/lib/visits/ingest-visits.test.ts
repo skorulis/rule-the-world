@@ -265,7 +265,9 @@ describe("visit ingestion SQL contract", () => {
       { id: 1, type: "global", number: 20, visited: 3, owned: 1 },
       { id: 42, type: "country", number: 13, visited: 2, owned: 5 },
     ]);
-    expect(query(mock.execute.mock.calls[0][0] as SQL).sql).toContain("player_ranking");
+    expect(query(mock.execute.mock.calls[0][0] as SQL).sql).toContain("pg_advisory_xact_lock");
+    expect(mock.execute.mock.invocationCallOrder[0]).toBeLessThan(mock.select.mock.invocationCallOrder[0]);
+    expect(query(mock.execute.mock.calls.at(-1)![0] as SQL).sql).toContain("player_ranking");
   });
 
   it("does not acknowledge if HexInfo cannot be loaded", async () => {

@@ -13,6 +13,7 @@ nonisolated struct PowerUpInk {
         case .attack: UIColor(red: 0.88, green: 0.22, blue: 0.12, alpha: 1)
         case .defend: UIColor(red: 0.22, green: 0.63, blue: 0.92, alpha: 1)
         case .explore: UIColor(red: 0.30, green: 0.76, blue: 0.30, alpha: 1)
+        case .battle: UIColor(red: 0.72, green: 0.30, blue: 0.90, alpha: 1)
         }
     }
 }
@@ -96,6 +97,11 @@ extension HexGridOverlayRenderer {
         let fade = min(1, (1 - time) * 4)
         context.setAlpha(fade)
         let tint = PowerUpInk.tint(effect.type)
+        if effect.battleOutcome == .failure {
+            powerUpStroke(path, color: tint, width: 2 / zoomScale, in: context)
+            drawPowerUpScore("Failed", geometry: geometry, time: reduceMotion ? 0 : time, context: context)
+            return
+        }
         context.saveGState()
         context.setShadow(offset: .zero, blur: 5 / zoomScale, color: tint.withAlphaComponent(0.5).cgColor)
         let outline = effect.type == .defend && !reduceMotion
@@ -121,7 +127,8 @@ extension HexGridOverlayRenderer {
         context.restoreGState()
         if reduceMotion || time > 0.18 {
             drawPowerUpScore(
-                effect.bonus, geometry: geometry, time: reduceMotion ? 0 : time, context: context
+                effect.type == .battle ? "Captured" : "+\(effect.bonus)",
+                geometry: geometry, time: reduceMotion ? 0 : time, context: context
             )
         }
     }
@@ -160,11 +167,11 @@ extension HexGridOverlayRenderer {
     }
 
     private func drawPowerUpScore(
-        _ bonus: Int, geometry: PowerUpEffectGeometry, time: CGFloat, context: CGContext
+        _ label: String, geometry: PowerUpEffectGeometry, time: CGFloat, context: CGContext
     ) {
         let (center, emblem, zoom) = (geometry.center, geometry.emblem, geometry.zoomScale)
         let font = CTFontCreateWithName("Georgia-Bold" as CFString, 17 / zoom, nil)
-        let text = NSAttributedString(string: "+\(bonus)", attributes: [
+        let text = NSAttributedString(string: label, attributes: [
             NSAttributedString.Key(kCTFontAttributeName as String): font,
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): PowerUpInk.highlight.cgColor,
             NSAttributedString.Key(kCTStrokeColorAttributeName as String): PowerUpInk.outline.cgColor,

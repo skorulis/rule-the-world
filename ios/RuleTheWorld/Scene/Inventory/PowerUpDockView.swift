@@ -8,12 +8,16 @@ struct PowerUpDockView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            if !model.canUse && !model.items.isEmpty {
+            if !model.mapIsAtHexResolution && !model.items.isEmpty {
                 status("Zoom in until tiles appear to use power-ups.")
             }
             if let message = model.message {
                 status(message)
                     .accessibilityAddTraits(.updatesFrequently)
+            }
+            if let chance = model.battleChanceText {
+                status(chance)
+                    .accessibilityLabel(chance)
             }
             if model.selectedItem != nil {
                 Button {

@@ -1,0 +1,2 @@
+ALTER TABLE "hex_visit" ADD COLUMN "battle_penalty" numeric DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "hex_visit" ADD CONSTRAINT "hex_visit_battle_penalty_nonnegative" CHECK ("hex_visit"."battle_penalty" >= 0 AND "hex_visit"."battle_penalty" < 'Infinity'::numeric);

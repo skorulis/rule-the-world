@@ -37,7 +37,7 @@
     "rarity": "common",
     "bonus": 1,
     "squares": 3,
-    "description": "+{bonus} score to up to {squares} visible tiles you haven't visited"
+    "description": "+{bonus} score to up to {squares} visible tiles nobody owns"
   },
   {
     "id": 6,
@@ -45,7 +45,7 @@
     "rarity": "rare",
     "bonus": 2,
     "squares": 5,
-    "description": "+{bonus} score to up to {squares} visible tiles you haven't visited"
+    "description": "+{bonus} score to up to {squares} visible tiles nobody owns"
   },
   {
     "id": 7,
@@ -69,6 +69,33 @@
     "rarity": "epic",
     "bonus": 3,
     "squares": 7,
-    "description": "+{bonus} score to up to {squares} visible tiles you haven't visited"
+    "description": "+{bonus} score to up to {squares} visible tiles nobody owns"
+  },
+  {
+    "id": 10,
+    "type": "battle",
+    "rarity": "common",
+    "bonus": 0,
+    "squares": 1,
+    "battleStrength": 6,
+    "description": "Battle for one enemy tile. Win to capture it; a failed battle still spends this power-up."
+  },
+  {
+    "id": 11,
+    "type": "battle",
+    "rarity": "rare",
+    "bonus": 0,
+    "squares": 1,
+    "battleStrength": 15,
+    "description": "Battle for one enemy tile with improved odds. Win to capture it; a failed battle still spends this power-up."
+  },
+  {
+    "id": 12,
+    "type": "battle",
+    "rarity": "epic",
+    "bonus": 0,
+    "squares": 1,
+    "battleStrength": 40,
+    "description": "Battle for one enemy tile with greatly improved odds. Win to capture it; a failed battle still spends this power-up."
   }
 ]

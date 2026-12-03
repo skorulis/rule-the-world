@@ -49,8 +49,14 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: StipendRequest())
     }
 
-    func consumePowerUp(id: Int, cells: [HexCell]) async throws -> ConsumePowerUpResponse {
-        try await execute(request: ConsumePowerUpRequest(powerup: id, cells: cells))
+    func battlePreview(cell: HexCell) async throws -> BattlePreview {
+        try await execute(request: BattlePreviewRequest(cell: cell))
+    }
+
+    func consumePowerUp(
+        id: Int, cells: [HexCell], battle: BattleDiagnostics? = nil
+    ) async throws -> ConsumePowerUpResponse {
+        try await execute(request: ConsumePowerUpRequest(powerup: id, cells: cells, battle: battle))
     }
 
     func purchaseLootBox(id: Int, count: Int) async throws -> LootBoxPurchaseResponse {

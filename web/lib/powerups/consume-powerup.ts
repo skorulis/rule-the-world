@@ -5,6 +5,10 @@ import { db } from "@/lib/db";
 import { getHexInfos, type HexInfoResult } from "@/lib/visits/hex-info";
 import type { PowerUpDefinition } from "./powerups";
 import { recordQuestActivity } from "@/lib/quests/progress";
+import { lockCells } from "@/lib/visits/lock-cells";
+import { battleCells } from "./battle-context";
+import type { BattleDiagnostics } from "./battle";
+import { resolveBattle } from "./resolve-battle";
 
 export class ConsumePowerUpError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -14,7 +18,8 @@ export class ConsumePowerUpError extends Error {
 
 export type ConsumePowerUpResult = {
   powerups: Record<string, number>;
-  visits: HexInfoResult[];
+  visits: (HexInfoResult & { cell?: string })[];
+  battle?: NonNullable<Awaited<ReturnType<typeof resolveBattle>>>;
 };
 
 /**
@@ -29,10 +34,16 @@ export async function consumePowerUp(
   userId: string,
   definition: PowerUpDefinition,
   cells: bigint[],
+  clientBattle?: BattleDiagnostics,
+  roll?: () => number,
 ): Promise<ConsumePowerUpResult> {
   const targets = [...new Set(cells)].slice(0, definition.squares);
   if (!targets.length) throw new ConsumePowerUpError("No target tiles supplied");
+  if (definition.type === "battle" && (cells.length !== 1 || !clientBattle || !definition.battleStrength)) {
+    throw new ConsumePowerUpError("Invalid battle preview");
+  }
   return db.transaction(async (tx) => {
+    await lockCells(tx, definition.type === "battle" ? battleCells(targets[0]) : targets);
     const [locked] = await tx.select({ id: user.id, powerups: user.powerups })
       .from(user).where(eq(user.id, userId)).for("update");
     if (!locked) throw new Error("Power-up owner no longer exists");
@@ -41,6 +52,19 @@ export async function consumePowerUp(
     const inventory = locked.powerups ?? {};
     const count = inventory[key] ?? 0;
     if (count < 1) throw new ConsumePowerUpError("Power-up not in inventory");
+
+    if (definition.type === "battle") {
+      const battle = await resolveBattle(tx, userId, targets[0], definition.battleStrength!, clientBattle!, roll);
+      if (!battle) throw new ConsumePowerUpError("This tile is no longer a viable battle target", 409);
+      const powerups = { ...inventory };
+      if (count === 1) delete powerups[key]; else powerups[key] = count - 1;
+      await tx.update(user).set({ powerups }).where(eq(user.id, userId));
+      const infos = await getHexInfos(userId, targets, tx);
+      return { powerups, battle, visits: targets.map((cell) => ({
+        cell: cell.toString(16),
+        ...infos.get(cell) ?? { totals: null, regions: null, userVisit: null },
+      })) };
+    }
 
     const now = new Date();
     const existing = await tx.select({ cell: hexVisit.cell }).from(hexVisit)

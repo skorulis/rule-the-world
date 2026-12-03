@@ -11,7 +11,8 @@ nonisolated struct PowerUpCatalog: Sendable {
     }
 
     init(data: Data?) {
-        all = data.flatMap { try? JSONDecoder().decode([PowerUpDefinition].self, from: $0) } ?? []
+        all = (data.flatMap { try? JSONDecoder().decode([PowerUpDefinition].self, from: $0) } ?? [])
+            .filter { $0.type != .battle || ($0.squares == 1 && $0.bonus == 0 && ($0.battleStrength ?? 0) > 0) }
         byId = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 

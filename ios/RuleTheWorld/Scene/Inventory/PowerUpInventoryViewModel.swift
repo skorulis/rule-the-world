@@ -28,17 +28,71 @@ final class PowerUpInventoryViewModel {
     private(set) var message: String?
     var selectedItemID: Int? {
         didSet {
-            if selectedItemID != oldValue { refreshPreview() }
+            if selectedItemID != oldValue {
+                clearBattlePreview()
+                refreshPreview()
+            }
         }
     }
     private(set) var activationID = UUID()
     private(set) var activatedItemID: Int?
     private(set) var mapEffect: PowerUpEffect?
     private var showsMapEffects = true
+    private var battlePreviewTask: Task<Void, Never>?
+    private var battlePreviewKey: BattlePreviewKey?
+    private var battlePreviewDate: Date?
+    private(set) var battlePreview: BattlePreview?
+    private(set) var battlePreviewStatus: String?
+
+    private struct BattlePreviewKey: Equatable {
+        let accountID: UUID?
+        let itemID: Int
+        let cell: HexCell
+    }
+
+    var battleMapInfos: [HexCell: HexInfo] {
+        selectedItem?.definition.type == .battle ? store.cachedInfos : [:]
+    }
+
+    var battleProbabilityBasisPoints: Int? {
+        guard let item = selectedItem, item.definition.type == .battle,
+              let strength = item.definition.battleStrength,
+              let preview = battlePreview, preview.eligible,
+              preview.formulaVersion == BattleProbability.formulaVersion,
+              battlePreviewKey?.itemID == item.id,
+              store.session.isCurrent(battlePreviewKey?.accountID) else { return nil }
+        return BattleProbability.basisPoints(strength: strength, inputs: preview.inputs)
+    }
+
+    var battleChanceText: String? {
+        guard selectedItem?.definition.type == .battle else { return nil }
+        guard let chance = battleProbabilityBasisPoints else { return battlePreviewStatus }
+        return "\(Int((Double(chance) / 100).rounded()))% chance to capture"
+    }
+
+    func mapDataChanged() {
+        guard !isConsuming else { return }
+        clearBattlePreview()
+        refreshPreview()
+    }
+
+    private func clearBattlePreview() {
+        battlePreviewTask?.cancel()
+        battlePreviewTask = nil
+        battlePreviewKey = nil
+        battlePreview = nil
+        battlePreviewDate = nil
+        battlePreviewStatus = nil
+    }
 
     func setMapEffectsVisible(_ visible: Bool) {
         showsMapEffects = visible
-        if !visible { mapEffect = nil }
+        if !visible {
+            mapEffect = nil
+            clearBattlePreview()
+        } else {
+            refreshPreview()
+        }
     }
 
     var selectedItem: Item? {
@@ -114,7 +168,8 @@ final class PowerUpInventoryViewModel {
     /// Power-ups target hexes in the visible window, so they only work while
     /// the map shows base-resolution hexes.
     var canUse: Bool {
-        mapIsAtHexResolution && mapWindowProvider() != nil
+        mapIsAtHexResolution && mapWindowProvider() != nil &&
+            (selectedItem?.definition.type != .battle || battleProbabilityBasisPoints != nil)
     }
 
     func load() async {
@@ -144,12 +199,12 @@ final class PowerUpInventoryViewModel {
             let userScore = info?.userVisit?.score ?? 0
             let rivalScore = info?.totals?.rivalScore ?? 0
             switch type {
-            case .attack:
+            case .attack, .battle:
                 return rivalScore > 0 && rivalScore >= userScore
             case .defend:
                 return userScore > 0 && userScore > rivalScore
             case .explore:
-                return (info?.userVisit?.total ?? 0) == 0
+                return userScore < 1 && rivalScore < 1
             }
         }
     }
@@ -197,10 +252,12 @@ final class PowerUpInventoryViewModel {
     private func refreshPreview() {
         guard !isConsuming, mapEffect?.phase != .pending else { return }
         if let effect = mapEffect, effect.phase == .confirmed,
+           effect.type == selectedItem?.definition.type,
            !effect.isExpired(at: .now, reduceMotion: false) { return }
         guard let item = selectedItem, mapIsAtHexResolution,
               let window = mapWindowProvider() else {
             if mapEffect?.phase == .preview { mapEffect = nil }
+            clearBattlePreview()
             return
         }
         let viable = viableCells(in: window, for: item.definition.type, infos: store.cachedInfos)
@@ -210,12 +267,128 @@ final class PowerUpInventoryViewModel {
             bonus: item.definition.bonus, cells: targets, phase: .preview, startedAt: .now
         )
         if mapEffect != preview { mapEffect = preview }
+        if item.definition.type == .battle, let cell = targets.first {
+            requestBattlePreview(item: item, cell: cell)
+        } else {
+            clearBattlePreview()
+            if item.definition.type == .battle { battlePreviewStatus = "No viable battle tiles in view." }
+        }
+    }
+
+}
+
+extension PowerUpInventoryViewModel {
+    private func requestBattlePreview(item: Item, cell: HexCell) {
+        let key = BattlePreviewKey(accountID: store.session.id, itemID: item.id, cell: cell)
+        guard store.session.isCurrent(key.accountID) else { return }
+        let isRecent = battlePreviewDate.map { Date.now.timeIntervalSince($0) < 15 } ?? false
+        if battlePreviewKey == key, battlePreviewTask != nil || isRecent { return }
+        clearBattlePreview()
+        battlePreviewKey = key
+        battlePreviewStatus = "Calculating battle chance…"
+        battlePreviewTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(250))
+                guard let self, !Task.isCancelled else { return }
+                let preview = try await self.service.battlePreview(cell: cell)
+                guard !Task.isCancelled, self.store.session.isCurrent(key.accountID),
+                      self.battlePreviewKey == key else { return }
+                self.battlePreviewTask = nil
+                self.battlePreviewDate = .now
+                guard preview.cell == cell, preview.formulaVersion == BattleProbability.formulaVersion,
+                      preview.eligible, let strength = item.definition.battleStrength,
+                      BattleProbability.basisPoints(strength: strength, inputs: preview.inputs) != nil else {
+                    self.battlePreviewStatus = "Battle unavailable for this tile."
+                    return
+                }
+                self.battlePreview = preview
+                self.battlePreviewStatus = nil
+            } catch {
+                guard let self, !Task.isCancelled, self.store.session.isCurrent(key.accountID),
+                      self.battlePreviewKey == key else { return }
+                self.battlePreviewTask = nil
+                self.battlePreviewDate = .now
+                self.battlePreviewStatus = "Couldn't load battle chance. Move the map to retry."
+            }
+        }
+    }
+
+    private func consumeBattle(item: Item) async {
+        let accountID = store.session.id
+        guard canUse, !isConsuming, selectedItemID == item.id,
+              let preview = battlePreview, let chance = battleProbabilityBasisPoints,
+              mapEffect?.cells == [preview.cell], store.session.isCurrent(accountID) else { return }
+        let generation = analytics.generation
+        func track(_ outcome: AnalyticsOutcome, failure: AnalyticsFailure? = nil) {
+            guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
+            analytics.capture(.action(.powerUp, outcome, itemID: item.id, tileCount: 1,
+                                      failure: failure, itemType: .battle, rarity: item.rarity), generation: generation)
+        }
+        isConsuming = true
+        message = nil
+        battlePreviewTask?.cancel()
+        defer {
+            isConsuming = false
+            clearBattlePreview()
+            if mapEffect?.phase == .pending { mapEffect = nil }
+            refreshPreview()
+        }
+        let effect = PowerUpEffect(id: UUID(), type: .battle, rarity: item.rarity,
+                                   bonus: 0, cells: [preview.cell], startedAt: .now)
+        if showsMapEffects { mapEffect = effect }
+        track(.attempted)
+        do {
+            let response = try await service.consumePowerUp(id: item.id, cells: [preview.cell],
+                                                            battle: BattleDiagnostics(probabilityBasisPoints: chance))
+            guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
+            guard let battle = response.battle, battle.cell == preview.cell.description else {
+                throw URLError(.cannotParseResponse)
+            }
+            try await store.restore(response.visits)
+            guard store.session.isCurrent(accountID), !Task.isCancelled else { return }
+            reconcileInventory(response.powerups)
+            presentBattle(battle.outcome, item: item, effect: effect)
+            track(battle.outcome == .success ? .succeeded : .failed)
+        } catch {
+            guard store.session.isCurrent(accountID), !Task.isCancelled, !(error is CancellationError) else { return }
+            if let failure = error as? ConsumePowerUpFailure {
+                message = failure.error
+                track(.failed, failure: .rejected)
+            } else {
+                message = "Couldn't confirm the battle result. Refresh your inventory before trying again."
+                track(.failed, failure: AnalyticsFailure(error: error))
+                await load()
+            }
+        }
+    }
+
+    private func presentBattle(_ outcome: BattleResult.Outcome, item: Item, effect: PowerUpEffect) {
+        let won = outcome == .success
+        message = won ? "Battle won — tile captured!"
+            : "Battle lost — your power-up was spent. Scores are unchanged."
+        if showsMapEffects && mapEffect?.id == effect.id {
+            mapEffect = effect.confirmed(battleOutcome: outcome)
+            let accountID = store.session.id
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(PowerUpEffect.duration))
+                guard let self, !Task.isCancelled, self.store.session.isCurrent(accountID),
+                      self.mapEffect?.id == effect.id else { return }
+                self.mapEffect = nil
+                self.refreshPreview()
+            }
+        }
+        activatedItemID = won ? item.id : nil
+        activationID = UUID()
     }
 
     func consume(item: Item) async {
         let accountID = store.session.id
         guard store.session.isCurrent(accountID), !isConsuming,
               let item = items.first(where: { $0.id == item.id }), item.count > 0 else { return }
+        if item.definition.type == .battle {
+            await consumeBattle(item: item)
+            return
+        }
         message = nil
         guard mapIsAtHexResolution, let window = mapWindowProvider() else {
             message = "Zoom in until tiles appear to use power-ups."

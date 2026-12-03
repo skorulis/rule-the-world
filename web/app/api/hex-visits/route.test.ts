@@ -32,7 +32,7 @@ describe("GET /api/hex-visits", () => {
 
   it("returns totals and the user visit for every cell visited by the session user", async () => {
     orderBy.mockResolvedValueOnce([
-      { cell: BigInt("0x8a2830828007fff"), lastVisit: new Date("2026-11-20T10:00:00Z"), total: 42, score: "12.5", lastScore: "0.5", totalVisits: "105", rivalScore: "30.25" },
+      { cell: BigInt("0x8a2830828007fff"), lastVisit: new Date("2026-11-20T10:00:00Z"), total: 42, score: "12.5", lastScore: "0.5", battlePenalty: "9.75", totalVisits: "105", rivalScore: "30.25" },
       { cell: BigInt("0x8a283082876ffff"), lastVisit: new Date("2026-11-19T10:00:00Z"), total: 3, score: "2", lastScore: "1", totalVisits: "3", rivalScore: null },
     ]);
     const response = await GET(request());
@@ -40,8 +40,8 @@ describe("GET /api/hex-visits", () => {
     expect(where).toHaveBeenCalledWith(eq(hexVisit.userId, "u1"));
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(await response.json()).toEqual({ visits: [
-      { totals: { totalVisits: 105, rivalScore: 30.25 }, userVisit: { cell: "8a2830828007fff", lastVisit: "2026-11-20T10:00:00.000Z", total: 42, score: 12.5, lastScore: 0.5 } },
-      { totals: { totalVisits: 3, rivalScore: 0 }, userVisit: { cell: "8a283082876ffff", lastVisit: "2026-11-19T10:00:00.000Z", total: 3, score: 2, lastScore: 1 } },
+      { totals: { totalVisits: 105, rivalScore: 30.25 }, userVisit: { cell: "8a2830828007fff", lastVisit: "2026-11-20T10:00:00.000Z", total: 42, score: 12.5, lastScore: 0.5, battlePenalty: 9.75 } },
+      { totals: { totalVisits: 3, rivalScore: 0 }, userVisit: { cell: "8a283082876ffff", lastVisit: "2026-11-19T10:00:00.000Z", total: 3, score: 2, lastScore: 1, battlePenalty: 0 } },
     ] });
   });
 

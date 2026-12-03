@@ -7,6 +7,7 @@ import { syncPlayerRankings } from "@/lib/rankings/sync-player-rankings";
 import { calculateHexDetails } from "@/lib/regions/hex-details";
 import type { VisitBatch } from "./visit-batch";
 import { getHexInfos } from "./hex-info";
+import { lockCells } from "./lock-cells";
 import { recordQuestActivity } from "@/lib/quests/progress";
 
 export async function ingestVisits(userId: string, batch: VisitBatch) {
@@ -19,6 +20,7 @@ export async function ingestVisits(userId: string, batch: VisitBatch) {
     lapStart = now;
   };
   const result = await db.transaction(async (tx) => {
+    await lockCells(tx, batch.cells.map(({ cell }) => cell));
     const locked = await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("update");
     if (!locked.length) throw new Error("Visit owner no longer exists");
 
@@ -88,6 +90,7 @@ export async function ingestVisits(userId: string, batch: VisitBatch) {
         lastVisit: visit.lastVisit.toISOString(),
         score: Number(visit.score),
         lastScore: Number(visit.lastScore),
+        battlePenalty: Number(visit.battlePenalty ?? 0),
       });
     }
     lap("updateVisitsAndUploads");

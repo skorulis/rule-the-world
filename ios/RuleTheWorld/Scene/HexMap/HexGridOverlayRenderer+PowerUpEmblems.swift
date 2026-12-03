@@ -4,7 +4,7 @@ extension HexGridOverlayRenderer {
     func drawPowerUpEmblem(type: PowerUpType, time: CGFloat, reduceMotion: Bool, context: CGContext) {
         context.saveGState()
         switch type {
-        case .attack:
+        case .attack, .battle:
             drawPowerUpBlades(time: time, reduceMotion: reduceMotion, context: context)
         case .defend:
             if !reduceMotion {

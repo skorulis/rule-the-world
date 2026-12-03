@@ -17,6 +17,7 @@ export async function GET(request: Request) {
       lastVisit: hexVisit.lastVisit,
       score: hexVisit.score,
       lastScore: hexVisit.lastScore,
+      battlePenalty: hexVisit.battlePenalty,
       totalVisits: sum(cellVisit.total),
       rivalScore: sql<string | null>`max(${cellVisit.score}) filter (where ${cellVisit.userId} <> ${session.user.id})`,
     }).from(hexVisit)
@@ -36,6 +37,7 @@ export async function GET(request: Request) {
           lastVisit: visit.lastVisit.toISOString(),
           score: Number(visit.score),
           lastScore: Number(visit.lastScore),
+          battlePenalty: Number(visit.battlePenalty ?? 0),
         },
       })),
     }, { headers: { "Cache-Control": "private, no-store" } });

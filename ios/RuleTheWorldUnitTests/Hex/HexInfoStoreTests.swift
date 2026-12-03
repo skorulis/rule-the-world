@@ -88,6 +88,79 @@ struct HexInfoStoreTests {
         #expect(try await store.info(for: localOnly) != nil)
     }
 
+    @Test func battlePenaltyAppliesOnceAndPreservesUnsyncedWalkingProgress() async throws {
+        let database = try AppDatabase.inMemory()
+        let store = HexInfoStore(database: database)
+        let cell = HexCell(rawValue: 0x8a2830828767fff)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let original = HexInfo(cell: cell, totals: nil,
+                               userVisit: HexVisit(lastVisit: date, score: 10, lastScore: 0, total: 10))
+        try await store.restore([original])
+        _ = try await store.recordVisit(cell, score: 0.5, at: date)
+        let defeated = HexInfo(cell: cell, totals: nil, userVisit: HexVisit(
+            lastVisit: date, score: 1, lastScore: 0, total: 10, battlePenalty: 9
+        ))
+        try await store.restore([defeated])
+        try await store.restore([defeated])
+        #expect(try await store.visit(for: cell)?.score == 1.5)
+        #expect(try await store.visit(for: cell)?.battlePenalty == 9)
+        try await store.restore([original])
+        #expect(try await store.visit(for: cell)?.score == 1.5)
+        let afterWalking = try await store.recordVisit(cell, score: 1, at: date)
+        #expect(afterWalking.score == 2)
+        #expect(afterWalking.battlePenalty == 9)
+        let reloaded = HexInfoStore(database: database)
+        await reloaded.reload()
+        #expect(try await reloaded.visit(for: cell)?.score == 2)
+        #expect(try await reloaded.visit(for: cell)?.battlePenalty == 9)
+    }
+
+    @Test func optimisticRollbackDoesNotUndoAnIncomingBattlePenalty() async throws {
+        let store = try makeStore()
+        let cell = HexCell(rawValue: 0x8a2830828767fff)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        try await store.restore([HexInfo(cell: cell, totals: nil,
+                                        userVisit: HexVisit(lastVisit: date, score: 10, lastScore: 0))])
+        let previous = try await store.applyPowerUp(bonus: 1, to: [cell])
+        try await store.restore([HexInfo(cell: cell, totals: nil, userVisit: HexVisit(
+            lastVisit: date, score: 1, lastScore: 0, battlePenalty: 9
+        ))])
+        try await store.undoPowerUp(previous: previous, for: [cell])
+        #expect(try await store.visit(for: cell)?.score == 1)
+        #expect(try await store.visit(for: cell)?.battlePenalty == 9)
+    }
+
+    @Test func rollbackKeepsPenaltyRecordsCreatedAfterAnOptimisticInsert() async throws {
+        let store = try makeStore()
+        let cell = HexCell(rawValue: 0x8a2830828767fff)
+        let previous = try await store.applyPowerUp(bonus: 1, to: [cell])
+        try await store.restore([HexInfo(cell: cell, totals: nil, userVisit: HexVisit(
+            lastVisit: .distantPast, score: 0, lastScore: 0, battlePenalty: 1
+        ))])
+        try await store.undoPowerUp(previous: previous, for: [cell])
+        #expect(try await store.visit(for: cell)?.score == 0)
+        #expect(try await store.visit(for: cell)?.battlePenalty == 1)
+    }
+
+    @Test func repeatedBattlePenaltiesAndLegacySnapshotsCannotRestoreLostScore() async throws {
+        let store = try makeStore()
+        let cell = HexCell(rawValue: 0x8a2830828767fff)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        func info(score: Double, penalty: Double) -> HexInfo {
+            HexInfo(cell: cell, totals: nil, userVisit: HexVisit(
+                lastVisit: date, score: score, lastScore: 0, battlePenalty: penalty
+            ))
+        }
+        try await store.restore([info(score: 10, penalty: 0)])
+        try await store.restore([info(score: 1, penalty: 9)])
+        try await store.restore([info(score: 6, penalty: 9)])
+        try await store.restore([info(score: 0, penalty: 15)])
+        try await store.restore([info(score: 1, penalty: 9)])
+        try await store.restore([info(score: 10, penalty: 0)])
+        #expect(try await store.visit(for: cell)?.score == 0)
+        #expect(try await store.visit(for: cell)?.battlePenalty == 15)
+    }
+
     @Test func staleCellsUsesOneHourCutoffAndKeepsFetchedEmptyTilesFresh() async throws {
         let store = try makeStore()
         let now = Date(timeIntervalSince1970: 1_800_000_000)

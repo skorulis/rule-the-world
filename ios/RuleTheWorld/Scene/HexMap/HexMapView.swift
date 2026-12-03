@@ -78,9 +78,7 @@ struct HexMapView: View {
                     .accessibilityLabel("Profile")
                 }
                 Button {
-                    if !isPowerUpDockExpanded {
-                        powerUpInventory.selectedItemID = nil
-                    }
+                    powerUpInventory.selectedItemID = nil
                     isPowerUpDockExpanded.toggle()
                 } label: {
                     HexSymbol("sparkles", color: BannerColor.gold.color, size: .small)
@@ -112,6 +110,9 @@ struct HexMapView: View {
             powerUpInventory.mapWindowProvider = { model.powerUpWindow }
             powerUpInventory.mapCenterProvider = { model.powerUpCenter }
             powerUpInventory.mapIsAtHexResolution = model.displayedResolution == HexGridService.baseResolution
+        }
+        .onChange(of: powerUpInventory.battleMapInfos) {
+            powerUpInventory.mapDataChanged()
         }
         .onChange(of: model.displayedResolution) {
             powerUpInventory.mapIsAtHexResolution = model.displayedResolution == HexGridService.baseResolution

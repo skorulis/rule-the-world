@@ -1,0 +1,14 @@
+[
+  {"strength":6,"attackerScore":0,"defenderScore":1,"attackerNeighbors":0,"defenderNeighbors":0,"expected":8571},
+  {"strength":15,"attackerScore":0,"defenderScore":1,"attackerNeighbors":0,"defenderNeighbors":0,"expected":9375},
+  {"strength":40,"attackerScore":0,"defenderScore":1,"attackerNeighbors":0,"defenderNeighbors":0,"expected":9756},
+  {"strength":6,"attackerScore":100,"defenderScore":101,"attackerNeighbors":0,"defenderNeighbors":0,"expected":8571},
+  {"strength":6,"attackerScore":0,"defenderScore":5,"attackerNeighbors":0,"defenderNeighbors":0,"expected":5455},
+  {"strength":6,"attackerScore":0,"defenderScore":20,"attackerNeighbors":0,"defenderNeighbors":0,"expected":2308},
+  {"strength":6,"attackerScore":0.25,"defenderScore":0.75,"attackerNeighbors":0,"defenderNeighbors":0,"expected":9231},
+  {"strength":6,"attackerScore":1,"defenderScore":1,"attackerNeighbors":0,"defenderNeighbors":6,"expected":9900},
+  {"strength":6,"attackerScore":0,"defenderScore":1000,"attackerNeighbors":0,"defenderNeighbors":0,"expected":500},
+  {"strength":6,"attackerScore":0,"defenderScore":1,"attackerNeighbors":1,"defenderNeighbors":0,"expected":8889},
+  {"strength":6,"attackerScore":0,"defenderScore":1,"attackerNeighbors":0,"defenderNeighbors":1,"expected":8182},
+  {"strength":6,"attackerScore":0,"defenderScore":1,"attackerNeighbors":2,"defenderNeighbors":2,"expected":8571}
+]

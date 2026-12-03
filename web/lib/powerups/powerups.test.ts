@@ -19,8 +19,14 @@ describe("powerup definitions", () => {
       expect(Number.isInteger(def.bonus)).toBe(true);
       expect(def.squares).toBeGreaterThan(0);
       expect(def.description.trim()).not.toBe("");
-      expect(def.description).toContain("{bonus}");
-      expect(def.description).toContain("{squares}");
+      if (def.type === "battle") {
+        expect(def.battleStrength).toBeGreaterThan(0);
+        expect(def.squares).toBe(1);
+        expect(def.bonus).toBe(0);
+      } else {
+        expect(def.description).toContain("{bonus}");
+        expect(def.description).toContain("{squares}");
+      }
     }
   });
 
@@ -39,7 +45,7 @@ describe("powerup definitions", () => {
       epic: { bonus: 3, squares: 7 },
     };
     for (const rarity of ["common", "rare", "epic"] as const) {
-      for (const def of powerUpDefinitions.filter((def) => def.rarity === rarity)) {
+      for (const def of powerUpDefinitions.filter((def) => def.rarity === rarity && def.type !== "battle")) {
         expect(def).toMatchObject(stats[rarity]);
       }
     }
@@ -52,8 +58,8 @@ describe("powerup definitions", () => {
   });
 
   it("randomPowerUp can select each epic variant", () => {
-    for (const [index, id] of [7, 8, 9].entries()) {
-      expect(randomPowerUp(() => index / 3, "epic")).toBe(powerUpDefinition(id));
+    for (const [index, id] of [7, 8, 9, 12].entries()) {
+      expect(randomPowerUp(() => index / 4, "epic")).toBe(powerUpDefinition(id));
     }
   });
 

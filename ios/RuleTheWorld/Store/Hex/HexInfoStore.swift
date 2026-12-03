@@ -100,11 +100,21 @@ final class HexInfoStore {
     func undoPowerUp(previous: [HexInfo], for cells: [HexCell]) async throws {
         try await database.write { db in
             let restored = Set(previous.map(\.cell))
-            for info in previous {
+            for var info in previous {
+                let current = try HexInfo.fetchOne(db, key: info.cell)?.userVisit
+                if var visit = info.userVisit, let current {
+                    let penalty = max(visit.battlePenalty, current.battlePenalty)
+                    visit.score = max(0, visit.score + visit.battlePenalty - penalty)
+                    visit.battlePenalty = penalty
+                    info.userVisit = visit
+                } else if let current, current.battlePenalty > 0 {
+                    info.userVisit = current
+                }
                 try info.save(db)
             }
             for cell in cells where !restored.contains(cell) {
-                try HexInfo.deleteOne(db, key: cell)
+                let penalty = try HexInfo.fetchOne(db, key: cell)?.userVisit?.battlePenalty ?? 0
+                if penalty == 0 { try HexInfo.deleteOne(db, key: cell) }
             }
         }
         await reload()
@@ -160,7 +170,10 @@ final class HexInfoStore {
             merged.userVisit = localVisit
         case (var remoteVisit?, let localVisit?):
             remoteVisit.total = max(localVisit.total, remoteVisit.total)
-            remoteVisit.score = max(localVisit.score, remoteVisit.score)
+            let penalty = max(localVisit.battlePenalty, remoteVisit.battlePenalty)
+            remoteVisit.score = max(localVisit.score + localVisit.battlePenalty,
+                                    remoteVisit.score + remoteVisit.battlePenalty) - penalty
+            remoteVisit.battlePenalty = penalty
             if HexVisit.scoringCalendar.isDate(localVisit.lastVisit, inSameDayAs: remoteVisit.lastVisit) {
                 remoteVisit.lastScore = max(localVisit.lastScore, remoteVisit.lastScore)
             } else if localVisit.lastVisit > remoteVisit.lastVisit {

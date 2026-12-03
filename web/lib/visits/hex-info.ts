@@ -11,6 +11,7 @@ export type HexInfoResult = {
     lastVisit: string;
     score: number;
     lastScore: number;
+    battlePenalty?: number;
   } | null;
 };
 
@@ -44,6 +45,7 @@ export async function getHexInfos(
       lastVisit: hexVisit.lastVisit,
       score: hexVisit.score,
       lastScore: hexVisit.lastScore,
+      battlePenalty: hexVisit.battlePenalty,
     }).from(hexVisit)
       .where(and(inArray(hexVisit.cell, cells), eq(hexVisit.userId, userId))),
     executor.select().from(hexDetails).where(inArray(hexDetails.cell, cells)),
@@ -77,6 +79,7 @@ export async function getHexInfos(
             lastVisit: visit.lastVisit.toISOString(),
             score: Number(visit.score),
             lastScore: Number(visit.lastScore),
+            battlePenalty: Number(visit.battlePenalty ?? 0),
           }
         : null,
     }];
