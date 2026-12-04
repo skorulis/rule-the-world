@@ -34,9 +34,20 @@
   margin: 0;
 }
 
+.page h1,
+.page h2,
+.brand,
+.footerBrand,
+.stepNumber {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 900;
+  font-synthesis: none;
+}
+
 .page em {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
+  font-family: inherit;
+  font-weight: inherit;
+  font-style: normal;
 }
 
 .skipLink {
@@ -74,9 +85,9 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.8px;
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: 0;
 }
 
 .brand img,
@@ -128,10 +139,9 @@
 
 .hero h1 {
   margin-block: 28px;
-  font-size: clamp(56px, 6.5vw, 90px);
-  line-height: 1.02;
-  letter-spacing: -5px;
-  font-weight: 800;
+  font-size: clamp(36px, 4.3vw, 60px);
+  line-height: 1.2;
+  letter-spacing: 0;
 }
 
 .hero h1 em {
@@ -283,9 +293,9 @@
 .sectionHeading h2,
 .beta h2 {
   margin-top: 18px;
-  font-size: clamp(40px, 4.6vw, 62px);
-  line-height: 1.08;
-  letter-spacing: -2.5px;
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.25;
+  letter-spacing: 0;
 }
 
 .sectionHeading > p {
@@ -324,9 +334,7 @@
   height: 40px;
   border-radius: 50%;
   background: var(--paper);
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .stepCopy {
@@ -410,9 +418,8 @@
 }
 
 .footerBrand {
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
+  font-size: 15px;
+  letter-spacing: 0;
 }
 
 .footer p {
@@ -458,8 +465,7 @@
   }
 
   .hero h1 {
-    font-size: 64px;
-    letter-spacing: -3.5px;
+    font-size: clamp(34px, 4.3vw, 44px);
   }
 
   .intro {
@@ -495,7 +501,11 @@
 
   .brand {
     gap: 8px;
-    font-size: 16px;
+    font-size: 12px;
+  }
+
+  .brand span {
+    max-width: 120px;
   }
 
   .brand img {
@@ -531,9 +541,8 @@
   }
 
   .hero h1 {
-    font-size: clamp(50px, 11.5vw, 78px);
+    font-size: clamp(30px, 8.5vw, 54px);
     margin-block: 22px;
-    letter-spacing: -3px;
   }
 
   .intro {
@@ -582,8 +591,7 @@
 
   .sectionHeading h2,
   .beta h2 {
-    font-size: clamp(38px, 9vw, 54px);
-    letter-spacing: -1.7px;
+    font-size: clamp(25px, 6.5vw, 38px);
   }
 
   .steps {

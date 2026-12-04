@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import localFont from "next/font/local";
 import styles from "./page.module.css";
+
+const displayFont = localFont({
+  src: "./fonts/CinzelDecorative-Black.ttf",
+  variable: "--font-display",
+  weight: "900",
+  style: "normal",
+  display: "swap",
+});
 
 const testFlightURL: string | null = null;
 
@@ -71,7 +80,7 @@ function BetaAction({ className }: { className?: string }) {
 
 export default function Page() {
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${displayFont.variable}`}>
       <a className={styles.skipLink} href="#main">Skip to content</a>
       <header className={styles.header}>
         <a className={styles.brand} href="#" aria-label="Rule The World home">
