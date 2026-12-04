@@ -68,29 +68,29 @@ private struct OpeningCrate: View {
     @State private var pulse = false
 
     var body: some View {
-        VStack(spacing: 24) {
-            ZStack {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [accent.opacity(0.5), .clear],
-                            center: .center, startRadius: 20, endRadius: 130
-                        )
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [accent.opacity(0.5), .clear],
+                        center: .center, startRadius: 20, endRadius: 130
                     )
-                    .frame(width: 260, height: 260)
-                    .scaleEffect(pulse ? 1.1 : 0.9)
-                box
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 150, height: 150)
-                    .foregroundStyle(accent.gradient)
-                    .rotationEffect(.degrees(pulse ? -5 : 5))
-                    .scaleEffect(pulse ? 1.08 : 0.92)
-            }
+                )
+                .frame(width: 260, height: 260)
+                .scaleEffect(pulse ? 1.1 : 0.9)
+            box
+                .resizable()
+                .scaledToFit()
+                .frame(width: 150, height: 150)
+                .foregroundStyle(accent.gradient)
+                .rotationEffect(.degrees(pulse ? -5 : 5))
+                .scaleEffect(pulse ? 1.08 : 0.92)
             Text("Opening…")
                 .font(.headline)
                 .foregroundStyle(.secondary)
+                .offset(y: 130)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             withAnimation(.easeInOut(duration: 0.3).repeatForever(autoreverses: true)) {
                 pulse = true
@@ -113,50 +113,54 @@ private struct RevealedReward<Card: View>: View {
     @State private var show = false
 
     var body: some View {
-        VStack(spacing: 24) {
-            ZStack {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [accent.opacity(0.55), .clear],
-                            center: .center, startRadius: 20, endRadius: 160
-                        )
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [accent.opacity(0.55), .clear],
+                        center: .center, startRadius: 20, endRadius: 160
                     )
-                    .frame(width: 320, height: 320)
-                    .scaleEffect(show ? 1 : 0.3)
-                    .opacity(show ? 1 : 0)
-                Circle()
-                    .fill(.white)
-                    .frame(width: 220, height: 220)
-                    .scaleEffect(burst ? 1.6 : 0.4)
-                    .opacity(burst ? 0 : 1)
-                    .blur(radius: 8)
-                ConfettiBurst(accent: accent, burst: burst)
-                card()
-                    .scaleEffect(show ? 1 : 0.3)
-                    .rotationEffect(.degrees(show ? 0 : -12))
-                    .opacity(show ? 1 : 0)
-                box
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 150, height: 150)
-                    .foregroundStyle(accent.gradient)
-                    .rotationEffect(.degrees(swell ? 6 : 0))
-                    .scaleEffect(burst ? 2.2 : (swell ? 1.35 : 1))
-                    .opacity(burst ? 0 : 1)
-            }
-            if let openBox {
-                openBox
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 180, height: 180)
-                    .scaleEffect(landed ? 1 : 0.4)
-                    .offset(y: landed ? 0 : 30)
-                    .opacity(landed ? 1 : 0)
-            }
-            Button("Collect", action: onDone)
-                .buttonStyle(GoldButtonStyle())
+                )
+                .frame(width: 320, height: 320)
+                .scaleEffect(show ? 1 : 0.3)
                 .opacity(show ? 1 : 0)
+            Circle()
+                .fill(.white)
+                .frame(width: 220, height: 220)
+                .scaleEffect(burst ? 1.6 : 0.4)
+                .opacity(burst ? 0 : 1)
+                .blur(radius: 8)
+            ConfettiBurst(accent: accent, burst: burst)
+            card()
+                .scaleEffect(show ? 1 : 0.3)
+                .rotationEffect(.degrees(show ? 0 : -12))
+                .opacity(show ? 1 : 0)
+            box
+                .resizable()
+                .scaledToFit()
+                .frame(width: 150, height: 150)
+                .foregroundStyle(accent.gradient)
+                .rotationEffect(.degrees(swell ? 6 : 0))
+                .scaleEffect(burst ? 2.2 : (swell ? 1.35 : 1))
+                .opacity(burst ? 0 : 1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 24) {
+                if let openBox {
+                    openBox
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 180, height: 180)
+                        .scaleEffect(landed ? 1 : 0.4)
+                        .offset(y: landed ? 0 : 30)
+                        .opacity(landed ? 1 : 0)
+                }
+                Button("Collect", action: onDone)
+                    .buttonStyle(GoldButtonStyle())
+                    .opacity(show ? 1 : 0)
+            }
+            .padding(.bottom, 32)
         }
         .sensoryFeedback(.impact(weight: .light), trigger: burst) { $1 }
         .onAppear {
