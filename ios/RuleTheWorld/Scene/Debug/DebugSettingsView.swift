@@ -39,6 +39,21 @@ struct DebugSettingsView: View {
                 }
             }
             .disabled(!model.canShowNotifications)
+            #if DEBUG
+            Section {
+                Button(model.isResettingTutorial ? "Resetting tutorial…" : "Reset Tutorial Quests") {
+                    Task { await model.resetTutorialQuests() }
+                }
+                .disabled(model.isResettingTutorial)
+                if let message = model.tutorialMessage {
+                    Text(message)
+                }
+            } header: {
+                Text("Tutorial")
+            } footer: {
+                Text("Development server only. Clears completions, keeping lifetime visits and coins unchanged.")
+            }
+            #endif
             Section("Money") {
                 Button(model.isAddingMoney ? "Adding money…" : "Add 1,000 Coins") {
                     Task { await model.addMoney() }

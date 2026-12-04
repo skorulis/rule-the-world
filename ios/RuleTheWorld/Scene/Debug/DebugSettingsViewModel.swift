@@ -22,6 +22,13 @@ final class DebugSettingsViewModel {
     private(set) var isSendingPush = false
     private(set) var pushMessage: String?
 
+    #if DEBUG
+    private(set) var isResettingTutorial = false
+    private(set) var tutorialMessage: String?
+    #endif
+
+    private let tutorialQuests: TutorialQuestService
+    private let session: AccountSession
     private let endpointService: EndpointService
     private let locationService: LocationService
     private let captureService: LocationCaptureService
@@ -34,8 +41,12 @@ final class DebugSettingsViewModel {
         locationService: LocationService,
         captureService: LocationCaptureService,
         service: AuthenticatedService,
-        notificationService: NotificationService
+        notificationService: NotificationService,
+        tutorialQuests: TutorialQuestService,
+        session: AccountSession
     ) {
+        self.tutorialQuests = tutorialQuests
+        self.session = session
         self.endpointService = endpointService
         self.locationService = locationService
         self.captureService = captureService
@@ -43,6 +54,26 @@ final class DebugSettingsViewModel {
         self.notificationService = notificationService
         self.endpoint = endpointService.endpoint
     }
+
+    #if DEBUG
+    func resetTutorialQuests() async {
+        let accountID = session.id
+        guard session.isActive, !isResettingTutorial else { return }
+        isResettingTutorial = true
+        tutorialMessage = nil
+        defer { isResettingTutorial = false }
+        do {
+            let refreshed = try await tutorialQuests.resetTutorialQuests()
+            guard session.isCurrent(accountID), !Task.isCancelled else { return }
+            tutorialMessage = refreshed ? "Tutorial quests reset. Return to the map to start again."
+                : "Couldn't reset and refresh the tutorial. Wait for any claim to finish, then retry."
+        } catch {
+            guard session.isCurrent(accountID), !Task.isCancelled else { return }
+            tutorialMessage = (error as? QuestRequestFailure)?.error
+                ?? "Couldn't reset tutorial quests. A development server is required."
+        }
+    }
+    #endif
 
     var canShowNotifications: Bool { notificationService.hasHost }
 

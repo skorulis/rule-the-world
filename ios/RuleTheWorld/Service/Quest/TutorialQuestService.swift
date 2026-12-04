@@ -93,6 +93,26 @@ final class TutorialQuestService {
         }
     }
 
+    #if DEBUG
+    func resetTutorialQuests() async throws -> Bool {
+        let accountID = session.id
+        guard session.isActive, !isClaiming else { return false }
+        let requestID = UUID()
+        revision = requestID
+        isLoading = false
+        isClaiming = true
+        defer { if revision == requestID { isClaiming = false } }
+        let response = try await service.resetTutorialQuests()
+        guard session.isCurrent(accountID), revision == requestID,
+              !Task.isCancelled, response.reset else { return false }
+        activeQuest = nil
+        hasLoaded = false
+        isClaiming = false
+        await refresh()
+        return session.isCurrent(accountID) && !Task.isCancelled && hasLoaded
+    }
+    #endif
+
     func runForeground() async {
         let accountID = session.id
         while !Task.isCancelled, session.isCurrent(accountID), session.isActive {

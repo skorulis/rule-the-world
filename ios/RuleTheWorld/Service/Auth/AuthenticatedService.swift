@@ -33,6 +33,12 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: AddMoneyRequest())
     }
 
+    #if DEBUG
+    func resetTutorialQuests() async throws -> ResetTutorialQuestsResponse {
+        try await execute(request: ResetTutorialQuestsRequest())
+    }
+    #endif
+
     func fetchTutorialQuests() async throws -> TutorialQuestResponse {
         try await execute(request: TutorialQuestRequest())
     }
