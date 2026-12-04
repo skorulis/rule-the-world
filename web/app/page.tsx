@@ -12,7 +12,7 @@ const displayFont = localFont({
   display: "swap",
 });
 
-const testFlightURL: string | null = null;
+const testFlightURL: string | null = "https://testflight.apple.com/join/azMByN8G";
 
 const description =
   "Turn your real-world walks into a territory-building adventure. Explore, capture tiles, and outplay your rivals in Rule The World for iPhone.";
@@ -156,8 +156,8 @@ export default function Page() {
           <p className={styles.eyebrow}>YOUR NEIGHBOURHOOD IS JUST THE BEGINNING</p>
           <h2 id="beta-title">A whole world.<br /><em>Yours to explore.</em></h2>
           <p className={styles.betaDescription}>
-            Rule The World is coming to iPhone. {testFlightURL
-              ? "Join the public beta on TestFlight and start your adventure."
+            {testFlightURL
+              ? "Rule The World is available in beta for iPhone. Join on TestFlight and start your adventure."
               : "The public TestFlight beta is on its way. Check back here for your invitation to start exploring."}
           </p>
           <BetaAction className={testFlightURL ? styles.goldButton : styles.betaStatus} />
