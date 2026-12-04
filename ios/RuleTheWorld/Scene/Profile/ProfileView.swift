@@ -29,17 +29,6 @@ struct ProfileView: View {
                     .listRowBackground(Color.clear)
                 }
             }
-            if model.tutorialQuests.dailyRewardsUnlocked {
-                Section {
-                    Button("Daily Rewards") {
-                        coordinator?.push(MainPath.dailyQuests)
-                    }
-                    .buttonStyle(SubtleButtonStyle(fillsWidth: true))
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                }
-            }
             Section {
                 HStack(spacing: 12) {
                     Button {
@@ -62,19 +51,22 @@ struct ProfileView: View {
                 .listRowBackground(Color.clear)
             }
             Section {
-                Button("Leaderboards") {
-                    coordinator?.push(MainPath.leaderboards)
+                HStack(spacing: 12) {
+                    Button {
+                        coordinator?.push(MainPath.leaderboards)
+                    } label: {
+                        SquareCell(title: "Leaderboards", icon: "Leaderboards")
+                            .frame(maxWidth: .infinity)
+                    }
+                    Button {
+                        coordinator?.push(MainPath.eventLog)
+                    } label: {
+                        SquareCell(title: "Activity", icon: "Activity")
+                            .frame(maxWidth: .infinity)
+                    }
                 }
-                .buttonStyle(SubtleButtonStyle(fillsWidth: true))
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            }
-            Section {
-                Button("Activity") {
-                    coordinator?.push(MainPath.eventLog)
-                }
-                .buttonStyle(SubtleButtonStyle(fillsWidth: true))
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)

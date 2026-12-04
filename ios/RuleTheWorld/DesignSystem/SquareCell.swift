@@ -2,8 +2,8 @@ import SwiftUI
 
 struct SquareCell: View {
     let title: String
-    let icon: String
-    let value: Int
+    var icon: String?
+    var value: Int?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title2) private var titleSize: CGFloat = 20
@@ -19,11 +19,11 @@ struct SquareCell: View {
                     panel
                         .frame(width: geometry.size.width, height: geometry.size.height)
                 }
-                .aspectRatio(1, contentMode: .fit)
+                .aspectRatio(value == nil ? 1.25 : 1, contentMode: .fit)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(title), \(value.formatted())"))
+        .accessibilityLabel(Text(value.map { "\(title), \($0.formatted())" } ?? title))
     }
 
     private var panel: some View {
@@ -32,16 +32,24 @@ struct SquareCell: View {
                 Text(title)
                     .font(.system(size: titleSize, weight: .heavy, design: .rounded))
                     .foregroundStyle(ink)
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(
-                        maxWidth: .infinity,
-                        minHeight: 0,
-                        maxHeight: dynamicTypeSize.isAccessibilitySize ? 100 : .infinity
-                    )
-                    .accessibilityHidden(true)
-                LargeValueText(value.formatted())
+                Group {
+                    if let icon {
+                        Image(icon)
+                            .resizable()
+                            .scaledToFit()
+                    } else {
+                        Color.clear
+                    }
+                }
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: 0,
+                    maxHeight: dynamicTypeSize.isAccessibilitySize ? 100 : .infinity
+                )
+                .accessibilityHidden(true)
+                if let value {
+                    LargeValueText(value.formatted())
+                }
             }
             .multilineTextAlignment(.center)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
@@ -61,6 +69,10 @@ struct SquareCell: View {
         HStack(spacing: 12) {
             SquareCell(title: "Shop", icon: "Shop", value: 12_345_678)
             SquareCell(title: "Territories", icon: "HexOwned", value: 0)
+        }
+        HStack(spacing: 12) {
+            SquareCell(title: "Leaderboards", icon: "Leaderboards")
+            SquareCell(title: "Activity", icon: "Activity")
         }
     }
     .padding(20)
