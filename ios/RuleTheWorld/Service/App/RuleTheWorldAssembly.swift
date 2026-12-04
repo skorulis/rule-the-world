@@ -204,7 +204,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         }
         .inObjectScope(.container)
         container.register(LocationService.self) { resolver in
-            LocationService(isDeviceCompromised: {
+            LocationService(lastLocationStore: resolver.lastLocationStore(), isDeviceCompromised: {
                 #if targetEnvironment(simulator)
                 return false
                 #else
@@ -232,6 +232,8 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         container.register(ProfileSummaryStore.self) { ProfileSummaryStore(keyValueStore: $0.pKeyValueStore()) }
             .inObjectScope(.container)
         container.register(BannerStore.self) { BannerStore(keyValueStore: $0.pKeyValueStore()) }
+            .inObjectScope(.container)
+        container.register(LastLocationStore.self) { LastLocationStore(keyValueStore: $0.pKeyValueStore()) }
             .inObjectScope(.container)
     }
 

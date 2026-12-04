@@ -81,7 +81,7 @@ struct HexMapView: View {
                     maneuverInventory.selectedItemID = nil
                     isManeuverDockExpanded.toggle()
                 } label: {
-                    HexSymbol("sparkles", color: BannerColor.gold.color, size: .small)
+                    HexSymbol("arrow.triangle.swap", color: BannerColor.gold.color, size: .small)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Maneuvers")

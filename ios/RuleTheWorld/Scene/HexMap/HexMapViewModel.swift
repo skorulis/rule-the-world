@@ -73,10 +73,15 @@ final class HexMapViewModel {
         self.regionNames = regionNames
         self.questsService = questsService
         self.syncService = syncService
-        self.initialRegion = MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: -33.89, longitude: 151.19),
-            span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
-        )
+        // Open on the player's neighbourhood when any location is known; the
+        // whole-world fallback lets the first user-location fix read as a
+        // zoom-in rather than a flight from a hardcoded city.
+        self.initialRegion = locationService.lastKnownCoordinate.map {
+            MKCoordinateRegion(
+                center: $0,
+                span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
+            )
+        } ?? MKCoordinateRegion(MKMapRect.world)
     }
 
     var questBadgeCount: Int { questsService.badgeCount }

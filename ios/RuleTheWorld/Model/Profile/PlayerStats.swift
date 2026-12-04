@@ -1,6 +1,8 @@
 import Foundation
 
 nonisolated struct PlayerStats: Decodable, Sendable {
+    let troops: Double?
+    let totalTroops: Double?
     let daysPlayed: Int?
     let totalVisits: Int?
     let coinsEarned: Int?
@@ -22,17 +24,19 @@ nonisolated struct PlayerStats: Decodable, Sendable {
     }
 
     private enum PlayerKeys: String, CodingKey {
-        case daysPlayed, totalVisits, coinsEarned, boxesPurchased
+        case troops, daysPlayed, totalVisits, coinsEarned, boxesPurchased
         case memberSince, currentStreak, regionsVisited
     }
 
     private enum GameKeys: String, CodingKey {
-        case totalPlayers, totalTilesVisited
+        case totalPlayers, totalTilesVisited, totalTroops
     }
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let player = try? container.nestedContainer(keyedBy: PlayerKeys.self, forKey: .player)
+        troops = ((try? player?.decode(Double.self, forKey: .troops)) ?? nil)
+            .flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
         daysPlayed = Self.nonNegative(player, .daysPlayed)
         totalVisits = Self.nonNegative(player, .totalVisits)
         coinsEarned = Self.nonNegative(player, .coinsEarned)
@@ -44,6 +48,8 @@ nonisolated struct PlayerStats: Decodable, Sendable {
             value.suburb >= 0 && value.state >= 0 && value.country >= 0 ? value : nil
         } ?? Regions(suburb: 0, state: 0, country: 0)
         let game = try? container.nestedContainer(keyedBy: GameKeys.self, forKey: .game)
+        totalTroops = ((try? game?.decode(Double.self, forKey: .totalTroops)) ?? nil)
+            .flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
         totalPlayers = Self.nonNegative(game, .totalPlayers)
         totalTilesVisited = Self.nonNegative(game, .totalTilesVisited)
     }

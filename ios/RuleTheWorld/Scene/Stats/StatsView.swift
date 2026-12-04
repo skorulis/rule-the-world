@@ -15,6 +15,7 @@ struct StatsView: View {
                         row("Days played", value: model.stats?.daysPlayed)
                         row("Current streak", value: model.stats?.currentStreak, unit: "days")
                         row("Total visits", value: model.stats?.totalVisits)
+                        row("Troops", value: model.stats?.troops?.formatted())
                         row("Coins earned", value: model.stats?.coinsEarned)
                         row("Boxes purchased", value: model.stats?.boxesPurchased)
                         regionsRow
@@ -28,6 +29,7 @@ struct StatsView: View {
                 TitledParchmentPanel("World") {
                     VStack(spacing: 8) {
                         row("Total players", value: model.stats?.totalPlayers)
+                        row("Total troops", value: model.stats?.totalTroops?.formatted())
                         row("Tiles visited", value: model.stats?.totalTilesVisited)
                         worldExploredRow
                     }

@@ -14,6 +14,10 @@ final class LocationService: NSObject {
 
     private static let dormancyDelay: Duration = .seconds(60)
     private static let movementRecency: TimeInterval = 30
+    /// Minimum distance from the stored fix before it is rewritten.
+    private static let lastLocationRewriteDistance: CLLocationDistance = 50
+    /// Maximum age of Core Location's cached fix before it is ignored.
+    private static let cachedLocationMaxAge: TimeInterval = 86_400
 
     private(set) var samples: AsyncStream<LocationSample>
     private var trackingEnabled = false
@@ -24,13 +28,30 @@ final class LocationService: NSObject {
     private var standardUpdatesActive = false
     private var hasStarted = false
     private let isDeviceCompromised: () -> Bool
+    private let lastLocationStore: LastLocationStore?
 
     var hasLocationAccess: Bool {
         authorizationStatus == .authorizedWhenInUse || authorizationStatus == .authorizedAlways
     }
 
-    init(isDeviceCompromised: @escaping () -> Bool = { false }) {
+    /// Best available fix before tracking produces fresh samples: the persisted
+    /// last location, else Core Location's cached fix when it is recent.
+    var lastKnownCoordinate: CLLocationCoordinate2D? {
+        if let stored = lastLocationStore?.coordinate {
+            return stored
+        }
+        guard let location = manager.location,
+              CLLocationCoordinate2DIsValid(location.coordinate),
+              abs(location.timestamp.timeIntervalSinceNow) < Self.cachedLocationMaxAge else {
+            return nil
+        }
+        return location.coordinate
+    }
+
+    init(lastLocationStore: LastLocationStore? = nil,
+         isDeviceCompromised: @escaping () -> Bool = { false }) {
         self.isDeviceCompromised = isDeviceCompromised
+        self.lastLocationStore = lastLocationStore
         var continuation: AsyncStream<LocationSample>.Continuation!
         self.samples = AsyncStream(bufferingPolicy: .bufferingNewest(16)) { continuation = $0 }
         self.authorizationStatus = manager.authorizationStatus
@@ -96,6 +117,16 @@ final class LocationService: NSObject {
         if UIApplication.shared.applicationState == .active {
             appBecameActive()
         }
+    }
+
+    private func recordLastLocation(_ sample: LocationSample) {
+        guard let store = lastLocationStore else { return }
+        if let existing = store.coordinate {
+            let previous = CLLocation(latitude: existing.latitude, longitude: existing.longitude)
+            let current = CLLocation(latitude: sample.latitude, longitude: sample.longitude)
+            guard previous.distance(from: current) >= Self.lastLocationRewriteDistance else { return }
+        }
+        store.save(sample.coordinate)
     }
 
     private func refreshGeofence(using location: CLLocation) {
@@ -175,6 +206,7 @@ extension LocationService: CLLocationManagerDelegate {
             for location in locations {
                 let sample = LocationSample(location: location, locationType: locationType)
                 latestSample = sample
+                recordLastLocation(sample)
                 continuation?.yield(sample)
             }
             if let location = locations.max(by: { $0.timestamp < $1.timestamp }) {

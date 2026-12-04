@@ -16,7 +16,7 @@ struct ManeuverInventoryView: View {
             if model.items.isEmpty {
                 ContentUnavailableView(
                     "No maneuvers",
-                    systemImage: "sparkles",
+                    systemImage: "arrow.triangle.swap",
                     description: Text("Maneuvers you collect will appear here.")
                 )
             }

@@ -34,9 +34,11 @@ export async function GET(request: Request) {
         where ${hexVisitDay.userId} = ${userId}
         order by day desc
       `),
-      db.execute<{ total_visits: string | null; coins_earned: number | null; boxes_purchased: number | null }>(sql`
+      db.execute<{ total_visits: string | null; troops: string | null; coins_earned: number | null; boxes_purchased: number | null }>(sql`
         select (select coalesce(sum(${hexVisit.total}), 0)::text from ${hexVisit}
           where ${hexVisit.userId} = ${userId}) as total_visits,
+          (select coalesce(sum(${hexVisit.score}), 0)::text from ${hexVisit}
+          where ${hexVisit.userId} = ${userId}) as troops,
           ${user.totalEarnings} as coins_earned, ${user.boxesPurchased} as boxes_purchased
         from ${user} where ${user.id} = ${userId}
       `),
@@ -48,9 +50,11 @@ export async function GET(request: Request) {
         join ${hexDetails} on ${hexDetails.cell} = ${hexVisit.cell}
         where ${hexVisit.userId} = ${userId}
       `),
-      db.execute<{ players: string; tiles: string }>(sql`
+      db.execute<{ players: string; tiles: string; troops: string }>(sql`
         select (select count(*)::text from ${user}) as players,
-          (select count(distinct ${hexVisit.cell})::text from ${hexVisit}) as tiles
+          count(distinct ${hexVisit.cell})::text as tiles,
+          coalesce(sum(${hexVisit.score}), 0)::text as troops
+        from ${hexVisit}
       `),
     ]));
 
@@ -61,6 +65,7 @@ export async function GET(request: Request) {
       player: {
         daysPlayed: days.length,
         totalVisits: Number(player?.total_visits ?? 0),
+        troops: Number(player?.troops ?? 0),
         coinsEarned: Math.max(Number(player?.coins_earned ?? 0), 0),
         boxesPurchased: Math.max(Number(player?.boxes_purchased ?? 0), 0),
         memberSince,
@@ -74,6 +79,7 @@ export async function GET(request: Request) {
       game: {
         totalPlayers: Number(game?.players ?? 0),
         totalTilesVisited: Number(game?.tiles ?? 0),
+        totalTroops: Number(game?.troops ?? 0),
       },
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
