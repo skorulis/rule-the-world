@@ -34,7 +34,7 @@ struct ShopView: View {
                     },
                     card: {
                         if let openedBox = model.openedBox {
-                            ManeuverRewardFan(
+                            ManeuverRewardList(
                                 rewards: openedBox.rewards,
                                 accent: openedBox.topRarity.color
                             )

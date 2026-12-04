@@ -91,7 +91,7 @@ struct DailyQuestsView: View {
                     onDone: model.dailyReward.dismissReward,
                     card: {
                         if let reward = model.dailyReward.reward {
-                            ManeuverRewardFan(
+                            ManeuverRewardList(
                                 rewards: [reward],
                                 accent: reward.rarity.color,
                                 headline: "Daily reward unlocked!"
