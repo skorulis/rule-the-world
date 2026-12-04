@@ -1,11 +1,20 @@
 .page {
-  --ink: #183d2b;
-  --muted: #526252;
-  --paper: #faf7ee;
-  --gold: #f3ce69;
+  --ink: #2e211f;
+  --muted: #5c3c28;
+  --paper: #f0cf8c;
+  --paper-light: #fae0a3;
+  --gold: #ffcf54;
+  --bronze: #683d16;
+  --wood: #381f14;
+  --wood-mid: #522e1c;
+  --rule: #80501855;
+  --parchment: linear-gradient(110deg, #c28c4f, #fae0a3 25%, #f0cf8c 75%, #bd854d);
+  --gold-face: linear-gradient(#ffed6e, #ffc217 55%, #f08008);
   margin: -8px;
   overflow: clip;
-  background: var(--paper);
+  background:
+    repeating-linear-gradient(0deg, #80501805 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, #dfb474, #fae0a3 18%, #f0cf8c 82%, #dfb474);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -23,7 +32,7 @@
 }
 
 .page a:focus-visible {
-  outline: 3px solid #977016;
+  outline: 3px solid var(--bronze);
   outline-offset: 6px;
 }
 
@@ -78,7 +87,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  border-bottom: 1px solid #183d2b24;
+  border-bottom: 1px solid var(--rule);
+  box-shadow: 0 1px #fff0bf80;
 }
 
 .brand {
@@ -104,9 +114,11 @@
 }
 
 .navBeta {
-  border: 1px solid #183d2b40;
-  border-radius: 100px;
+  border: 1px solid var(--bronze);
+  border-radius: 6px;
   padding: 13px 21px;
+  background: var(--parchment);
+  box-shadow: inset 0 1px #fff0bf, 0 2px #80501840;
 }
 
 .navBeta span {
@@ -134,7 +146,7 @@
   height: 7px;
   margin-right: 7px;
   border-radius: 50%;
-  background: #447a42;
+  background: var(--bronze);
 }
 
 .hero h1 {
@@ -145,7 +157,8 @@
 }
 
 .hero h1 em {
-  color: #52713b;
+  color: var(--bronze);
+  text-shadow: 0 1px #fff0bf;
 }
 
 .intro {
@@ -179,16 +192,25 @@
   text-align: center;
 }
 
-.comingSoon,
-.page .primaryButton {
-  background: var(--ink);
-  color: var(--paper);
+.comingSoon {
+  background: var(--parchment);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  box-shadow: inset 0 1px #fff0bf;
+}
+
+.page .primaryButton,
+.page .goldButton {
+  background: var(--gold-face);
+  color: #401f0a;
+  border: 2px solid #401f0a;
+  box-shadow: inset 0 0 0 2px #ffed6e, 0 4px #8c400d, 0 6px 10px #1f0f0a40;
 }
 
 .textLink {
   font-size: 14px;
   font-weight: 650;
-  border-bottom: 1px solid #183d2b55;
+  border-bottom: 1px solid var(--bronze);
   padding-bottom: 6px;
 }
 
@@ -207,9 +229,10 @@
   width: min(100%, 390px);
   justify-self: center;
   padding: 14px;
-  border: 1px solid #183d2b33;
+  border: 2px solid var(--wood);
   border-radius: 200px 200px 22px 22px;
-  background: #edead9;
+  background: linear-gradient(135deg, #c7bfab, #857d75 30%, #2e211f 65%, #857d75);
+  box-shadow: inset 0 0 0 2px #c7bfab, 0 6px 0 #381f14, 0 16px 30px #381f1430;
   transform: rotate(3deg);
 }
 
@@ -242,10 +265,10 @@
   align-items: center;
   gap: 14px;
   padding: 18px 22px;
-  background: var(--gold);
-  box-shadow: 0 6px 24px #183d2b20;
+  background: var(--parchment);
+  box-shadow: inset 0 0 0 2px #fae0a3, 0 4px 12px #1f0f0a55;
   transform: rotate(-6deg);
-  border: 1px solid #183d2b25;
+  border: 2px solid var(--wood);
   border-radius: 8px;
   font-size: 15px;
   font-weight: 750;
@@ -270,8 +293,10 @@
   justify-content: center;
   gap: 24px 48px;
   padding: 25px 24px;
-  background: #e9eddf;
-  border-block: 1px solid #183d2b1c;
+  background: linear-gradient(var(--wood-mid), var(--wood));
+  color: var(--paper-light);
+  border-block: 2px solid #1f0f0a;
+  box-shadow: inset 0 1px #99663d, inset 0 -1px #99663d;
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 2px;
@@ -314,8 +339,10 @@
 .stepArt {
   position: relative;
   overflow: hidden;
-  border-radius: 12px;
-  background: #e9eddf;
+  border-radius: 8px;
+  border: 3px solid var(--wood);
+  background: var(--wood);
+  box-shadow: 0 3px 0 #805018, 0 8px 18px #381f1426;
 }
 
 .stepArt img {
@@ -333,7 +360,9 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--paper);
+  background: var(--parchment);
+  border: 2px solid var(--wood);
+  box-shadow: inset 0 0 0 1px #fff0bf, 0 2px 4px #1f0f0a55;
   font-size: 16px;
 }
 
@@ -343,7 +372,7 @@
 
 .stepCopy .eyebrow {
   font-size: 10px;
-  color: #52653e;
+  color: var(--bronze);
 }
 
 .stepCopy h3 {
@@ -362,8 +391,12 @@
 .beta {
   position: relative;
   padding: 80px 24px;
-  background: #183d2b;
-  color: var(--paper);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 83px, #1f0f0a80 83px 85px, #99663d30 85px 86px),
+    linear-gradient(90deg, var(--wood), var(--wood-mid) 50%, var(--wood));
+  color: var(--paper-light);
+  border-block: 3px solid #1f0f0a;
+  box-shadow: inset 0 2px #99663d, inset 0 -2px #99663d;
   text-align: center;
   scroll-margin-top: 0;
 }
@@ -373,7 +406,7 @@
 }
 
 .beta .eyebrow {
-  color: #ded9ab;
+  color: var(--gold);
 }
 
 .beta h2 {
@@ -389,18 +422,19 @@
   margin: 26px auto 28px;
   font-size: 16px;
   line-height: 1.8;
-  color: #d6ded2;
+  color: #f0d6b2;
 }
 
-.betaStatus,
-.page .goldButton {
-  background: var(--gold);
+.betaStatus {
+  background: var(--parchment);
   color: var(--ink);
+  border: 2px solid #1f0f0a;
+  box-shadow: inset 0 0 0 1px #fff0bf, 0 3px #1f0f0a;
 }
 
 .page .betaNote {
   margin-top: 22px;
-  color: #c2d0bd;
+  color: #d7b78f;
   font-size: 12px;
   line-height: 1.8;
 }
@@ -440,9 +474,9 @@
   text-underline-offset: 5px;
 }
 
-.primaryButton:hover,
-.goldButton:hover {
-  box-shadow: 0 0 0 3px #a18c444d;
+.page .primaryButton:hover,
+.page .goldButton:hover {
+  background: linear-gradient(#fff0a6, #ffcf54 55%, #ff9b24);
 }
 
 @media (min-width: 1450px) {
