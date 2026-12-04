@@ -127,6 +127,13 @@
       "when": 1796336014398,
       "tag": "0017_battle_penalty",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796344437073,
+      "tag": "0018_worried_rocket_racer",
+      "breakpoints": true
     }
   ]
 }

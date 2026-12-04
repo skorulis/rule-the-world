@@ -1,8 +1,19 @@
 import { getTableName } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { dailyQuest, questActivity, questClaim, hexDetails, hexVisit, hexVisitDay, playerEvent, playerRanking, userSnapshot } from "./schema";
+import { dailyQuest, questActivity, questClaim, hexDetails, hexVisit, hexVisitDay, playerEvent, playerRanking, userSnapshot, tutorialQuestClaim } from "./schema";
 import { user } from "./auth-schema";
+
+describe("tutorial quest schema", () => {
+  it("permanently keys claims by account and quest with cascading deletion", () => {
+    const config = getTableConfig(tutorialQuestClaim);
+    expect(config.primaryKeys[0].columns.map((column) => column.name)).toEqual(["user_id", "quest_id"]);
+    expect(config.foreignKeys[0].onDelete).toBe("cascade");
+    expect(config.foreignKeys[0].reference().foreignTable).toBe(user);
+    expect(config.checks.map(({ name }) => name)).toEqual(["tutorial_quest_claim_positive"]);
+    expect(config.columns.every((column) => column.notNull)).toBe(true);
+  });
+});
 
 describe("daily quest schema", () => {
   it("uniquely keys selections, distinct player tiles, and claims", () => {

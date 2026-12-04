@@ -10,6 +10,8 @@ struct HexMapView: View {
     @State private var topControlsHeight: CGFloat = 0
     @State private var regionControlsHeight: CGFloat = 0
     @State private var bottomControlsHeight: CGFloat = 0
+    @State private var tutorialHeight: CGFloat = 0
+    @State private var tutorialContentHeight: CGFloat = 230
     @Environment(\.coordinator) private var coordinator
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,7 +28,7 @@ struct HexMapView: View {
             reduceMotion: reduceMotion,
             animationsEnabled: scenePhase == .active,
             maneuverTopInset: max(topControlsHeight, regionControlsHeight),
-            maneuverBottomInset: bottomControlsHeight,
+            maneuverBottomInset: bottomControlsHeight + tutorialHeight,
             onManeuverWindowProvider: { model.unobscuredManeuverWindow = $0 },
             onManeuverCenterProvider: { model.unobscuredManeuverCenter = $0 },
             onCameraChange: { zoomScale, region, visibleWidthMeters in
@@ -90,19 +92,29 @@ struct HexMapView: View {
             .padding()
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topControlsHeight = $0 }
         }
-        .overlay(alignment: .bottomTrailing) {
-            Group {
-                if isManeuverDockExpanded {
-                    ManeuverDockView(model: maneuverInventory) {
-                        maneuverInventory.selectedItemID = nil
-                        isManeuverDockExpanded = false
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer(minLength: 0)
+                    Group {
+                        if isManeuverDockExpanded {
+                            ManeuverDockView(model: maneuverInventory) {
+                                maneuverInventory.selectedItemID = nil
+                                isManeuverDockExpanded = false
+                            }
+                            .padding()
+                        } else {
+                            mapModeControls
+                        }
                     }
-                    .padding()
-                } else {
-                    mapModeControls
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomControlsHeight = $0 }
+                tutorialCard
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomControlsHeight = $0 }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await model.tutorialQuests.runForeground()
         }
         .animation(.default, value: model.selectedRegion)
         .onAppear {
@@ -168,6 +180,29 @@ struct HexMapView: View {
                         }
                     }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var tutorialCard: some View {
+        if model.tutorialQuests.activeQuest != nil || !model.tutorialQuests.hasLoaded {
+            ScrollView {
+                TutorialQuestCard(
+                    quest: model.tutorialQuests.activeQuest,
+                    isLoading: model.tutorialQuests.isLoading,
+                    isClaiming: model.tutorialQuests.isClaiming,
+                    errorMessage: model.tutorialQuests.errorMessage,
+                    onClaim: { Task { await model.tutorialQuests.claim() } },
+                    onRetry: { Task { await model.retryTutorial() } }
+                )
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tutorialContentHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(tutorialContentHeight, 230))
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tutorialHeight = $0 }
+            .onDisappear { tutorialHeight = 0 }
         }
     }
 

@@ -28,7 +28,7 @@ struct HexViewportFetchTests {
             logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: NilRegionProvider(), totalsProvider: provider,
             leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
-            questsService: quests.quests, syncService: quests.sync
+            questsService: quests.quests, tutorialQuests: quests.tutorial, syncService: quests.sync
         )
     }
 
@@ -66,7 +66,7 @@ struct HexViewportFetchTests {
             logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: NilRegionProvider(), totalsProvider: provider,
             leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
-            questsService: quests.quests, syncService: quests.sync
+            questsService: quests.quests, tutorialQuests: quests.tutorial, syncService: quests.sync
         )
         defer { model.cancelRegionSelection() }
         let region = region()
@@ -97,7 +97,7 @@ struct HexViewportFetchTests {
             logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: NilRegionProvider(), totalsProvider: provider,
             leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
-            questsService: quests.quests, syncService: quests.sync
+            questsService: quests.quests, tutorialQuests: quests.tutorial, syncService: quests.sync
         )
         defer { model.cancelRegionSelection() }
         let region = region(span: 0.05)

@@ -35,6 +35,16 @@ export const playerRanking = pgTable("player_ranking", {
   check("player_ranking_rank_number_positive", sql`${table.rankNumber} > 0`),
 ]);
 
+export const tutorialQuestClaim = pgTable("tutorial_quest_claim", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  questId: integer("quest_id").notNull(),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull(),
+  coinReward: integer("coin_reward").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.questId] }),
+  check("tutorial_quest_claim_positive", sql`${table.questId} > 0 AND ${table.coinReward} > 0`),
+]);
+
 export const dailyQuest = pgTable("daily_quest", {
   day: date("day").notNull(),
   rarity: text("rarity").$type<"common" | "rare" | "epic">().notNull(),

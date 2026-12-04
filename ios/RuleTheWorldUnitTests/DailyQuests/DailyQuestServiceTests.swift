@@ -7,6 +7,7 @@ import Testing
 struct DailyQuestTestContext {
     let database: AppDatabase
     let quests: DailyQuestService
+    let tutorial: TutorialQuestService
     let sync: HexVisitSyncService
     let profile: ProfileSummaryStore
     let service: AuthenticatedService
@@ -31,6 +32,7 @@ struct DailyQuestTestContext {
         self.service = service
         let profileService = ProfileService(service: service, store: profile, session: database.session)
         self.profileService = profileService
+        tutorial = TutorialQuestService(service: service, profileService: profileService, session: database.session)
         quests = DailyQuestService(
             service: service,
             profileService: profileService,

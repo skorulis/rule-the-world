@@ -29,6 +29,7 @@ final class HexMapViewModel {
     private let leadersProvider: any RegionLeadersProviding
     private let rankCatalog: RankCatalog
     private let regionNames: RegionNameCatalog
+    let tutorialQuests: TutorialQuestService
     private let questsService: DailyQuestService
     private let syncService: HexVisitSyncService
     private var regionLevel: RegionOverlayPolicy.Level?
@@ -59,6 +60,7 @@ final class HexMapViewModel {
         leadersProvider: RegionLeadersProviding,
         rankCatalog: RankCatalog,
         questsService: DailyQuestService,
+        tutorialQuests: TutorialQuestService,
         syncService: HexVisitSyncService,
         regionNames: RegionNameCatalog = RegionNameCatalog()
     ) {
@@ -72,6 +74,7 @@ final class HexMapViewModel {
         self.rankCatalog = rankCatalog
         self.regionNames = regionNames
         self.questsService = questsService
+        self.tutorialQuests = tutorialQuests
         self.syncService = syncService
         // Open on the player's neighbourhood when any location is known; the
         // whole-world fallback lets the first user-location fix read as a
@@ -88,7 +91,15 @@ final class HexMapViewModel {
     var questBadgeAccessibilityValue: String { questsService.badgeAccessibilityValue }
     var isSyncingVisits: Bool { syncService.isSyncing }
 
-    func refreshQuests() async { await questsService.refresh() }
+    func refreshQuests() async {
+        await questsService.refresh()
+        await tutorialQuests.refresh()
+    }
+
+    func retryTutorial() async {
+        try? await syncService.syncPendingVisits()
+        await tutorialQuests.refresh()
+    }
     func runQuestUpdates() async { await questsService.runForeground() }
 
     var snapshot: HexOwnershipSnapshot {

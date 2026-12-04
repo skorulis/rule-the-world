@@ -14,7 +14,7 @@ struct RegionSelectionTests {
             logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: provider, totalsProvider: EmptyTotalsProvider(),
             leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
-            questsService: quests.quests, syncService: quests.sync
+            questsService: quests.quests, tutorialQuests: quests.tutorial, syncService: quests.sync
         )
     }
 
