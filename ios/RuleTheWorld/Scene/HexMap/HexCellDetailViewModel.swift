@@ -25,7 +25,7 @@ final class HexCellDetailViewModel {
     private let regionNames: RegionNameCatalog
 
     init(
-        cell: HexCell, store: HexInfoStore, logStore: HexVisitLogStore,
+        cell: HexCell, store: HexInfoStore,
         totalsProvider: (any HexTotalsProviding)? = nil,
         regionNames: RegionNameCatalog = RegionNameCatalog()
     ) {

@@ -16,7 +16,6 @@ final class ProfileViewModel {
     private(set) var visitedHexCount: Int?
     private(set) var ownedHexCount: Int?
     private(set) var coins: Int?
-    private(set) var maneuverCount: Int?
     private(set) var territoryCount: Int?
     private(set) var userName: String?
 
@@ -43,7 +42,6 @@ final class ProfileViewModel {
     private func apply(_ summary: ProfileSummary) {
         visitedHexCount = summary.visited
         ownedHexCount = summary.owned
-        maneuverCount = summary.powerups.values.reduce(0, +)
         territoryCount = Set(summary.rankings.map { "\($0.type):\($0.id)" }).count
         coins = summary.coins
         userName = summary.userName

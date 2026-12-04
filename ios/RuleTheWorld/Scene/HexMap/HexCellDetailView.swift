@@ -36,8 +36,7 @@ struct HexCellDetailView: View {
         HexCellDetailView(
             model: HexCellDetailViewModel(
                 cell: HexCell(rawValue: 0x8928308280FFFFF),
-                store: HexInfoStore(database: database),
-                logStore: HexVisitLogStore(database: database)
+                store: HexInfoStore(database: database)
             )
         )
     } else {

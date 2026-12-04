@@ -59,10 +59,6 @@ struct HexOwnershipSnapshot: Sendable, nonisolated Equatable {
         aggregatedWithLevels(at: resolution, grid: grid).states
     }
 
-    nonisolated func aggregatedPersonal(at resolution: Int, grid: HexGridService) -> [HexCell: HexState] {
-        aggregatedPersonalWithLevels(at: resolution, grid: grid).states
-    }
-
     nonisolated func aggregatedWithLevels(
         at resolution: Int, grid: HexGridService
     ) -> (states: [HexCell: HexState], levels: [HexCell: Int]) {

@@ -327,29 +327,6 @@ extension HexGridOverlayRenderer {
         context.restoreGState()
     }
 
-    /// An expanding hex outline radiating from a captured cell, starting as
-    /// the new (owned) face of the flip appears and fading as it grows.
-    func drawCaptureRing(
-        cell: FlippingCell,
-        center: CGPoint,
-        progress: Double,
-        zoomScale: MKZoomScale,
-        in context: CGContext
-    ) {
-        let ringProgress = CGFloat(max(progress - 0.35, 0) / 0.65)
-        guard ringProgress > 0 else { return }
-        var transform = CGAffineTransform(translationX: center.x, y: center.y)
-            .scaledBy(x: 1 + 0.6 * ringProgress, y: 1 + 0.6 * ringProgress)
-            .translatedBy(x: -center.x, y: -center.y)
-        var hexPath = CGMutablePath()
-        appendPath(to: &hexPath, boundary: cell.boundary, lift: cell.lift)
-        guard let ringPath = hexPath.copy(using: &transform) else { return }
-        context.addPath(ringPath)
-        context.setStrokeColor(UIColor.white.withAlphaComponent((1 - ringProgress) * 0.9).cgColor)
-        context.setLineWidth((3 - ringProgress) / zoomScale)
-        context.strokePath()
-    }
-
     func aggregated(
         at resolution: Int, exploring: Bool
     ) -> AggregatedResult {

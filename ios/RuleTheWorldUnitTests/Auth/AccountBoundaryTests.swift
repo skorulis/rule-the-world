@@ -241,7 +241,7 @@ struct AccountBoundaryTests {
         let database = try AppDatabase.inMemory()
         let visits = HexInfoStore(database: database)
         let model = HexCellDetailViewModel(
-            cell: cell, store: visits, logStore: HexVisitLogStore(database: database), totalsProvider: provider
+            cell: cell, store: visits, totalsProvider: provider
         )
         await gate.waitUntilStarted()
         let auth = manager(database: database, tokens: tokens(), visits: visits)

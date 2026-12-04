@@ -11,7 +11,6 @@ struct RegionSelectionTests {
         let quests = try DailyQuestTestContext(database: database)
         return HexMapViewModel(
             grid: HexGridService(), store: HexInfoStore(database: database),
-            logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: provider, totalsProvider: EmptyTotalsProvider(),
             leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
             questsService: quests.quests, tutorialQuests: quests.tutorial, syncService: quests.sync

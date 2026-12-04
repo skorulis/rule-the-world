@@ -25,7 +25,6 @@ struct HexViewportFetchTests {
         let quests = try DailyQuestTestContext(database: database)
         return HexMapViewModel(
             grid: grid, store: HexInfoStore(database: database),
-            logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: NilRegionProvider(), totalsProvider: provider,
             leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
             questsService: quests.quests, tutorialQuests: quests.tutorial, syncService: quests.sync
@@ -63,7 +62,6 @@ struct HexViewportFetchTests {
         let store = HexInfoStore(database: database)
         let model = HexMapViewModel(
             grid: grid, store: store,
-            logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: NilRegionProvider(), totalsProvider: provider,
             leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
             questsService: quests.quests, tutorialQuests: quests.tutorial, syncService: quests.sync
@@ -94,7 +92,6 @@ struct HexViewportFetchTests {
         let store = HexInfoStore(database: database)
         let model = HexMapViewModel(
             grid: grid, store: store,
-            logStore: HexVisitLogStore(database: database),
             locationService: LocationService(), boundaries: NilRegionProvider(), totalsProvider: provider,
             leadersProvider: EmptyLeadersProvider(), rankCatalog: RankCatalog(),
             questsService: quests.quests, tutorialQuests: quests.tutorial, syncService: quests.sync

@@ -22,7 +22,6 @@ final class HexMapViewModel {
 
     let grid: HexGridService
     private let store: HexInfoStore
-    private let logStore: HexVisitLogStore
     private let locationService: LocationService
     private let boundaries: any RegionBoundaryProviding
     private let totalsProvider: any HexTotalsProviding
@@ -53,7 +52,6 @@ final class HexMapViewModel {
     init(
         grid: HexGridService,
         store: HexInfoStore,
-        logStore: HexVisitLogStore,
         locationService: LocationService,
         boundaries: RegionBoundaryProviding,
         totalsProvider: HexTotalsProviding,
@@ -66,7 +64,6 @@ final class HexMapViewModel {
     ) {
         self.grid = grid
         self.store = store
-        self.logStore = logStore
         self.locationService = locationService
         self.boundaries = boundaries
         self.totalsProvider = totalsProvider
@@ -257,7 +254,7 @@ final class HexMapViewModel {
 
     func makeCellDetailViewModel(for cell: HexCell) -> HexCellDetailViewModel {
         HexCellDetailViewModel(
-            cell: cell, store: store, logStore: logStore,
+            cell: cell, store: store,
             totalsProvider: totalsProvider, regionNames: regionNames
         )
     }
