@@ -4,6 +4,7 @@ import { hexVisit, tutorialQuestClaim } from "@/db/schema";
 import { db } from "@/lib/db";
 import type { QuestTransaction } from "./progress";
 import { tutorialDefinitions } from "./tutorial-catalog";
+import { dailyRewardsUnlockQuestId } from "./tutorial-access";
 
 export class TutorialQuestError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
@@ -12,11 +13,19 @@ export class TutorialQuestError extends Error {
 async function tutorialState(tx: QuestTransaction, userId: string) {
   const claims = await tx.select().from(tutorialQuestClaim).where(eq(tutorialQuestClaim.userId, userId));
   const definition = tutorialDefinitions.find((quest) => !claims.some((claim) => claim.questId === quest.id));
-  if (!definition) return { activeQuest: null };
-  const [counts] = await tx.select({ count: sql<number>`count(*)::int` }).from(hexVisit)
-    .where(and(eq(hexVisit.userId, userId), gt(hexVisit.total, 0)));
-  const progress = Math.min(counts.count, definition.goal.target);
-  return { activeQuest: { ...definition, progress, completed: progress >= definition.goal.target } };
+  const dailyRewardsUnlocked = claims.some((claim) => claim.questId === dailyRewardsUnlockQuestId);
+  if (!definition) return { activeQuest: null, dailyRewardsUnlocked };
+  let count = 0;
+  if (definition.goal.type === "visit_tiles") {
+    const [counts] = await tx.select({ count: sql<number>`count(*)::int` }).from(hexVisit)
+      .where(and(eq(hexVisit.userId, userId), gt(hexVisit.total, 0)));
+    count = counts.count;
+  } else {
+    const [player] = await tx.select({ stipendDay: user.stipendDay }).from(user).where(eq(user.id, userId));
+    count = player?.stipendDay ? 1 : 0;
+  }
+  const progress = Math.min(count, definition.goal.target);
+  return { activeQuest: { ...definition, progress, completed: progress >= definition.goal.target }, dailyRewardsUnlocked };
 }
 
 export async function getTutorialQuests(userId: string) {
@@ -43,7 +52,7 @@ export async function claimTutorialQuest(userId: string, questId: number) {
     const { activeQuest } = await tutorialState(tx, userId);
     if (activeQuest?.id !== questId) throw new TutorialQuestError("Complete the current tutorial quest first", 409);
     if (!activeQuest.completed) throw new TutorialQuestError("Quest is not complete", 409);
-    const credited = activeQuest.reward.amount;
+    const credited = activeQuest.reward.type === "coins" ? activeQuest.reward.amount : 0;
     await tx.insert(tutorialQuestClaim).values({ userId, questId, claimedAt: new Date(), coinReward: credited });
     const [balance] = await tx.update(user).set({
       coins: sql`coalesce(${user.coins}, 0) + ${credited}`,

@@ -13,12 +13,12 @@ const day = "2026-11-30";
 const dialect = new PgDialect();
 const params = (value: SQL) => dialect.sqlToQuery(value).params;
 
-function harness(total = 30, newTiles = 15) {
+function harness(total = 30, newTiles = 15, dailyRewardsUnlocked = true) {
   const definitions = new Map<string, typeof dailyQuest.$inferSelect>();
   const claims: typeof questClaim.$inferSelect[] = [];
   let coins = 10;
   let earnings = 20;
-  const lock = vi.fn(async () => [{ id: "u1", coins, totalEarnings: earnings }]);
+  const lock = vi.fn(async () => [{ id: "u1", coins, totalEarnings: earnings, dailyRewardsUnlocked }]);
   const predicates: unknown[][] = [];
   const tx = {
     select: vi.fn(() => ({ from: (table: unknown) => ({ where: (predicate: SQL) => {
@@ -66,6 +66,12 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("daily quests and claims", () => {
+  it("requires the tutorial unlock before awarding daily quest coins", async () => {
+    const mock = harness(30, 15, false);
+    await expect(claimQuest("u1", day, `${day}/common`)).rejects.toMatchObject({ status: 403 });
+    expect(mock.tx.update).not.toHaveBeenCalled();
+  });
+
   it("persists three shared snapshots and returns bounded progress and UTC reset", async () => {
     const mock = harness();
     const first = await getToday("u1");
@@ -124,7 +130,7 @@ describe("daily quests and claims", () => {
     const mock = harness();
     mock.lock.mockImplementationOnce(async () => {
       vi.setSystemTime(new Date("2026-12-01T00:00:00Z"));
-      return [{ id: "u1", coins: 10, totalEarnings: 20 }];
+      return [{ id: "u1", coins: 10, totalEarnings: 20, dailyRewardsUnlocked: true }];
     });
     await expect(claimQuest("u1", day, `${day}/common`)).rejects.toMatchObject({ status: 409 });
     expect(mock.tx.update).not.toHaveBeenCalled();

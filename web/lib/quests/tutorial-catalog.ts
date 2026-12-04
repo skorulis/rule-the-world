@@ -6,8 +6,8 @@ export type TutorialDefinition = {
   id: number;
   message: string;
   icon: string;
-  goal: { type: "visit_tiles"; target: number };
-  reward: { type: "coins"; amount: number };
+  goal: { type: "visit_tiles" | "claim_stipend"; target: number };
+  reward: { type: "coins" | "unlock_daily_rewards"; amount: number };
 };
 
 export function parseTutorialQuests(raw: unknown): TutorialDefinition[] {
@@ -19,8 +19,10 @@ export function parseTutorialQuests(raw: unknown): TutorialDefinition[] {
     if (!quest || !positive(quest.id) || seen.has(quest.id)
       || typeof quest.message !== "string" || !quest.message.trim()
       || typeof quest.icon !== "string" || !quest.icon.trim()
-      || quest.goal?.type !== "visit_tiles" || !positive(quest.goal.target)
-      || quest.reward?.type !== "coins" || !positive(quest.reward.amount)) {
+      || !["visit_tiles", "claim_stipend"].includes(quest.goal?.type) || !positive(quest.goal?.target)
+      || (quest.goal.type === "claim_stipend" && quest.goal.target !== 1)
+      || !(quest.reward?.type === "coins" ? positive(quest.reward.amount)
+        : quest.reward?.type === "unlock_daily_rewards" && quest.reward.amount === 0)) {
       throw new Error("Invalid or duplicate tutorial quest");
     }
     seen.add(quest.id);

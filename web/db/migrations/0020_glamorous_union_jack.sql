@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "stipend_coins_earned" integer DEFAULT 0 NOT NULL;

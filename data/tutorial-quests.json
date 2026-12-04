@@ -1,9 +1,16 @@
 [
   {
     "id": 1,
-    "message": "Walk around to visit 5 different tiles. Visiting tiles adds your troops and helps you claim territory.",
-    "icon": "figure.walk",
+    "message": "Explore your surroundings to visit 5 different tiles. Visiting tiles adds your troops and helps you claim territory.",
+    "icon": "map.fill",
     "goal": { "type": "visit_tiles", "target": 5 },
-    "reward": { "type": "coins", "amount": 15 }
+    "reward": { "type": "unlock_daily_rewards", "amount": 0 }
+  },
+  {
+    "id": 2,
+    "message": "Open Daily Rewards and collect your daily stipend. Return here to claim a 30-coin bonus.",
+    "icon": "gift.fill",
+    "goal": { "type": "claim_stipend", "target": 1 },
+    "reward": { "type": "coins", "amount": 30 }
   }
 ]

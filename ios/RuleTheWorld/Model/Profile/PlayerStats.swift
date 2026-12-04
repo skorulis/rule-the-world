@@ -6,6 +6,7 @@ nonisolated struct PlayerStats: Decodable, Sendable {
     let daysPlayed: Int?
     let totalVisits: Int?
     let coinsEarned: Int?
+    let stipendCoinsEarned: Int?
     let boxesPurchased: Int?
     let memberSince: Date?
     let currentStreak: Int?
@@ -24,7 +25,7 @@ nonisolated struct PlayerStats: Decodable, Sendable {
     }
 
     private enum PlayerKeys: String, CodingKey {
-        case troops, daysPlayed, totalVisits, coinsEarned, boxesPurchased
+        case troops, daysPlayed, totalVisits, coinsEarned, stipendCoinsEarned, boxesPurchased
         case memberSince, currentStreak, regionsVisited
     }
 
@@ -40,6 +41,7 @@ nonisolated struct PlayerStats: Decodable, Sendable {
         daysPlayed = Self.nonNegative(player, .daysPlayed)
         totalVisits = Self.nonNegative(player, .totalVisits)
         coinsEarned = Self.nonNegative(player, .coinsEarned)
+        stipendCoinsEarned = Self.nonNegative(player, .stipendCoinsEarned)
         boxesPurchased = Self.nonNegative(player, .boxesPurchased)
         memberSince = (try? player?.decode(String.self, forKey: .memberSince))?.flatMap(Self.parseDate)
         currentStreak = Self.nonNegative(player, .currentStreak)

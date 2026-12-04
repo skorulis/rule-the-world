@@ -6,6 +6,7 @@ import Observation
 @Observable
 @MainActor
 final class ProfileViewModel {
+    let tutorialQuests: TutorialQuestService
     private let authManager: AuthManager
     private let profileService: ProfileService
     private let bannerStore: BannerStore
@@ -21,8 +22,10 @@ final class ProfileViewModel {
 
     @Resolvable<Resolver>
     init(
-        authManager: AuthManager, profileService: ProfileService, bannerStore: BannerStore
+        authManager: AuthManager, profileService: ProfileService, bannerStore: BannerStore,
+        tutorialQuests: TutorialQuestService
     ) {
+        self.tutorialQuests = tutorialQuests
         self.authManager = authManager
         self.profileService = profileService
         self.bannerStore = bannerStore

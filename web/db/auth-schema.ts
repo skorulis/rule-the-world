@@ -26,6 +26,7 @@ export const user = pgTable("user", {
   totalEarnings: integer("total_earnings").default(0).notNull(),
   boxesPurchased: integer("boxes_purchased").default(0).notNull(),
   stipendDay: date("stipend_day", { mode: "string" }),
+  stipendCoinsEarned: integer("stipend_coins_earned").default(0).notNull(),
 });
 
 export const session = pgTable(

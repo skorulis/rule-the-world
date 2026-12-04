@@ -29,14 +29,16 @@ struct ProfileView: View {
                     .listRowBackground(Color.clear)
                 }
             }
-            Section {
-                Button("Daily Rewards") {
-                    coordinator?.push(MainPath.dailyQuests)
+            if model.tutorialQuests.dailyRewardsUnlocked {
+                Section {
+                    Button("Daily Rewards") {
+                        coordinator?.push(MainPath.dailyQuests)
+                    }
+                    .buttonStyle(SubtleButtonStyle(fillsWidth: true))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
-                .buttonStyle(SubtleButtonStyle(fillsWidth: true))
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
             }
             Section {
                 HStack(spacing: 12) {
@@ -101,6 +103,7 @@ struct ProfileView: View {
             #endif
         }
         .task { await model.load() }
+        .task { await model.tutorialQuests.refresh() }
         .onAppear { model.refreshBanner() }
         .alert("Log out?", isPresented: $showSignOutConfirmation) {
             Button("Log out", role: .destructive) {

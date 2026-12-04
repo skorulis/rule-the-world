@@ -42,7 +42,7 @@ export const tutorialQuestClaim = pgTable("tutorial_quest_claim", {
   coinReward: integer("coin_reward").notNull(),
 }, (table) => [
   primaryKey({ columns: [table.userId, table.questId] }),
-  check("tutorial_quest_claim_positive", sql`${table.questId} > 0 AND ${table.coinReward} > 0`),
+  check("tutorial_quest_claim_positive", sql`${table.questId} > 0 AND ${table.coinReward} >= 0`),
 ]);
 
 export const dailyQuest = pgTable("daily_quest", {

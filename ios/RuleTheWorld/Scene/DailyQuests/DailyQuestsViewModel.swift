@@ -8,6 +8,7 @@ import Observation
 final class DailyQuestsViewModel {
     let dailyReward: DailyRewardViewModel
     let stipend: StipendViewModel
+    private let tutorialQuests: TutorialQuestService
     private let profileService: ProfileService
     private var rewardsRevision = UUID()
     private var hasLoadedRewards = false
@@ -39,8 +40,10 @@ final class DailyQuestsViewModel {
     @Resolvable<Resolver>
     init(
         questsService: DailyQuestService, session: AccountSession, syncService: HexVisitSyncService,
-        service: AuthenticatedService, profileService: ProfileService, analytics: AnalyticsService? = nil
+        service: AuthenticatedService, profileService: ProfileService, tutorialQuests: TutorialQuestService,
+        analytics: AnalyticsService? = nil
     ) {
+        self.tutorialQuests = tutorialQuests
         self.profileService = profileService
         self.dailyReward = DailyRewardViewModel(service: service, profileService: profileService, analytics: analytics)
         self.stipend = StipendViewModel(service: service, profileService: profileService, analytics: analytics)
@@ -81,6 +84,8 @@ final class DailyQuestsViewModel {
     func stipendCollected(_ response: StipendResponse) async {
         guard isCurrentAccount else { return }
         profileService.updateCoins(response.coins, accountID: accountID)
+        await tutorialQuests.refresh()
+        guard isCurrentAccount, !Task.isCancelled else { return }
         await rewardClaimed()
     }
 

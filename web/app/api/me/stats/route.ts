@@ -34,12 +34,13 @@ export async function GET(request: Request) {
         where ${hexVisitDay.userId} = ${userId}
         order by day desc
       `),
-      db.execute<{ total_visits: string | null; troops: string | null; coins_earned: number | null; boxes_purchased: number | null }>(sql`
+      db.execute<{ total_visits: string | null; troops: string | null; coins_earned: number | null; stipend_coins_earned: number; boxes_purchased: number | null }>(sql`
         select (select coalesce(sum(${hexVisit.total}), 0)::text from ${hexVisit}
           where ${hexVisit.userId} = ${userId}) as total_visits,
           (select coalesce(sum(${hexVisit.score}), 0)::text from ${hexVisit}
           where ${hexVisit.userId} = ${userId}) as troops,
-          ${user.totalEarnings} as coins_earned, ${user.boxesPurchased} as boxes_purchased
+          ${user.totalEarnings} as coins_earned, ${user.stipendCoinsEarned} as stipend_coins_earned,
+          ${user.boxesPurchased} as boxes_purchased
         from ${user} where ${user.id} = ${userId}
       `),
       db.execute<{ suburbs: string; states: string; countries: string }>(sql`
@@ -67,6 +68,7 @@ export async function GET(request: Request) {
         totalVisits: Number(player?.total_visits ?? 0),
         troops: Number(player?.troops ?? 0),
         coinsEarned: Math.max(Number(player?.coins_earned ?? 0), 0),
+        stipendCoinsEarned: Math.max(Number(player?.stipend_coins_earned ?? 0), 0),
         boxesPurchased: Math.max(Number(player?.boxes_purchased ?? 0), 0),
         memberSince,
         currentStreak: streak(days, new Date()),

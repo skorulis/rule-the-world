@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock("@/lib/db", () => ({ db: { execute: vi.fn() } }));
 vi.mock("@/lib/quests/tutorial-quests", () => ({ getTutorialQuests: vi.fn(), claimTutorialQuest: vi.fn(),
   TutorialQuestError: class extends Error {
     constructor(message: string, readonly status = 400) { super(message); }
@@ -30,7 +31,7 @@ describe("tutorial API", () => {
   });
 
   it("reads only the authenticated player's state without caching", async () => {
-    vi.mocked(getTutorialQuests).mockResolvedValue({ activeQuest: null });
+    vi.mocked(getTutorialQuests).mockResolvedValue({ activeQuest: null, dailyRewardsUnlocked: true });
     const response = await GET(new Request("http://test/api/tutorial-quests?userId=other"));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
@@ -45,7 +46,7 @@ describe("tutorial API", () => {
   );
 
   it("ignores client identity, progress and reward values", async () => {
-    vi.mocked(claimTutorialQuest).mockResolvedValue({ credited: 15, coins: 25, totalEarnings: 35, activeQuest: null });
+    vi.mocked(claimTutorialQuest).mockResolvedValue({ credited: 0, coins: 10, totalEarnings: 20, activeQuest: null, dailyRewardsUnlocked: true });
     const response = await POST(request({ questId: 1, userId: "other", progress: 999, reward: 999 }));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");

@@ -71,6 +71,19 @@ struct MainPathRenderer: CoordinatorPathRenderer {
     }
 
     @MainActor @ViewBuilder
+    private var dailyRewards: some View {
+        if resolver.tutorialQuestService().dailyRewardsUnlocked {
+            DailyQuestsView(model: DailyQuestsViewModel.make(resolver: resolver))
+        } else {
+            ContentUnavailableView {
+                Label("Daily Rewards Locked", systemImage: "lock.fill")
+            } description: {
+                Text("Complete the five-tile tutorial quest to unlock Daily Rewards.")
+            }
+        }
+    }
+
+    @MainActor @ViewBuilder
     private func renderSecondary(path: MainPath, in coordinator: Coordinator) -> some View {
         switch path {
         case let .maneuverInventory(model):
@@ -85,7 +98,7 @@ struct MainPathRenderer: CoordinatorPathRenderer {
         case let .territoryRanks(item):
             TerritoryRanksView(item: item)
         case .dailyQuests:
-            DailyQuestsView(model: DailyQuestsViewModel.make(resolver: resolver))
+            dailyRewards
         case .shop:
             ShopView(model: ShopViewModel.make(resolver: resolver))
         case .notificationSettings:

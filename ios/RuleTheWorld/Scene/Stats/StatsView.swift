@@ -17,6 +17,7 @@ struct StatsView: View {
                         row("Total visits", value: model.stats?.totalVisits)
                         row("Troops", value: model.stats?.troops?.rounded(.down).formatted())
                         row("Coins earned", value: model.stats?.coinsEarned)
+                        row("Stipend coins earned", value: model.stats?.stipendCoinsEarned)
                         row("Boxes purchased", value: model.stats?.boxesPurchased)
                         regionsRow
                     }

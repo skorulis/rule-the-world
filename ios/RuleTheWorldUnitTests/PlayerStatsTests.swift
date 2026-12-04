@@ -9,7 +9,8 @@ struct PlayerStatsTests {
 
     @Test func decodesFullPayload() throws {
         let stats = try decode("""
-            {"player":{"daysPlayed":12,"totalVisits":340,"troops":275.5,"coinsEarned":1250,"boxesPurchased":3,
+            {"player":{"daysPlayed":12,"totalVisits":340,"troops":275.5,"coinsEarned":1250,
+            "stipendCoinsEarned":200,"boxesPurchased":3,
             "memberSince":"2026-01-15T08:30:00.000Z","currentStreak":4,
             "regionsVisited":{"suburb":8,"state":2,"country":1}},
             "game":{"totalPlayers":57,"totalTilesVisited":12040,"totalTroops":18450.75}}
@@ -19,6 +20,7 @@ struct PlayerStatsTests {
         #expect(stats.troops == 275.5)
         #expect(stats.totalTroops == 18450.75)
         #expect(stats.coinsEarned == 1250)
+        #expect(stats.stipendCoinsEarned == 200)
         #expect(stats.boxesPurchased == 3)
         #expect(stats.memberSince == Date(timeIntervalSince1970: 1_768_465_800))
         #expect(stats.currentStreak == 4)
@@ -44,6 +46,13 @@ struct PlayerStatsTests {
         #expect(stats.regionsVisited.country == 0)
         #expect(stats.totalPlayers == nil)
         #expect(stats.totalTilesVisited == nil)
+    }
+
+    @Test func validatesStipendCoinTotals() throws {
+        #expect(try decode(#"{"player":{"stipendCoinsEarned":0}}"#).stipendCoinsEarned == 0)
+        #expect(try decode(#"{"player":{"stipendCoinsEarned":-1}}"#).stipendCoinsEarned == nil)
+        #expect(try decode(#"{"player":{"stipendCoinsEarned":"invalid"}}"#).stipendCoinsEarned == nil)
+        #expect(try decode("{}").stipendCoinsEarned == nil)
     }
 
     @Test func validatesTroopTotals() throws {

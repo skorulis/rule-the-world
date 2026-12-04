@@ -27,7 +27,9 @@ struct ProfileViewModelTests {
             service: service, store: ProfileSummaryStore(keyValueStore: values), session: database.session)
         let model = ProfileViewModel(
             authManager: manager, profileService: profileService,
-            bannerStore: BannerStore(keyValueStore: values))
+            bannerStore: BannerStore(keyValueStore: values),
+            tutorialQuests: TutorialQuestService(service: service, profileService: profileService,
+                                                session: database.session))
         return (model, manager)
     }
 

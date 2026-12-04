@@ -89,7 +89,7 @@ struct DailyQuestServiceTests {
         #expect(context.quests.badgeCount == 2)
         let screen = DailyQuestsViewModel(questsService: context.quests, session: context.database.session,
                                          syncService: context.sync, service: context.service,
-                                         profileService: context.profileService)
+                                         profileService: context.profileService, tutorialQuests: context.tutorial)
         screen.setVisible(true)
         await screen.load(synchronize: false)
         #expect(screen.quests.count == 1)

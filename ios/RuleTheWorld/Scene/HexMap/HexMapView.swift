@@ -62,15 +62,17 @@ struct HexMapView: View {
         .overlay(alignment: .topTrailing) {
             VStack(spacing: -8) {
                 HStack(spacing: 8) {
-                    Button {
-                        coordinator?.push(MainPath.dailyQuests)
-                    } label: {
-                        HexSymbol("checklist", color: BannerColor.gold.color, size: .small)
-                            .countBadge(model.questBadgeCount)
+                    if model.tutorialQuests.dailyRewardsUnlocked {
+                        Button {
+                            coordinator?.push(MainPath.dailyQuests)
+                        } label: {
+                            HexSymbol("checklist", color: BannerColor.gold.color, size: .small)
+                                .countBadge(model.questBadgeCount)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Daily Rewards")
+                        .accessibilityValue(model.questBadgeAccessibilityValue)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Daily Rewards")
-                    .accessibilityValue(model.questBadgeAccessibilityValue)
                     Button {
                         coordinator?.push(MainPath.profile)
                     } label: {
@@ -193,7 +195,10 @@ struct HexMapView: View {
                     isClaiming: model.tutorialQuests.isClaiming,
                     errorMessage: model.tutorialQuests.errorMessage,
                     onClaim: { Task { await model.tutorialQuests.claim() } },
-                    onRetry: { Task { await model.retryTutorial() } }
+                    onRetry: { Task { await model.retryTutorial() } },
+                    onOpenDailyRewards: {
+                        if model.tutorialQuests.dailyRewardsUnlocked { coordinator?.push(MainPath.dailyQuests) }
+                    }
                 )
                 .padding(.horizontal)
                 .padding(.bottom, 8)

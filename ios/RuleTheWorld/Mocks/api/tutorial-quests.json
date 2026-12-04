@@ -1,10 +1,11 @@
 {
+  "dailyRewardsUnlocked": false,
   "activeQuest": {
     "id": 1,
-    "message": "Walk around to visit 5 different tiles. Visiting tiles adds your troops and helps you claim territory.",
-    "icon": "figure.walk",
+    "message": "Explore your surroundings to visit 5 different tiles. Visiting tiles adds your troops and helps you claim territory.",
+    "icon": "map.fill",
     "goal": { "type": "visit_tiles", "target": 5 },
-    "reward": { "type": "coins", "amount": 15 },
+    "reward": { "type": "unlock_daily_rewards", "amount": 0 },
     "progress": 2,
     "completed": false
   }

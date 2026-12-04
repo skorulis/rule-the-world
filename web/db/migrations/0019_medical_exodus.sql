@@ -1,0 +1,2 @@
+ALTER TABLE "tutorial_quest_claim" DROP CONSTRAINT "tutorial_quest_claim_positive";--> statement-breakpoint
+ALTER TABLE "tutorial_quest_claim" ADD CONSTRAINT "tutorial_quest_claim_positive" CHECK ("tutorial_quest_claim"."quest_id" > 0 AND "tutorial_quest_claim"."coin_reward" >= 0);

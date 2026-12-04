@@ -7,6 +7,7 @@ struct TutorialQuestCard: View {
     let errorMessage: String?
     var onClaim: () -> Void
     var onRetry: () -> Void
+    var onOpenDailyRewards: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -16,18 +17,21 @@ struct TutorialQuestCard: View {
                 Text(quest.message).font(.subheadline)
                 ProgressView(value: quest.fraction)
                     .tint(BannerColor.gold.color)
-                    .accessibilityLabel("Tiles visited")
+                    .accessibilityLabel(quest.progressTitle)
                     .accessibilityValue("\(quest.displayedProgress) of \(quest.goal.target)")
                 HStack {
-                    Text("\(quest.displayedProgress) / \(quest.goal.target) tiles")
+                    Text(quest.progressText)
                     Spacer()
-                    Text("\(quest.reward.amount) coins").bold()
+                    Text(quest.rewardTitle).bold()
                 }
                 .font(.caption)
                 if quest.completed {
-                    Button(isClaiming ? "Claiming…" : "Claim reward", action: onClaim)
+                    Button(isClaiming ? "Claiming…" : quest.actionTitle, action: onClaim)
                         .buttonStyle(GoldButtonStyle(fillsWidth: true))
                         .disabled(isClaiming || isLoading)
+                } else if quest.isStipendGoal {
+                    Button("Open Daily Rewards", action: onOpenDailyRewards)
+                        .buttonStyle(GoldButtonStyle(fillsWidth: true))
                 } else {
                     Text("Progress updates after your visits sync.")
                         .font(.caption)
@@ -61,6 +65,15 @@ struct TutorialQuestCard: View {
         .environment(\.dynamicTypeSize, .accessibility1)
 }
 
+#Preview("Daily stipend") {
+    TutorialQuestCard(
+        quest: TutorialQuest(id: 2, message: "Open Daily Rewards and collect your daily stipend.", icon: "gift.fill",
+                             goal: .init(type: "claim_stipend", target: 1), reward: .init(type: "coins", amount: 30),
+                             progress: 0, completed: false),
+        isLoading: false, isClaiming: false, errorMessage: nil, onClaim: {}, onRetry: {}
+    ).padding()
+}
+
 #Preview("Loading") {
     TutorialQuestCard(quest: nil, isLoading: true, isClaiming: false,
                       errorMessage: nil, onClaim: {}, onRetry: {}).padding()
@@ -74,9 +87,10 @@ struct TutorialQuestCard: View {
 
 private extension TutorialQuest {
     static func preview(progress: Int) -> TutorialQuest {
-        TutorialQuest(id: 1, message: "Walk around to visit 5 different tiles. "
+        TutorialQuest(id: 1, message: "Explore your surroundings to visit 5 different tiles. "
                       + "Visiting tiles adds your troops and helps you claim territory.",
-                      icon: "figure.walk", goal: .init(type: "visit_tiles", target: 5),
-                      reward: .init(type: "coins", amount: 15), progress: progress, completed: progress >= 5)
+                      icon: "map.fill", goal: .init(type: "visit_tiles", target: 5),
+                      reward: .init(type: "unlock_daily_rewards", amount: 0),
+                      progress: progress, completed: progress >= 5)
     }
 }

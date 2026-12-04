@@ -36,7 +36,9 @@ struct DailyQuestsViewModelTests {
                 profileService: profileService,
                 session: database.session, seenStore: DailyQuestSeenStore(database: database)
             ),
-            session: database.session, syncService: sync, service: service, profileService: profileService
+            session: database.session, syncService: sync, service: service, profileService: profileService,
+            tutorialQuests: TutorialQuestService(service: service, profileService: profileService,
+                                                session: database.session)
         )
         model.now = { Date(timeIntervalSince1970: 1_796_040_000) }
         return (model, Context(session: database.session, profile: profile, visits: visits))

@@ -34,7 +34,7 @@ describe("GET /api/me/stats", () => {
   it("returns player and game stats", async () => {
     mockQueries(
       [{ day: "2026-11-30" }, { day: "2026-11-29" }, { day: "2026-11-27" }],
-      [{ total_visits: "340", troops: "275.5", coins_earned: 1250, boxes_purchased: 3 }],
+      [{ total_visits: "340", troops: "275.5", coins_earned: 1250, stipend_coins_earned: 200, boxes_purchased: 3 }],
       [{ suburbs: "8", states: "2", countries: "1" }],
       [{ players: "57", tiles: "12040", troops: "18450.75" }],
     );
@@ -47,6 +47,7 @@ describe("GET /api/me/stats", () => {
         totalVisits: 340,
         troops: 275.5,
         coinsEarned: 1250,
+        stipendCoinsEarned: 200,
         boxesPurchased: 3,
         memberSince: "2026-01-02T03:04:05.000Z",
         currentStreak: expect.any(Number),
@@ -106,6 +107,7 @@ describe("GET /api/me/stats", () => {
     expect(body.player.troops).toBe(0);
     expect(body.game.totalTroops).toBe(0);
     expect(body.player.coinsEarned).toBe(0);
+    expect(body.player.stipendCoinsEarned).toBe(0);
     expect(body.game.totalPlayers).toBe(0);
   });
 

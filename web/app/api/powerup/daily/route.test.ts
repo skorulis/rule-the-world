@@ -13,11 +13,11 @@ const user = { id: "u1", name: "Alex", email: "a@b.c" };
 const request = () => new Request("http://test/api/powerup/daily", { method: "POST" });
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-23T15:30:00.000Z"));
   vi.mocked(auth.api.getSession).mockResolvedValue({ user, session: {} } as never);
-  vi.mocked(db.execute).mockResolvedValue([{ powerups: { "1": 2 } }] as never);
+  vi.mocked(db.execute).mockResolvedValue([{ powerups: { "1": 2 } }] as never).mockResolvedValueOnce([] as never);
 });
 
 afterEach(() => {
@@ -28,7 +28,7 @@ describe("POST /api/powerup/daily", () => {
   it("requires authentication", async () => {
     vi.mocked(auth.api.getSession).mockResolvedValueOnce(null);
     expect((await POST(request())).status).toBe(401);
-    expect(db.execute).not.toHaveBeenCalled();
+    expect(db.execute).toHaveBeenCalledTimes(1);
   });
 
   it("grants a common power-up and returns the updated inventory", async () => {
@@ -56,7 +56,7 @@ describe("POST /api/powerup/daily", () => {
 
   it("increments once, stamps today's UTC day and guards against a second claim", async () => {
     await POST(request());
-    const statement = vi.mocked(db.execute).mock.calls[0][0];
+    const statement = vi.mocked(db.execute).mock.calls[1][0];
     if (typeof statement === "string") throw new Error("Expected parameterized SQL");
     const query = new PgDialect().sqlToQuery(statement.getSQL());
     expect(query.params).toContain("u1");
@@ -74,7 +74,7 @@ describe("POST /api/powerup/daily", () => {
     vi.mocked(db.execute).mockResolvedValueOnce([] as never);
     const response = await POST(request());
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ error: "Daily reward already claimed" });
+    expect(await response.json()).toEqual({ error: "Daily reward is locked or already claimed" });
   });
 
   it("sanitizes database failures", async () => {

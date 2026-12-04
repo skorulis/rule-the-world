@@ -10,6 +10,7 @@ final class TutorialQuestService {
     private var revision = UUID()
     private var refreshRequested = false
     private(set) var activeQuest: TutorialQuest?
+    private(set) var dailyRewardsUnlocked = false
     private(set) var hasLoaded = false
     private(set) var isLoading = false
     private(set) var isClaiming = false
@@ -25,6 +26,7 @@ final class TutorialQuestService {
         revision = UUID()
         activeQuest = nil
         hasLoaded = false
+        dailyRewardsUnlocked = false
         isLoading = false
         isClaiming = false
         refreshRequested = false
@@ -45,6 +47,7 @@ final class TutorialQuestService {
             let response = try await service.fetchTutorialQuests()
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
             activeQuest = response.activeQuest
+            dailyRewardsUnlocked = response.dailyRewardsUnlocked == true
             hasLoaded = true
         } catch {
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
@@ -69,6 +72,7 @@ final class TutorialQuestService {
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
             profileService.updateCoins(response.coins, accountID: accountID)
             activeQuest = response.activeQuest
+            dailyRewardsUnlocked = response.dailyRewardsUnlocked == true
             hasLoaded = true
         } catch {
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
@@ -84,6 +88,7 @@ final class TutorialQuestService {
         if let response = try? await service.fetchTutorialQuests() {
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
             activeQuest = response.activeQuest
+            dailyRewardsUnlocked = response.dailyRewardsUnlocked == true
             hasLoaded = true
         }
         guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
@@ -107,6 +112,7 @@ final class TutorialQuestService {
               !Task.isCancelled, response.reset else { return false }
         activeQuest = nil
         hasLoaded = false
+        dailyRewardsUnlocked = false
         isClaiming = false
         await refresh()
         return session.isCurrent(accountID) && !Task.isCancelled && hasLoaded
