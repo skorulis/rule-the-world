@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { nextDailyReset, utcDay } from "@/lib/powerups/daily-reward";
 import { questRarities, selectQuests } from "./quests";
 import type { QuestTransaction } from "./progress";
-import { dailyRewardsAccess } from "./tutorial-access";
+import { featureAccess } from "./tutorial-access";
 
 export class QuestError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
@@ -43,7 +43,7 @@ export async function getToday(userId: string) {
 export async function claimQuest(userId: string, day: string, questId: string) {
   return db.transaction(async (tx) => {
     const [locked] = await tx.select({ id: user.id, coins: user.coins, totalEarnings: user.totalEarnings,
-      dailyRewardsUnlocked: dailyRewardsAccess(userId) })
+      dailyRewardsUnlocked: featureAccess(userId, "daily_rewards") })
       .from(user).where(eq(user.id, userId)).for("update");
     if (!locked) throw new QuestError("Player not found", 404);
     if (!locked.dailyRewardsUnlocked) throw new QuestError("Unlock Daily Rewards through the tutorial first", 403);

@@ -31,7 +31,7 @@ describe("tutorial API", () => {
   });
 
   it("reads only the authenticated player's state without caching", async () => {
-    vi.mocked(getTutorialQuests).mockResolvedValue({ activeQuest: null, dailyRewardsUnlocked: true });
+    vi.mocked(getTutorialQuests).mockResolvedValue({ activeQuest: null, unlockedFeatures: ["daily_rewards"], dailyRewardsUnlocked: true });
     const response = await GET(new Request("http://test/api/tutorial-quests?userId=other"));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
@@ -46,7 +46,7 @@ describe("tutorial API", () => {
   );
 
   it("ignores client identity, progress and reward values", async () => {
-    vi.mocked(claimTutorialQuest).mockResolvedValue({ credited: 0, coins: 10, totalEarnings: 20, activeQuest: null, dailyRewardsUnlocked: true });
+    vi.mocked(claimTutorialQuest).mockResolvedValue({ credited: 0, coins: 10, totalEarnings: 20, activeQuest: null, unlockedFeatures: ["daily_rewards"], dailyRewardsUnlocked: true });
     const response = await POST(request({ questId: 1, userId: "other", progress: 999, reward: 999 }));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");

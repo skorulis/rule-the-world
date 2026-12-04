@@ -7,8 +7,11 @@ const quest = { id: 1, message: "Visit tiles", icon: "figure.walk",
 describe("tutorial catalog", () => {
   it("ships the five-tile tutorial and sorts IDs numerically", () => {
     expect(tutorialDefinitions[0]).toMatchObject({ id: 1, goal: quest.goal, reward: { type: "unlock_daily_rewards", amount: 0 } });
-    expect(tutorialDefinitions[1]).toMatchObject({ id: 2, goal: { type: "claim_stipend", target: 1 }, reward: { type: "coins", amount: 30 } });
+    expect(tutorialDefinitions[1]).toMatchObject({ id: 2, goal: { type: "claim_stipend", target: 1 }, reward: { type: "coins", amount: 50 } });
+    expect(tutorialDefinitions[2])
+      .toMatchObject({ id: 3, goal: { type: "purchase_box", target: 1 }, reward: { type: "unlock_maneuvers", amount: 0 } });
     expect(parseTutorialQuests([{ ...quest, id: 10 }, { ...quest, id: 2 }]).map((q) => q.id)).toEqual([2, 10]);
+    expect(parseTutorialQuests([{ ...quest, goal: { type: "purchase_box", target: 3 } }])).toHaveLength(1);
     expect(parseTutorialQuests([])).toEqual([]);
   });
 

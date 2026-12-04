@@ -10,11 +10,17 @@ final class TutorialQuestService {
     private var revision = UUID()
     private var refreshRequested = false
     private(set) var activeQuest: TutorialQuest?
-    private(set) var dailyRewardsUnlocked = false
+    private(set) var unlockedFeatures: Set<TutorialFeature> = []
     private(set) var hasLoaded = false
     private(set) var isLoading = false
     private(set) var isClaiming = false
     private(set) var errorMessage: String?
+
+    var dailyRewardsUnlocked: Bool { isUnlocked(.dailyRewards) }
+
+    func isUnlocked(_ feature: TutorialFeature) -> Bool {
+        unlockedFeatures.contains(feature)
+    }
 
     init(service: AuthenticatedService, profileService: ProfileService, session: AccountSession) {
         self.service = service
@@ -26,7 +32,7 @@ final class TutorialQuestService {
         revision = UUID()
         activeQuest = nil
         hasLoaded = false
-        dailyRewardsUnlocked = false
+        unlockedFeatures = []
         isLoading = false
         isClaiming = false
         refreshRequested = false
@@ -47,7 +53,7 @@ final class TutorialQuestService {
             let response = try await service.fetchTutorialQuests()
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
             activeQuest = response.activeQuest
-            dailyRewardsUnlocked = response.dailyRewardsUnlocked == true
+            unlockedFeatures = response.features
             hasLoaded = true
         } catch {
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
@@ -72,7 +78,7 @@ final class TutorialQuestService {
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
             profileService.updateCoins(response.coins, accountID: accountID)
             activeQuest = response.activeQuest
-            dailyRewardsUnlocked = response.dailyRewardsUnlocked == true
+            unlockedFeatures = response.features
             hasLoaded = true
         } catch {
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
@@ -88,7 +94,7 @@ final class TutorialQuestService {
         if let response = try? await service.fetchTutorialQuests() {
             guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
             activeQuest = response.activeQuest
-            dailyRewardsUnlocked = response.dailyRewardsUnlocked == true
+            unlockedFeatures = response.features
             hasLoaded = true
         }
         guard session.isCurrent(accountID), revision == requestID, !Task.isCancelled else { return }
@@ -112,7 +118,7 @@ final class TutorialQuestService {
               !Task.isCancelled, response.reset else { return false }
         activeQuest = nil
         hasLoaded = false
-        dailyRewardsUnlocked = false
+        unlockedFeatures = []
         isClaiming = false
         await refresh()
         return session.isCurrent(accountID) && !Task.isCancelled && hasLoaded

@@ -1,5 +1,6 @@
 {
   "dailyRewardsUnlocked": false,
+  "unlockedFeatures": [],
   "activeQuest": {
     "id": 1,
     "message": "Explore your surroundings to visit 5 different tiles. Visiting tiles adds your troops and helps you claim territory.",

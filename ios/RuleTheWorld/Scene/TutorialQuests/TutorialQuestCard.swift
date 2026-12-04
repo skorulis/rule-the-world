@@ -33,7 +33,7 @@ struct TutorialQuestCard: View {
                     Button("Open Daily Rewards", action: onOpenDailyRewards)
                         .buttonStyle(GoldButtonStyle(fillsWidth: true))
                 } else {
-                    Text("Progress updates after your visits sync.")
+                    Text(quest.incompleteHint)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -68,7 +68,17 @@ struct TutorialQuestCard: View {
 #Preview("Daily stipend") {
     TutorialQuestCard(
         quest: TutorialQuest(id: 2, message: "Open Daily Rewards and collect your daily stipend.", icon: "gift.fill",
-                             goal: .init(type: "claim_stipend", target: 1), reward: .init(type: "coins", amount: 30),
+                             goal: .init(type: "claim_stipend", target: 1), reward: .init(type: "coins", amount: 50),
+                             progress: 0, completed: false),
+        isLoading: false, isClaiming: false, errorMessage: nil, onClaim: {}, onRetry: {}
+    ).padding()
+}
+
+#Preview("Reward box") {
+    TutorialQuestCard(
+        quest: TutorialQuest(id: 3, message: "Visit the shop and purchase a reward box.", icon: "shippingbox.fill",
+                             goal: .init(type: "purchase_box", target: 1),
+                             reward: .init(type: "unlock_maneuvers", amount: 0),
                              progress: 0, completed: false),
         isLoading: false, isClaiming: false, errorMessage: nil, onClaim: {}, onRetry: {}
     ).padding()

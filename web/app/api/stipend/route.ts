@@ -7,7 +7,7 @@ import { recordPlayerEvents, stipendMessage } from "@/lib/events/player-events";
 import { utcDay } from "@/lib/powerups/daily-reward";
 import { dailyStipend } from "@/lib/stipend";
 import { rankingsForUser } from "@/lib/rankings/query";
-import { dailyRewardsAccess } from "@/lib/quests/tutorial-access";
+import { featureAccess } from "@/lib/quests/tutorial-access";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       daily_rewards_unlocked: boolean;
     }>(sql`
       select ${rankingsForUser()} as rankings, ${user.stipendDay}::text as stipend_day,
-        ${dailyRewardsAccess(session.user.id)} as daily_rewards_unlocked
+        ${featureAccess(session.user.id, "daily_rewards")} as daily_rewards_unlocked
       from ${user} where ${user.id} = ${session.user.id}
     `));
     if (!rows[0]?.daily_rewards_unlocked) return jsonError("Unlock Daily Rewards through the tutorial first", 403);
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
         "stipend_coins_earned" = ${user.stipendCoinsEarned} + ${stipend},
         "stipend_day" = ${today}::date
       where ${user.id} = ${session.user.id}
-        and ${dailyRewardsAccess(session.user.id)}
+        and ${featureAccess(session.user.id, "daily_rewards")}
         and (${user.stipendDay} is null or ${user.stipendDay} < ${today}::date)
       returning ${user.coins} as coins
     `));

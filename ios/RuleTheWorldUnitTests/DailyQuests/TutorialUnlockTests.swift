@@ -13,7 +13,7 @@ struct TutorialUnlockTests {
     private static func stipend(completed: Bool = false) -> String {
         """
         {"dailyRewardsUnlocked":true,"activeQuest":{"id":2,"message":"Collect your stipend","icon":"gift.fill",
-        "goal":{"type":"claim_stipend","target":1},"reward":{"type":"coins","amount":30},
+        "goal":{"type":"claim_stipend","target":1},"reward":{"type":"coins","amount":50},
         "progress":\(completed ? 1 : 0),"completed":\(completed)}}
         """
     }
@@ -29,12 +29,12 @@ struct TutorialUnlockTests {
         #expect(!context.tutorial.dailyRewardsUnlocked)
         await context.tutorial.refresh()
         #expect(!context.tutorial.dailyRewardsUnlocked)
-        #expect(context.tutorial.activeQuest?.actionTitle == "Unlock Daily Rewards")
+        #expect(context.tutorial.activeQuest?.actionTitle == "Collect reward")
         await context.tutorial.claim()
         #expect(context.tutorial.dailyRewardsUnlocked)
         #expect(context.tutorial.activeQuest?.id == 2)
         #expect(context.tutorial.activeQuest?.isStipendGoal == true)
-        #expect(context.tutorial.activeQuest?.rewardTitle == "30 coins")
+        #expect(context.tutorial.activeQuest?.rewardTitle == "50 coins")
         #expect(context.profile.summary?.coins == 10)
         context.tutorial.reset()
         #expect(!context.tutorial.dailyRewardsUnlocked)
@@ -47,7 +47,7 @@ struct TutorialUnlockTests {
             case "/api/me": return (#"{"coins":20}"#, 200)
             case "/api/tutorial-quests/claim":
                 return ("""
-                    {"credited":30,"coins":50,"totalEarnings":50,"activeQuest":null,"dailyRewardsUnlocked":true}
+                    {"credited":50,"coins":70,"totalEarnings":70,"activeQuest":null,"dailyRewardsUnlocked":true}
                     """, 200)
             default: return (Self.stipend(completed: collected), 200)
             }
@@ -61,7 +61,7 @@ struct TutorialUnlockTests {
         await model.stipendCollected(StipendResponse(stipend: 10, coins: 20))
         #expect(context.tutorial.activeQuest?.completed == true)
         await context.tutorial.claim()
-        #expect(context.profile.summary?.coins == 50)
+        #expect(context.profile.summary?.coins == 70)
         #expect(context.tutorial.activeQuest == nil)
         #expect(context.tutorial.dailyRewardsUnlocked)
     }

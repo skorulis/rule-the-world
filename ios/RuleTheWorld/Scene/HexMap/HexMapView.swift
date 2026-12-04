@@ -81,15 +81,17 @@ struct HexMapView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Profile")
                 }
-                Button {
-                    maneuverInventory.selectedItemID = nil
-                    isManeuverDockExpanded.toggle()
-                } label: {
-                    HexSymbol("arrow.triangle.swap", color: BannerColor.gold.color, size: .small)
+                if model.tutorialQuests.isUnlocked(.maneuvers) {
+                    Button {
+                        maneuverInventory.selectedItemID = nil
+                        isManeuverDockExpanded.toggle()
+                    } label: {
+                        HexSymbol("arrow.triangle.swap", color: BannerColor.gold.color, size: .small)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Maneuvers")
+                    .accessibilityValue(maneuverInventory.totalCount.formatted())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Maneuvers")
-                .accessibilityValue(maneuverInventory.totalCount.formatted())
             }
             .padding()
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topControlsHeight = $0 }
@@ -99,7 +101,7 @@ struct HexMapView: View {
                 HStack {
                     Spacer(minLength: 0)
                     Group {
-                        if isManeuverDockExpanded {
+                        if isManeuverDockExpanded, model.tutorialQuests.isUnlocked(.maneuvers) {
                             ManeuverDockView(model: maneuverInventory) {
                                 maneuverInventory.selectedItemID = nil
                                 isManeuverDockExpanded = false

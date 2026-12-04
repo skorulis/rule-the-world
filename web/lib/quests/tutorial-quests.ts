@@ -4,7 +4,7 @@ import { hexVisit, tutorialQuestClaim } from "@/db/schema";
 import { db } from "@/lib/db";
 import type { QuestTransaction } from "./progress";
 import { tutorialDefinitions } from "./tutorial-catalog";
-import { dailyRewardsUnlockQuestId } from "./tutorial-access";
+import { unlockedFeatures } from "./tutorial-access";
 
 export class TutorialQuestError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
@@ -13,19 +13,23 @@ export class TutorialQuestError extends Error {
 async function tutorialState(tx: QuestTransaction, userId: string) {
   const claims = await tx.select().from(tutorialQuestClaim).where(eq(tutorialQuestClaim.userId, userId));
   const definition = tutorialDefinitions.find((quest) => !claims.some((claim) => claim.questId === quest.id));
-  const dailyRewardsUnlocked = claims.some((claim) => claim.questId === dailyRewardsUnlockQuestId);
-  if (!definition) return { activeQuest: null, dailyRewardsUnlocked };
+  const features = unlockedFeatures(claims);
+  const access = { unlockedFeatures: features, dailyRewardsUnlocked: features.includes("daily_rewards") };
+  if (!definition) return { activeQuest: null, ...access };
   let count = 0;
   if (definition.goal.type === "visit_tiles") {
     const [counts] = await tx.select({ count: sql<number>`count(*)::int` }).from(hexVisit)
       .where(and(eq(hexVisit.userId, userId), gt(hexVisit.total, 0)));
     count = counts.count;
+  } else if (definition.goal.type === "purchase_box") {
+    const [player] = await tx.select({ boxesPurchased: user.boxesPurchased }).from(user).where(eq(user.id, userId));
+    count = player?.boxesPurchased ?? 0;
   } else {
     const [player] = await tx.select({ stipendDay: user.stipendDay }).from(user).where(eq(user.id, userId));
     count = player?.stipendDay ? 1 : 0;
   }
   const progress = Math.min(count, definition.goal.target);
-  return { activeQuest: { ...definition, progress, completed: progress >= definition.goal.target }, dailyRewardsUnlocked };
+  return { activeQuest: { ...definition, progress, completed: progress >= definition.goal.target }, ...access };
 }
 
 export async function getTutorialQuests(userId: string) {

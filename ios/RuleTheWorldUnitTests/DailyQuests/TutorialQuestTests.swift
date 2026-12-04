@@ -20,6 +20,24 @@ struct TutorialQuestTests {
         #expect(empty.activeQuest == nil)
     }
 
+    @Test func decodesPurchaseBoxGoalProgress() throws {
+        let response = try JSONDecoder().decode(TutorialQuestResponse.self, from: Data("""
+            {"unlockedFeatures":["daily_rewards"],
+            "activeQuest":{"id":3,"message":"Buy a reward box","icon":"shippingbox.fill",
+            "goal":{"type":"purchase_box","target":1},"reward":{"type":"unlock_maneuvers","amount":0},
+            "progress":0,"completed":false}}
+            """.utf8))
+        let quest = response.activeQuest
+        #expect(response.features == [.dailyRewards])
+        #expect(quest?.isPurchaseGoal == true)
+        #expect(quest?.isStipendGoal == false)
+        #expect(quest?.unlockFeature == .maneuvers)
+        #expect(quest?.rewardTitle == "Unlock Maneuvers")
+        #expect(quest?.progressTitle == "Boxes purchased")
+        #expect(quest?.progressText == "0 / 1 boxes")
+        #expect(quest?.incompleteHint == "Purchase a reward box from the shop.")
+    }
+
     @Test func requestsEncodeOnlyQuestIDAndDecodeErrors() throws {
         let request = ClaimTutorialQuestRequest(questId: 1)
         let payload = try #require(JSONSerialization.jsonObject(with: try #require(request.body)) as? [String: Int])

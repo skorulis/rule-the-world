@@ -3,12 +3,13 @@
   "coins": 100,
   "totalEarnings": 100,
   "dailyRewardsUnlocked": true,
+  "unlockedFeatures": ["daily_rewards"],
   "activeQuest": {
     "id": 2,
-    "message": "Open Daily Rewards and collect your daily stipend. Return here to claim a 30-coin bonus.",
+    "message": "Open Daily Rewards and collect your daily stipend. Return here to claim a 50-coin bonus.",
     "icon": "gift.fill",
     "goal": { "type": "claim_stipend", "target": 1 },
-    "reward": { "type": "coins", "amount": 30 },
+    "reward": { "type": "coins", "amount": 50 },
     "progress": 0,
     "completed": false
   }

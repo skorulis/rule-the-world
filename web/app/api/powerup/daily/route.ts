@@ -5,7 +5,7 @@ import { jsonError, RequestTimer, requireSession, serverError } from "@/lib/api/
 import { db } from "@/lib/db";
 import { dailyRewardRarity, utcDay } from "@/lib/powerups/daily-reward";
 import { randomPowerUp } from "@/lib/powerups/powerups";
-import { dailyRewardsAccess } from "@/lib/quests/tutorial-access";
+import { featureAccess } from "@/lib/quests/tutorial-access";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       ),
       "daily_reward_day" = ${today}::date
       where ${user.id} = ${session.user.id}
-        and ${dailyRewardsAccess(session.user.id)}
+        and ${featureAccess(session.user.id, "daily_rewards")}
         and (${user.dailyRewardDay} is null or ${user.dailyRewardDay} < ${today}::date)
       returning ${user.powerups} as powerups
     `));

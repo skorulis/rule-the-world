@@ -8,9 +8,16 @@
   },
   {
     "id": 2,
-    "message": "Open Daily Rewards and collect your daily stipend. Return here to claim a 30-coin bonus.",
+    "message": "Open Daily Rewards and collect your daily stipend. Return here to claim a 50-coin bonus.",
     "icon": "gift.fill",
     "goal": { "type": "claim_stipend", "target": 1 },
-    "reward": { "type": "coins", "amount": 30 }
+    "reward": { "type": "coins", "amount": 50 }
+  },
+  {
+    "id": 3,
+    "message": "Visit the shop and purchase a reward box. Return here to unlock maneuvers.",
+    "icon": "shippingbox.fill",
+    "goal": { "type": "purchase_box", "target": 1 },
+    "reward": { "type": "unlock_maneuvers", "amount": 0 }
   }
 ]
