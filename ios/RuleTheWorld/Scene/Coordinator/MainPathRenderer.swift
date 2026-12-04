@@ -26,6 +26,7 @@ struct MainPathRenderer: CoordinatorPathRenderer {
         case .visitLog: .visitLog
         case .profile: .profile
         case .stats: .stats
+        case .leaderboards: .leaderboards
         case .eventLog: .eventLog
         case .deleteAccount: .deleteAccount
         case .bannerEditor: .bannerEditor
@@ -93,6 +94,8 @@ struct MainPathRenderer: CoordinatorPathRenderer {
                         Button("Done") { coordinator.dismiss() }
                     }
                 }
+        case .leaderboards:
+            LeaderboardsView(model: LeaderboardsViewModel.make(resolver: resolver))
         case .territories:
             TerritoriesView(model: TerritoriesViewModel.make(resolver: resolver))
         case let .territoryRanks(item):

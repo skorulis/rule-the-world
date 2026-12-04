@@ -21,6 +21,10 @@ final class AuthenticatedService: HTTPService {
         try await execute(request: ProfileRequest())
     }
 
+    func fetchLeaderboards() async throws -> GlobalLeaderboards {
+        try await execute(request: LeaderboardsRequest())
+    }
+
     func fetchStats() async throws -> PlayerStats {
         try await execute(request: StatsRequest())
     }

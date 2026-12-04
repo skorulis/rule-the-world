@@ -256,6 +256,7 @@ final class RuleTheWorldAssembly: AutoInitModuleAssembly {
         container.register(HexVisitLogListViewModel.self) { HexVisitLogListViewModel.make(resolver: $0) }
         container.register(ProfileViewModel.self) { ProfileViewModel.make(resolver: $0) }
         container.register(StatsViewModel.self) { StatsViewModel.make(resolver: $0) }
+        container.register(LeaderboardsViewModel.self) { LeaderboardsViewModel.make(resolver: $0) }
         container.register(EventLogViewModel.self) { EventLogViewModel.make(resolver: $0) }
         container.register(DeleteAccountViewModel.self) { DeleteAccountViewModel.make(resolver: $0) }
         container.register(BannerEditorViewModel.self) { (resolver: Resolver, userID: String) in

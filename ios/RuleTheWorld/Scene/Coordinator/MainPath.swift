@@ -7,6 +7,7 @@ enum MainPath: CoordinatorPath {
     case visitLog
     case profile
     case stats
+    case leaderboards
     case eventLog
     case deleteAccount
     case bannerEditor(String)
@@ -32,6 +33,8 @@ enum MainPath: CoordinatorPath {
             "profile"
         case .stats:
             "stats"
+        case .leaderboards:
+            "leaderboards"
         case .eventLog:
             "eventLog"
         case .deleteAccount:

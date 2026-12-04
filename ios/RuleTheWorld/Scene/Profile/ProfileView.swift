@@ -62,6 +62,15 @@ struct ProfileView: View {
                 .listRowBackground(Color.clear)
             }
             Section {
+                Button("Leaderboards") {
+                    coordinator?.push(MainPath.leaderboards)
+                }
+                .buttonStyle(SubtleButtonStyle(fillsWidth: true))
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+            Section {
                 Button("Activity") {
                     coordinator?.push(MainPath.eventLog)
                 }

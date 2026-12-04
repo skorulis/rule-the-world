@@ -1,0 +1,17 @@
+{
+  "troops": {
+    "leaders": [
+      { "userId": "player-1", "name": "Alex", "rank": 1, "value": 275.5 },
+      { "userId": "player-2", "name": "Sam", "rank": 1, "value": 275.5 },
+      { "userId": "player-3", "name": "Jordan", "rank": 3, "value": 200 }
+    ],
+    "currentPlayer": { "userId": "player-1", "name": "Alex", "rank": 1, "value": 275.5 }
+  },
+  "coinsEarned": {
+    "leaders": [
+      { "userId": "player-2", "name": "Sam", "rank": 1, "value": 1500 },
+      { "userId": "player-1", "name": "Alex", "rank": 2, "value": 1250 }
+    ],
+    "currentPlayer": { "userId": "player-1", "name": "Alex", "rank": 2, "value": 1250 }
+  }
+}
