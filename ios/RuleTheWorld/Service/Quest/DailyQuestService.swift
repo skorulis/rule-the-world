@@ -20,6 +20,8 @@ final class DailyQuestService {
     private(set) var isLoading = false
     private(set) var claimingID: String?
     private(set) var errorMessage: String?
+    private(set) var dailyBoxUncollected = false
+    private(set) var stipendUncollected = false
 
     init(service: AuthenticatedService, profileService: ProfileService,
          session: AccountSession, seenStore: DailyQuestSeenStore) {
@@ -27,16 +29,22 @@ final class DailyQuestService {
         self.profileService = profileService
         self.session = session
         self.seenStore = seenStore
+        updateUncollectedRewards()
     }
 
     var quests: [DailyQuest] { today?.quests.sorted { $0.rarity < $1.rarity } ?? [] }
     var hasExpired: Bool { expired || (today.map { $0.resetsAt <= serverDate } ?? true) }
     var unseenCount: Int { hasExpired ? 0 : quests.filter { !$0.claimed && !seenIDs.contains($0.id) }.count }
     var claimableCount: Int { hasExpired ? 0 : quests.filter { $0.completed && !$0.claimed }.count }
-    var badgeCount: Int { unseenCount + claimableCount }
+    var badgeCount: Int {
+        unseenCount + claimableCount + (dailyBoxUncollected ? 1 : 0) + (stipendUncollected ? 1 : 0)
+    }
     var badgeAccessibilityValue: String {
-        "\(unseenCount) new \(unseenCount == 1 ? "quest" : "quests"), "
+        var value = "\(unseenCount) new \(unseenCount == 1 ? "quest" : "quests"), "
             + "\(claimableCount) \(claimableCount == 1 ? "reward" : "rewards") ready to claim"
+        if dailyBoxUncollected { value += ", daily box ready to open" }
+        if stipendUncollected { value += ", daily stipend ready to collect" }
+        return value
     }
     private var serverDate: Date { now().addingTimeInterval(clockOffset) }
 
@@ -52,6 +60,23 @@ final class DailyQuestService {
         isLoading = false
         claimingID = nil
         errorMessage = nil
+        updateUncollectedRewards()
+    }
+
+    /// Counts the daily box and stipend as uncollected when the cached profile's
+    /// availability date is now or in the past. Mirrors the reward buttons'
+    /// 1-second skew tolerance: the server stamps the request time as
+    /// `availableAt` to mean "available now".
+    private func updateUncollectedRewards() {
+        guard let summary = profileService.cachedSummary else {
+            dailyBoxUncollected = false
+            stipendUncollected = false
+            return
+        }
+        dailyBoxUncollected = summary.dailyRewardAvailableAt
+            .map { $0.timeIntervalSince(serverDate) <= 1 } ?? false
+        stipendUncollected = summary.stipendAvailableAt
+            .map { $0.timeIntervalSince(serverDate) <= 1 } ?? false
     }
 
     func setViewing(_ id: UUID, visible: Bool) {
@@ -68,6 +93,7 @@ final class DailyQuestService {
         revision = requestID
         isLoading = true
         errorMessage = nil
+        updateUncollectedRewards()
         defer { if revision == requestID { isLoading = false } }
         do {
             let response = try await service.fetchToday()
@@ -95,6 +121,7 @@ final class DailyQuestService {
     func tick() async {
         guard session.isActive else { return }
         if hasExpired { expired = true }
+        updateUncollectedRewards()
         if refreshRequested && !isLoading && claimingID == nil {
             await load()
             return
@@ -151,6 +178,7 @@ final class DailyQuestService {
         seenIDs = stored
         today = response
         expired = response.resetsAt <= serverDate
+        updateUncollectedRewards()
         guard viewingID != nil, !hasExpired else { return }
         let ids = Set(response.quests.map(\.id))
         try await seenStore.markSeen(day: response.day, ids: ids)

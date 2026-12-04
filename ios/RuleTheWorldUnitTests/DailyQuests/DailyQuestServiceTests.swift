@@ -105,6 +105,41 @@ struct DailyQuestServiceTests {
         #expect(relaunched.quests.claimableCount == 1)
     }
 
+    @Test func uncollectedDailyBoxAddsToBadge() async throws {
+        let context = try DailyQuestTestContext()
+        context.profile.save(try JSONDecoder().decode(ProfileSummary.self, from: Data(#"""
+            {"coins":10,"dailyRewardAvailableAt":"2026-11-30T00:00:00Z",
+            "stipendAvailableAt":"2026-12-02T00:00:00Z"}
+            """#.utf8)))
+        await context.quests.load()
+        #expect(context.quests.badgeCount == 3)
+        #expect(context.quests.badgeAccessibilityValue
+            == "1 new quest, 1 reward ready to claim, daily box ready to open")
+    }
+
+    @Test func uncollectedBoxAndStipendBothAddToBadge() async throws {
+        let context = try DailyQuestTestContext()
+        context.profile.save(try JSONDecoder().decode(ProfileSummary.self, from: Data(#"""
+            {"coins":10,"dailyRewardAvailableAt":"2026-11-30T00:00:00Z",
+            "stipendAvailableAt":"2026-11-30T11:59:59Z"}
+            """#.utf8)))
+        await context.quests.load()
+        #expect(context.quests.badgeCount == 4)
+        #expect(context.quests.badgeAccessibilityValue
+            == "1 new quest, 1 reward ready to claim, daily box ready to open, "
+                + "daily stipend ready to collect")
+    }
+
+    @Test func collectedRewardsDoNotAddToBadge() async throws {
+        let context = try DailyQuestTestContext()
+        context.profile.save(try JSONDecoder().decode(ProfileSummary.self, from: Data(#"""
+            {"coins":10,"dailyRewardAvailableAt":"2026-12-01T00:00:00Z",
+            "stipendAvailableAt":"2026-12-01T00:00:00Z"}
+            """#.utf8)))
+        await context.quests.load()
+        #expect(context.quests.badgeCount == 2)
+    }
+
     @Test func claimedQuestsDoNotContributeToEitherCount() async throws {
         let context = try DailyQuestTestContext { _ in (DailyQuestTests.todayBody(claimed: true), 200) }
         await context.quests.load()
